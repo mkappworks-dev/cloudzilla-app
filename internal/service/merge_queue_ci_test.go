@@ -1,0 +1,169 @@
+package service_test
+
+import (
+	"testing"
+
+	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
+)
+
+const queuePath = ".cloudzilla/workflows/queue.yml"
+
+func (e *ciEnv) requireQueue() {
+	e.t.Helper()
+	e.exec(`INSERT INTO branch_protections (repo_id, pattern, require_status_checks, merge_queue) VALUES ($1, 'main', '{ci/test}', TRUE)`, e.repo.ID)
+}
+
+func (e *ciEnv) passed(sha string) {
+	e.t.Helper()
+	e.exec(`INSERT INTO commit_statuses (repo_id, sha, context, state, creator_id) VALUES ($1, $2, 'ci/test', 'success', $3)
+		ON CONFLICT (repo_id, sha, context) DO UPDATE SET state = 'success'`, e.repo.ID, sha, e.owner.id)
+}
+
+func (e *ciEnv) enqueue(pr *model.PullRequest) *model.MergeQueueEntry {
+	e.t.Helper()
+	fresh, err := e.svcs.Pull.GetByID(testCtx, pr.ID)
+	if err != nil {
+		e.t.Fatal(err)
+	}
+	if _, err := e.svcs.MergeQueue.Add(testCtx, e.repo, fresh, service.QueueAsk{
+		Strategy: "squash", Actor: service.CloseActor{UserID: e.owner.id, Username: e.owner.name}, Publish: service.PublishAnswer(true),
+	}); err != nil {
+		e.t.Fatalf("add #%d: %v", pr.Number, err)
+	}
+	testutil.WaitForBackground(e.t)
+	return e.entryOf(pr)
+}
+
+func (e *ciEnv) entryOf(pr *model.PullRequest) *model.MergeQueueEntry {
+	e.t.Helper()
+	entry, _, err := store.NewMergeQueueStore(e.db).EntryOf(testCtx, pr.ID)
+	if err != nil {
+		e.t.Fatal(err)
+	}
+	return entry
+}
+
+func (e *ciEnv) ownPull(branch string) *model.PullRequest {
+	e.t.Helper()
+	if err := e.svcs.Code.CreateBranch(testCtx, service.FullView(e.repo), branch, "main"); err != nil {
+		e.t.Fatal(err)
+	}
+	e.passed(e.commit(e.repo, branch, map[string]string{branch + ".txt": branch}).String())
+	return e.openPull(branch)
+}
+
+func (e *ciEnv) queueRunOf(pr *model.PullRequest) *model.WorkflowRun {
+	e.t.Helper()
+	for _, r := range e.runs() {
+		if r.Event == model.RunEventQueue && r.PullRequestID != nil && *r.PullRequestID == pr.ID {
+			return &r
+		}
+	}
+	return nil
+}
+
+func TestMergeQueue_ItsRunDecides(t *testing.T) {
+	e := newCIEnv(t, nil)
+	e.commit(e.repo, "main", map[string]string{"a.txt": "a"})
+	one, two := e.ownPull("one"), e.ownPull("two")
+	e.commit(e.repo, "main", map[string]string{queuePath: queueWorkflow})
+	e.requireQueue()
+	e.enqueue(one)
+	second := e.enqueue(two)
+	run, behind := e.queueRunOf(one), e.queueRunOf(two)
+	if run == nil || behind == nil || run.NoSecrets || behind.SHA != second.CommitSHA {
+		t.Fatalf("runs = %+v, %+v", run, behind)
+	}
+
+	e.finish(*run, "test", model.CIStatusFailure)
+	testutil.WaitForBackground(t)
+	if e.entryOf(one) != nil {
+		t.Error("the failed one is still queued")
+	}
+	if got := e.run(behind.Number).Status; got != model.CIStatusCancelled {
+		t.Errorf("the Run on top of the failed one = %s", got)
+	}
+	again := e.queueRunOf(two)
+	if again == nil || again.ID == behind.ID {
+		t.Fatal("the second isn't tested again")
+	}
+	e.finish(*again, "test", model.CIStatusSuccess)
+	testutil.WaitForBackground(t)
+	if pr, err := e.svcs.Pull.GetByID(testCtx, two.ID); err != nil || pr.State != model.PRStateMerged || pr.MergedCommitSHA != again.SHA {
+		t.Errorf("the second = %+v, %v; want it merged as %s", pr, err, again.SHA)
+	}
+}
+
+func TestMergeQueue_StartsNoRunForTheSameFiles(t *testing.T) {
+	e := newCIEnv(t, nil)
+	e.commit(e.repo, "main", map[string]string{queuePath: queueWorkflow})
+	e.requireQueue()
+	pr := e.ownPull("one")
+	e.enqueue(pr)
+	if got := e.queueRunOf(pr); got != nil {
+		t.Errorf("run = %+v", got)
+	}
+	if got, err := e.svcs.Pull.GetByID(testCtx, pr.ID); err != nil || got.State != model.PRStateMerged {
+		t.Errorf("pull request = %+v, %v", got, err)
+	}
+}
+
+func TestMergeQueue_AForksEntryHasNoSecretsAndNobodyBesideIt(t *testing.T) {
+	e := newForkCIEnv(t)
+	e.waitForRuns(1)
+	e.commit(e.repo, "main", map[string]string{queuePath: queueWorkflow})
+	e.requireQueue()
+	e.passed(e.forkSHA.String())
+	own := e.ownPull("own")
+	e.commit(e.repo, "main", map[string]string{"later.txt": "later"})
+
+	e.enqueue(e.pull)
+	if run := e.queueRunOf(e.pull); run == nil || !run.NoSecrets || run.Status != model.CIStatusQueued {
+		t.Fatalf("the fork's run = %+v", run)
+	}
+	if behind := e.enqueue(own); behind.State != model.MergeQueueWaiting || behind.Note != "fork 1" || e.queueRunOf(own) != nil {
+		t.Errorf("the own one behind it = %+v", behind)
+	}
+	e.finish(*e.queueRunOf(e.pull), "test", model.CIStatusSuccess)
+	testutil.WaitForBackground(t)
+	if run := e.queueRunOf(own); run == nil || run.NoSecrets {
+		t.Errorf("once the fork's has landed = %+v", run)
+	}
+}
+
+func TestMergeQueue_AutoMergeDoesNotApproveAForksRun(t *testing.T) {
+	e := newForkCIEnv(t)
+	e.waitForRuns(1)
+	e.commit(e.repo, "main", map[string]string{queuePath: queueWorkflow})
+	e.requireQueue()
+	e.passed(e.forkSHA.String())
+	if err := e.svcs.Pull.EnableAutoMerge(testCtx, e.repo.OwnerName, e.repo.Name, e.pull.Number, e.owner.id, "squash", nil); err != nil {
+		t.Fatal(err)
+	}
+	e.svcs.Merge.AutoAfter(e.repo.OwnerName, e.repo.Name, e.pull.ID)
+	if e.entryOf(e.pull) != nil || e.queueRunOf(e.pull) != nil {
+		t.Fatal("it joined without an approval")
+	}
+	// Such a Run has ended without anybody having read the commit.
+	e.exec(`UPDATE workflow_runs SET status = 'failure', started_at = NOW() WHERE repo_id = $1`, e.repo.ID)
+	e.svcs.Merge.AutoAfter(e.repo.OwnerName, e.repo.Name, e.pull.ID)
+	if e.entryOf(e.pull) != nil {
+		t.Fatal("it joined after a Run that failed before an approval")
+	}
+	e.exec(`UPDATE workflow_runs SET status = 'waiting', started_at = NULL WHERE repo_id = $1`, e.repo.ID)
+
+	if err := e.svcs.WorkflowRun.Approve(testCtx, e.repo, 1, e.owner.id); err != nil {
+		t.Fatal(err)
+	}
+	if j, err := e.svcs.WorkflowRun.ClaimJob(testCtx, []string{"linux"}, nil); err != nil || j == nil {
+		t.Fatalf("claim: %v, %v", j, err)
+	}
+	e.finish(e.run(1), "test", model.CIStatusSuccess)
+	testutil.WaitForBackground(t)
+	if e.queueRunOf(e.pull) == nil {
+		t.Error("it didn't join after the approval")
+	}
+}

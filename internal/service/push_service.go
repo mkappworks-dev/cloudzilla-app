@@ -33,6 +33,12 @@ type PushService struct {
 	pushes  *PushMirrorService
 	stacks  *StackService
 	grants  *HeadGrantService
+	queue   *MergeQueueService
+}
+
+func (s *PushService) WithMergeQueue(q *MergeQueueService) *PushService {
+	s.queue = q
+	return s
 }
 
 func (s *PushService) WithHeadGrants(g *HeadGrantService) *PushService {
@@ -142,6 +148,7 @@ func (s *PushService) afterPush(repo *model.Repository, gitRepo *gogit.Repositor
 				"repo_id", repo.ID, "owner", repo.OwnerName, "repo", repo.Name, "error", err)
 		}
 		s.syncStacks(ctx, repo, commands)
+		s.queue.Wake(repo.ID)
 		// After OnPostReceive, so a fork PR's base already holds the new head when its hooks hear of it.
 		s.dispatchSynchronize(ctx, repo, actor.UserID, commands, opened)
 	})
@@ -334,6 +341,9 @@ func (s *PushService) dispatchSynchronize(ctx context.Context, repo *model.Repos
 				continue
 			}
 			p.Pull.HeadSHA = cmd.New.String()
+			if p.Base.ID != repo.ID {
+				s.queue.Wake(p.Base.ID)
+			}
 			s.webhook.DispatchPull(p.Base.ID, p.Pull.ID, "pull_request", s.webhook.SynchronizePayload(p.Base, p.Pull, cmd.Old.String(), cmd.New.String()))
 		}
 	}

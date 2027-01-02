@@ -17,8 +17,8 @@ func needsRestackMessage(pr *model.PullRequest) string {
 	return "needs a restack before it can merge: " + pr.RestackReason
 }
 
-// stackMember is one pull request a stack merge will land. pr is a copy based on the branch the Stack lands on, so the
-// merge rules, closing keywords and default messages read that branch.
+// stackMember is one pull request that a merge lands. pr is a copy based on the branch the merge lands on, so the merge
+// rules, closing keywords and default messages read that branch.
 type stackMember struct {
 	pr      model.PullRequest
 	head    plumbing.Hash
@@ -26,104 +26,166 @@ type stackMember struct {
 	refs    []ClosingRef
 }
 
-// mergeStack merges pr and every member below it, Bottom first, or none of them. A custom message is pr's; the others
-// get their default.
-func (s *MergeService) mergeStack(ctx context.Context, repo *model.Repository, pr *model.PullRequest, strategy, message string, publish PublishConsent, actor CloseActor, author *GitAuthor) (*model.PullRequest, error) {
-	owner, repoName := repo.OwnerName, repo.Name
-	st, err := s.svc.Stack.ForPull(ctx, repo.ID, pr.Number)
-	if err != nil {
-		return nil, fmt.Errorf("load stack: %w", err)
+// mergeAsk is how somebody wants a pull request merged.
+type mergeAsk struct {
+	strategy, message string
+	actor             CloseActor
+	// auto is a merge nobody asks for now, whose content is judged as nobody's.
+	auto bool
+	by   MergeBy
+}
+
+// mergePlan is pr with every member below it in its Stack, Bottom first: they land together or not at all. stack is nil
+// for a pull request in none.
+type mergePlan struct {
+	repo     *model.Repository
+	ask      mergeAsk
+	settings model.PullSettings
+	stack    *model.Stack
+	base     string
+	tip      plumbing.Hash
+	members  []stackMember
+	merges   []StackMergeMember
+	// bases are the commits that the members' own changes start from.
+	bases   []plumbing.Hash
+	lfs     []string
+	secrets *MergeScan
+}
+
+func (p *mergePlan) top() *stackMember { return &p.members[len(p.members)-1] }
+
+func (p *mergePlan) heads() []plumbing.Hash {
+	out := make([]plumbing.Hash, len(p.members))
+	for i, m := range p.members {
+		out[i] = m.head
 	}
-	n := st.Index(pr.ID)
-	for i := range st.Members[:n+1] {
-		if sees, err := s.svc.Pull.VisibleTo(ctx, &st.Members[i], &actor.UserID); err != nil {
+	return out
+}
+
+func (p *mergePlan) refuse(i int, msg string) error {
+	if i < len(p.members)-1 {
+		msg = fmt.Sprintf("#%d, below this one, can't merge: %s", p.members[i].pr.Number, msg)
+	}
+	return &MergeRefusal{MergeBlocked, msg}
+}
+
+// refused names the member that a refusal is about, and passes any other error on.
+func (p *mergePlan) refused(i int, err error) error {
+	var refusal *MergeRefusal
+	if errors.As(err, &refusal) {
+		return p.refuse(i, refusal.Msg)
+	}
+	return err
+}
+
+// plan reads what merging pr onto tip would land. A zero tip is that of the base branch.
+func (s *MergeService) plan(ctx context.Context, repo *model.Repository, pr *model.PullRequest, ask mergeAsk, tip plumbing.Hash) (*mergePlan, error) {
+	p := &mergePlan{repo: repo, ask: ask, base: pr.BaseBranch, tip: tip}
+	pulls := []model.PullRequest{*pr}
+	if pr.StackID != nil {
+		st, err := s.svc.Stack.ForPull(ctx, repo.ID, pr.Number)
+		if err != nil {
+			return nil, fmt.Errorf("load stack: %w", err)
+		}
+		n := st.Index(pr.ID)
+		if n < 0 {
+			return nil, &MergeRefusal{MergeRaced, MergeRacedMessage}
+		}
+		p.stack, p.base, pulls = st, st.Members[0].BaseBranch, st.Members[:n+1]
+	}
+	for i := range pulls {
+		if sees, err := s.svc.Pull.VisibleTo(ctx, &pulls[i], &ask.actor.UserID); err != nil {
 			return nil, err
 		} else if !sees {
 			return nil, &MergeRefusal{MergeBlocked, "this pull request can't merge before the one it is stacked on"}
 		}
 	}
-	refuse := func(i int, msg string) error {
-		if i < n {
-			msg = fmt.Sprintf("#%d, below this one, can't merge: %s", st.Members[i].Number, msg)
-		}
-		return &MergeRefusal{MergeBlocked, msg}
+	p.members = make([]stackMember, len(pulls))
+	for i, m := range pulls {
+		m.BaseBranch = p.base
+		p.members[i].pr = m
 	}
 
-	settings, err := s.svc.Repo.PullSettings(ctx, repo.ID)
-	if err != nil {
+	var err error
+	if p.settings, err = s.svc.Repo.PullSettings(ctx, repo.ID); err != nil {
 		return nil, fmt.Errorf("load pull settings: %w", err)
 	}
-	if !settings.AllowsStrategy(strategy) {
-		return nil, &MergeRefusal{MergeBlocked, "this repository does not allow " + StrategyDescription(strategy)}
+	if !p.settings.AllowsStrategy(ask.strategy) {
+		return nil, &MergeRefusal{MergeBlocked, "this repository does not allow " + StrategyDescription(ask.strategy)}
 	}
-	base := st.Members[0].BaseBranch
-	baseCommit, _, err := s.svc.Code.ResolveRef(ctx, FullView(repo), base)
-	if err != nil {
-		return nil, &MergeRefusal{MergeBlocked, "the base branch no longer exists"}
-	}
-	baseTip := baseCommit.Hash
-
-	members := make([]stackMember, n+1)
-	plan := make([]StackMergeMember, n+1)
-	for i := range members {
-		m := st.Members[i]
-		headCommit, _, err := s.svc.Code.ResolveRef(ctx, FullView(repo), m.HeadBranch)
+	if p.tip.IsZero() {
+		baseCommit, _, err := s.svc.Code.ResolveRef(ctx, FullView(repo), p.base)
 		if err != nil {
-			return nil, refuse(i, "its branch no longer exists")
+			return nil, &MergeRefusal{MergeBlocked, "the base branch no longer exists"}
 		}
-		plan[i] = StackMergeMember{Branch: m.HeadBranch, Head: headCommit.Hash, Recorded: plumbing.NewHash(m.StackBaseSHA)}
-		m.BaseBranch = base
-		members[i] = stackMember{pr: m, head: headCommit.Hash}
+		p.tip = baseCommit.Hash
 	}
-	bases, err := s.svc.Code.StackBases(ctx, FullView(repo), baseTip, plan)
+
+	p.merges = make([]StackMergeMember, len(pulls))
+	for i := range p.members {
+		m := &p.members[i]
+		headCommit, _, err := s.svc.Code.ResolveRef(ctx, FullView(repo), m.pr.HeadRef())
+		if err != nil {
+			return nil, p.refuse(i, "its branch no longer exists")
+		}
+		m.head = headCommit.Hash
+		p.merges[i] = StackMergeMember{Branch: m.pr.HeadRef(), Head: m.head, Recorded: plumbing.NewHash(m.pr.StackBaseSHA)}
+	}
+	p.bases, err = s.svc.Code.StackBases(ctx, FullView(repo), p.tip, p.merges)
 	var failed *StackMergeError
 	if errors.As(err, &failed) {
-		return nil, refuse(failed.Index, failed.Error())
+		return nil, p.refuse(failed.Index, failed.Error())
 	}
 	if err != nil {
 		return nil, fmt.Errorf("read stack: %w", err)
 	}
-	for i := range members {
-		if i > 0 {
-			members[i].pr.OwnBase = bases[i].String()
-		}
-		reason, err := s.stackMemberRefusal(ctx, repo, &members[i], strategy, actor.UserID)
+	for i := range p.members[1:] {
+		p.members[i+1].pr.OwnBase = p.bases[i+1].String()
+	}
+	return p, nil
+}
+
+func (s *MergeService) judgeMembers(ctx context.Context, p *mergePlan) error {
+	for i := range p.members {
+		reason, err := s.stackMemberRefusal(ctx, p.repo, &p.members[i], p.ask.by)
 		if err != nil {
-			return nil, err
+			return err
 		}
 		if reason != "" {
-			return nil, refuse(i, reason)
+			return p.refuse(i, reason)
 		}
 	}
-	auto := author != nil
-	if author == nil {
-		a, err := s.svc.User.CommitAuthor(ctx, actor.UserID)
-		if err != nil {
-			return nil, fmt.Errorf("load commit author: %w", err)
-		}
-		author = &a
-	}
+	return nil
+}
 
-	for i := range members {
-		m := &members[i]
-		from, head := bases[i].String(), m.head.String()
-		if m.commits, err = s.svc.Code.PullCommitsUnverified(ctx, FullView(repo), from, head); err != nil {
-			return nil, fmt.Errorf("read #%d's commits: %w", m.pr.Number, err)
+// describe fills in the commits, the default messages and the closing references. A custom message is the top one's.
+func (s *MergeService) describe(ctx context.Context, p *mergePlan) error {
+	strategy, message := p.ask.strategy, p.ask.message
+	for i := range p.members {
+		m, merge, last := &p.members[i], &p.merges[i], i == len(p.members)-1
+		from, head := p.bases[i].String(), m.head.String()
+		var err error
+		if m.commits, err = s.svc.Code.PullCommitsUnverified(ctx, FullView(p.repo), from, head); err != nil {
+			return fmt.Errorf("read #%d's commits: %w", m.pr.Number, err)
 		}
-		if i == n {
-			plan[i].Message = message
+		if last {
+			merge.Message = message
 		}
-		if plan[i].Message == "" && strategy == "squash" {
-			plan[i].Message = DefaultSquashMessage(m.pr.Title, m.pr.Number, m.commits)
+		switch {
+		case merge.Message != "":
+		case strategy == "squash":
+			merge.Message = DefaultSquashMessage(m.pr.Title, m.pr.Number, m.commits)
+		case strategy == "merge" && m.pr.CrossRepo:
+			merge.Message = DefaultMergeMessage(m.pr.HeadRepo+":"+m.pr.HeadBranch, p.base)
 		}
-		if base != repo.DefaultBranch {
+		if p.base != p.repo.DefaultBranch {
 			continue
 		}
-		if m.refs, err = s.svc.Code.ClosingRefsInMerge(ctx, FullView(repo), from, m.head); err != nil {
-			slog.Warn("merge stack: reading closing references failed; commit messages won't close issues",
-				"owner", owner, "repo", repoName, "pull_number", m.pr.Number, "error", err)
+		if m.refs, err = s.svc.Code.ClosingRefsInMerge(ctx, FullView(p.repo), from, m.head); err != nil {
+			slog.Warn("merge: reading closing references failed; commit messages won't close issues",
+				"repo_id", p.repo.ID, "pull_number", m.pr.Number, "error", err)
 		}
-		if i == n && (strategy == "merge" || strategy == "squash") {
+		if last && (strategy == "merge" || strategy == "squash") {
 			for _, ref := range ParseClosingRefs(message) {
 				if !slices.Contains(m.refs, ref) {
 					m.refs = append(m.refs, ref)
@@ -131,98 +193,158 @@ func (s *MergeService) mergeStack(ctx context.Context, repo *model.Repository, p
 			}
 		}
 	}
+	return nil
+}
 
-	for i := range members {
-		err := s.mergeRuleRefusal(ctx, repo, actor.UserID, Merge{Pull: &members[i].pr, Head: members[i].head, Strategy: strategy, Message: plan[i].Message, Auto: auto})
-		var refusal *MergeRefusal
-		if errors.As(err, &refusal) {
-			return nil, refuse(i, refusal.Msg)
+func (s *MergeService) judgeContent(ctx context.Context, p *mergePlan) error {
+	asked := func(i int) Merge {
+		return Merge{
+			Pull: &p.members[i].pr, Head: p.members[i].head, Strategy: p.ask.strategy, Message: p.merges[i].Message,
+			Auto: p.ask.auto, Queued: p.ask.by.Queued,
 		}
+	}
+	userID := p.ask.actor.UserID
+	for i := range p.members {
+		if err := p.refused(i, s.mergeRuleRefusal(ctx, p.repo, userID, asked(i))); err != nil {
+			return err
+		}
+	}
+	for i := range p.members {
+		oids, err := s.mergedLFS(ctx, p.repo, &p.members[i].pr, p.tip, p.members[i].head)
 		if err != nil {
-			return nil, err
+			return p.refused(i, err)
+		}
+		p.lfs = append(p.lfs, oids...)
+	}
+	var err error
+	if p.secrets, err = s.svc.PushScan.ForMerge(ctx, p.repo, userID, p.base, p.heads()...); err != nil {
+		return fmt.Errorf("scan for secrets: %w", err)
+	}
+	for i := range p.members {
+		if err := p.refused(i, mergeSecretRefusal(p.secrets.Check(ctx, asked(i)))); err != nil {
+			return err
 		}
 	}
+	return nil
+}
 
-	heads := make([]plumbing.Hash, len(members))
-	for i, m := range members {
-		heads[i] = m.head
+// author is whose name the commits that the merge makes carry.
+func (s *MergeService) author(ctx context.Context, ask mergeAsk) (GitAuthor, error) {
+	if ask.auto {
+		return autoMergeAuthor, nil
 	}
-	secrets, err := s.svc.PushScan.ForMerge(ctx, repo, actor.UserID, base, heads...)
+	a, err := s.svc.User.CommitAuthor(ctx, ask.actor.UserID)
 	if err != nil {
-		return nil, fmt.Errorf("scan for secrets: %w", err)
+		return a, fmt.Errorf("load commit author: %w", err)
 	}
-	for i := range members {
-		err := mergeSecretRefusal(secrets.Check(ctx, Merge{Pull: &members[i].pr, Head: members[i].head, Strategy: strategy}))
-		var refusal *MergeRefusal
-		if errors.As(err, &refusal) {
-			return nil, refuse(i, refusal.Msg)
-		}
-		if err != nil {
-			return nil, err
-		}
-	}
+	return a, nil
+}
 
-	landed, err := s.svc.Code.MergeStack(ctx, FullView(repo).Merging(actor.UserID, publish), base, baseTip, strategy, *author, plan)
+// mergeRefusalOf turns an error of building or landing p into words for a person, and passes a failure on.
+func (p *mergePlan) mergeRefusalOf(err error) error {
+	var failed *StackMergeError
 	switch {
+	case err == nil:
+		return nil
+	case errors.Is(err, context.Canceled), errors.Is(err, context.DeadlineExceeded):
+		return err
 	case errors.Is(err, ErrRefMoved):
-		return nil, &MergeRefusal{MergeRaced, MergeRacedMessage}
+		return &MergeRefusal{MergeRaced, MergeRacedMessage}
 	case errors.Is(err, ErrPublishUnconfirmed):
-		return nil, &MergeRefusal{MergeRaced, err.Error()}
+		return &MergeRefusal{MergeRaced, err.Error()}
 	case errors.Is(err, ErrTokenMerge):
-		return nil, &MergeRefusal{MergeBlocked, err.Error()}
+		return &MergeRefusal{MergeBlocked, err.Error()}
 	case errors.As(err, &failed):
-		return nil, refuse(failed.Index, failed.Error())
-	case err != nil:
-		return nil, fmt.Errorf("merge stack: %w", err)
+		return p.refuse(failed.Index, failed.Error())
 	}
+	return fmt.Errorf("merge stack: %w", err)
+}
 
-	secrets.Landed(baseTip, landed[n].Result)
-
-	bg := context.WithoutCancel(ctx)
-	merged := make([]*model.PullRequest, 0, len(members))
-	numbers := make([]int, 0, len(members))
-	for i, m := range members {
-		if i > 0 {
-			if err := s.svc.Stack.LandedOn(bg, m.pr.ID, base); err != nil {
-				return nil, fmt.Errorf("record #%d's base: %w", m.pr.Number, err)
-			}
-		}
-		done, err := s.finishMerge(bg, repo, actor, landing{
-			number: m.pr.Number, base: landed[i].Base.String(), head: landed[i].Head.String(), result: landed[i].Result.String(),
-			commits: strconv.Itoa(len(m.commits)), refs: m.refs,
-		})
-		if err != nil {
+// mergeStack merges pr and every member below it, Bottom first, or none of them.
+func (s *MergeService) mergeStack(ctx context.Context, repo *model.Repository, pr *model.PullRequest, publish PublishConsent, ask mergeAsk) (*model.PullRequest, error) {
+	p, err := s.plan(ctx, repo, pr, ask, plumbing.ZeroHash)
+	if err != nil {
+		return nil, err
+	}
+	for _, step := range []func(context.Context, *mergePlan) error{s.judgeMembers, s.describe, s.judgeContent} {
+		if err := step(ctx, p); err != nil {
 			return nil, err
+		}
+	}
+	author, err := s.author(ctx, ask)
+	if err != nil {
+		return nil, err
+	}
+	landed, err := s.svc.Code.MergeStack(ctx, FullView(repo).Merging(ask.actor.UserID, publish), p.base, p.tip, ask.strategy, author, p.merges)
+	if err != nil {
+		return nil, p.mergeRefusalOf(err)
+	}
+	return s.finish(context.WithoutCancel(ctx), p, landed)
+}
+
+// finish does everything a merge entails once the base branch holds the commits of p. It can run again after a stop
+// half-way: members that are merged already are left alone.
+func (s *MergeService) finish(ctx context.Context, p *mergePlan, landed []StackMerged) (*model.PullRequest, error) {
+	repo, actor := p.repo, p.ask.actor
+	n := len(p.members) - 1
+	top, tip := p.members[n].pr.Number, landed[n].Result
+	p.secrets.Landed(p.tip, tip)
+	// Linked only now, so a refused merge leaves nothing of the fork's in the base.
+	if err := s.svc.LFS.Link(ctx, repo.ID, p.lfs); err != nil {
+		slog.Error("merge: linking lfs objects failed; the branch names objects the repository can't serve",
+			"repo_id", repo.ID, "pull_number", top, "error", err)
+	}
+	merged := make([]*model.PullRequest, 0, len(p.members))
+	numbers := make([]int, 0, len(p.members))
+	for i, m := range p.members {
+		done := &m.pr
+		if m.pr.State != model.PRStateMerged {
+			if i > 0 {
+				if err := s.svc.Stack.LandedOn(ctx, m.pr.ID, p.base); err != nil {
+					return nil, fmt.Errorf("record #%d's base: %w", m.pr.Number, err)
+				}
+			}
+			var err error
+			if done, err = s.finishMerge(ctx, repo, actor, landing{
+				number: m.pr.Number, base: landed[i].Base.String(), head: landed[i].Head.String(), result: landed[i].Result.String(),
+				commits: strconv.Itoa(len(m.commits)), refs: m.refs,
+			}); err != nil {
+				return nil, err
+			}
 		}
 		merged = append(merged, done)
 		numbers = append(numbers, done.Number)
 	}
-	tip := landed[n].Result
-	if err := s.svc.Stack.Landed(bg, repo, actor, st, n, base, members[n].head, tip); err != nil {
-		slog.Error("merge stack: moving the pull requests above failed",
-			"owner", owner, "repo", repoName, "pull_number", pr.Number, "error", err)
+	if p.stack != nil {
+		if err := s.svc.Stack.Landed(ctx, repo, actor, p.stack, n, p.base, p.members[n].head, tip); err != nil {
+			slog.Error("merge stack: moving the pull requests above failed", "repo_id", repo.ID, "pull_number", top, "error", err)
+		}
 	}
-	s.runPushWorkflows(bg, repo, actor.UserID, base, baseTip.String())
+	s.runPushWorkflows(ctx, repo, actor.UserID, p.base, p.tip, tip)
 	if slices.ContainsFunc(merged, func(m *model.PullRequest) bool { return m.Private() }) {
-		s.svc.Push.DispatchPrivateMerge(bg, repo, actor.Username, base, baseTip, tip)
+		s.svc.Push.DispatchPrivateMerge(ctx, repo, actor.Username, p.base, p.tip, tip)
 	}
 	s.svc.PushMirror.OnRefsChangedAsync(repo.ID)
-	if settings.DeleteBranchOnMerge {
+	if p.settings.DeleteBranchOnMerge {
 		// After Landed: until then the pull request above is still based on the last of these branches.
 		for i, m := range merged {
-			if err := s.DeleteHead(bg, repo, m, actor, members[i].head); err != nil {
-				slog.Info("merge stack: head branch kept",
-					"owner", owner, "repo", repoName, "pull_number", m.Number, "branch", m.HeadBranch, "reason", err)
+			if m.CrossRepo {
+				continue
+			}
+			if err := s.DeleteHead(ctx, repo, m, actor, p.members[i].head); err != nil {
+				slog.Info("merge: head branch kept", "repo_id", repo.ID, "pull_number", m.Number, "branch", m.HeadBranch, "reason", err)
 			}
 		}
 	}
-	top := merged[n]
-	top.MergedPulls = numbers
-	return top, nil
+	last := merged[n]
+	if p.stack != nil {
+		last.MergedPulls = numbers
+	}
+	return last, nil
 }
 
-// stackMemberRefusal is why m can't merge under strategy, empty when it can. The error is a failed lookup.
-func (s *MergeService) stackMemberRefusal(ctx context.Context, repo *model.Repository, m *stackMember, strategy string, userID int64) (string, error) {
+// stackMemberRefusal is why m can't merge, empty when it can. The error is a failed lookup.
+func (s *MergeService) stackMemberRefusal(ctx context.Context, repo *model.Repository, m *stackMember, by MergeBy) (string, error) {
 	switch {
 	case m.pr.State != model.PRStateOpen:
 		return "only an open pull request can be merged", nil
@@ -238,7 +360,7 @@ func (s *MergeService) stackMemberRefusal(ctx context.Context, repo *model.Repos
 	if !ok {
 		return "merge blocked: " + reason, nil
 	}
-	if err := s.svc.BranchProtection.CheckMerge(ctx, repo.ID, &m.pr, m.head.String(), MergeBy{UserID: userID, Strategy: strategy}); err != nil {
+	if err := s.svc.BranchProtection.CheckMerge(ctx, repo.ID, &m.pr, m.head.String(), by); err != nil {
 		return "merge blocked: " + err.Error(), nil
 	}
 	return "", nil
@@ -272,6 +394,9 @@ func (s *MergeService) AutoAfter(owner, repoName string, pullID int64) {
 		}
 	}
 	s.tryAutoMerge(owner, repoName, pullID)
+	if pr, err := s.svc.Pull.GetByID(ctx, pullID); err == nil {
+		s.svc.MergeQueue.Wake(pr.RepoID)
+	}
 }
 
 // ChecksChanged tries auto-merge on every armed pull request that merges the commit sha, whose checks have a new result.
@@ -281,8 +406,12 @@ func (s *MergeService) ChecksChanged(owner, repoName, sha string) {
 	if err != nil {
 		return
 	}
-	for _, pr := range open {
-		if pr.AutoMergeEnabled && s.mergesHead(ctx, owner, repoName, &pr, sha) {
+	for _, listed := range open {
+		if !listed.AutoMergeEnabled {
+			continue
+		}
+		// The list doesn't say that a head is in a fork.
+		if pr, err := s.svc.Pull.GetByID(ctx, listed.ID); err == nil && s.mergesHead(ctx, owner, repoName, pr, sha) {
 			s.tryAutoMerge(owner, repoName, pr.ID)
 		}
 	}

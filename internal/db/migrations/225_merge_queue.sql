@@ -2,7 +2,7 @@ ALTER TABLE branch_protections ADD COLUMN IF NOT EXISTS merge_queue BOOLEAN NOT 
 ALTER TABLE branch_protections ADD COLUMN IF NOT EXISTS merge_queue_builds INT NOT NULL DEFAULT 3;
 ALTER TABLE branch_protections ADD COLUMN IF NOT EXISTS merge_queue_timeout_minutes INT NOT NULL DEFAULT 60;
 
--- One row per branch, which the worker locks: a rule can cover several branches, and each has its own queue.
+-- A rule can cover several branches, and each has its own queue.
 CREATE TABLE IF NOT EXISTS merge_queues (
     id      BIGSERIAL PRIMARY KEY,
     repo_id BIGINT NOT NULL REFERENCES repositories(id) ON DELETE CASCADE,
@@ -29,6 +29,8 @@ CREATE TABLE IF NOT EXISTS merge_queue_entries (
     note        TEXT NOT NULL DEFAULT '',
     base_sha    TEXT NOT NULL DEFAULT '',
     commit_sha  TEXT NOT NULL DEFAULT '',
+    -- The commit whose checks count: commit_sha, or a head with the same files whose checks have passed.
+    tested_sha  TEXT NOT NULL DEFAULT '',
     built_at    TIMESTAMPTZ
 );
 CREATE INDEX IF NOT EXISTS idx_merge_queue_entries_queue ON merge_queue_entries (queue_id, id);
@@ -49,3 +51,16 @@ CREATE TABLE IF NOT EXISTS merge_queue_entry_pulls (
 ALTER TABLE workflow_runs DROP CONSTRAINT IF EXISTS workflow_runs_event_check;
 ALTER TABLE workflow_runs ADD CONSTRAINT workflow_runs_event_check
     CHECK (event IN ('push', 'pull_request', 'workflow_dispatch', 'schedule', 'merge_group'));
+
+ALTER TABLE notifications DROP CONSTRAINT IF EXISTS notifications_type_check;
+ALTER TABLE notifications ADD CONSTRAINT notifications_type_check CHECK (type IN (
+    'issue_comment','pr_comment',
+    'issue_closed','issue_reopened',
+    'pr_merged','pr_closed','pr_opened',
+    'pr_review','mention','discussion_reply',
+    'repo_transfer',
+    'secret_alert','secret_allowed','token_revoked',
+    'review_requested','assigned','run_failed','mirror_failed',
+    'auto_merge_disabled','followed','deployment_review','branch_invite','contributor_approved',
+    'deletion_requested','deletion_approved','deletion_declined','merge_queue_left'
+));

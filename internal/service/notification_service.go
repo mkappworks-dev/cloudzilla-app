@@ -1,6 +1,7 @@
 package service
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -497,6 +498,26 @@ func (s *NotificationService) NotifyAutoMergeDisabled(ctx context.Context, repo 
 		SubjectTitle: pr.Title,
 		SubjectKind:  model.ThreadKindPull,
 	})
+}
+
+// NotifyLeftMergeQueue tells userID, also when they are the actor: a pull request that leaves by itself has nobody else.
+func (s *NotificationService) NotifyLeftMergeQueue(ctx context.Context, repo model.Repository, pr model.PullRequest, actor CloseActor, userID int64) {
+	n := &model.Notification{
+		UserID:       userID,
+		ActorID:      cmp.Or(actor.UserID, pr.AuthorID),
+		ActorName:    cmp.Or(actor.Username, pr.AuthorName),
+		Type:         model.NotifLeftMergeQueue,
+		RepoID:       repo.ID,
+		RepoName:     repo.Name,
+		OwnerName:    repo.OwnerName,
+		SubjectID:    int64(pr.Number),
+		SubjectURL:   fmt.Sprintf("/%s/%s/pulls/%d", repo.OwnerName, repo.Name, pr.Number),
+		SubjectTitle: pr.Title,
+		SubjectKind:  model.ThreadKindPull,
+	}
+	if s.create(ctx, &repo, n) {
+		s.sendEmailAsync(*n)
+	}
 }
 
 func (s *NotificationService) NotifyAssigned(ctx context.Context, repo model.Repository, kind string, number int, title string, actorID int64, actorName string, assigneeID int64) {

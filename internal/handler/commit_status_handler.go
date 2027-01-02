@@ -81,6 +81,7 @@ func (h *Handler) CreateStatus(w http.ResponseWriter, r *http.Request) {
 	}
 
 	go h.Services.Merge.ChecksChanged(owner, repoName, sha)
+	h.Services.MergeQueue.Wake(repo.ID)
 
 	writeJSON(w, http.StatusCreated, cs)
 }

@@ -13,6 +13,7 @@ import (
 	"github.com/go-git/go-git/v5/plumbing/protocol/packp"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
 )
 
 // MergeRefusal says why a merge may not happen, in words for the person who asked for it.
@@ -62,7 +63,9 @@ func (s *MergeService) Pull(ctx context.Context, repo *model.Repository, pr *mod
 		return nil, err
 	}
 	if pr.StackID != nil {
-		return s.mergeStack(ctx, repo, pr, strategy, message, publish, actor, author)
+		return s.mergeStack(ctx, repo, pr, publish, mergeAsk{
+			strategy: strategy, message: message, actor: actor, auto: author != nil, by: MergeBy{UserID: actor.UserID, Strategy: strategy},
+		})
 	}
 	auto := author != nil
 	if pr.NeedsRestack {
@@ -142,7 +145,7 @@ func (s *MergeService) Pull(ctx context.Context, repo *model.Repository, pr *mod
 		return nil, err
 	}
 
-	lfsOIDs, err := s.mergedLFS(ctx, repo, pr, headHash)
+	lfsOIDs, err := s.mergedLFS(ctx, repo, pr, plumbing.NewHash(baseSHA), headHash)
 	if err != nil {
 		return nil, err
 	}
@@ -190,7 +193,7 @@ func (s *MergeService) Pull(ctx context.Context, repo *model.Repository, pr *mod
 	if err != nil {
 		return nil, err
 	}
-	s.runPushWorkflows(bg, repo, actor.UserID, pr.BaseBranch, baseSHA)
+	s.runPushWorkflows(bg, repo, actor.UserID, pr.BaseBranch, plumbing.NewHash(baseSHA), mergedHash)
 	if merged.Private() {
 		s.svc.Push.DispatchPrivateMerge(bg, repo, actor.Username, pr.BaseBranch, plumbing.NewHash(baseSHA), mergedHash)
 	}
@@ -284,6 +287,18 @@ func (s *MergeService) AutoRefusal(ctx context.Context, repo *model.Repository, 
 	if err != nil {
 		return nil, err
 	}
+	if rule, _, err := s.svc.MergeQueue.RuleFor(ctx, pr); err != nil {
+		return nil, err
+	} else if rule != nil {
+		if strategy == "ff" {
+			return errQueueFastForward, nil
+		}
+		if e, _, err := s.svc.MergeQueue.queue.EntryOf(ctx, pr.ID); err != nil {
+			return nil, err
+		} else if e != nil {
+			return &MergeRefusal{MergeBlocked, store.ErrAlreadyQueued.Error()}, nil
+		}
+	}
 	head, _, err := s.svc.Code.ResolveRef(ctx, FullView(repo), pr.HeadRef())
 	if err != nil {
 		return nil, nil
@@ -355,11 +370,11 @@ func StrategyDescription(strategy string) string {
 
 // Runs before the merge moves the branch, and with LFS disabled too: the branch keeps the pointers, and the fork may be
 // gone when LFS is back on.
-func (s *MergeService) mergedLFS(ctx context.Context, repo *model.Repository, pr *model.PullRequest, head plumbing.Hash) ([]string, error) {
+func (s *MergeService) mergedLFS(ctx context.Context, repo *model.Repository, pr *model.PullRequest, base, head plumbing.Hash) ([]string, error) {
 	if !pr.CrossRepo || pr.HeadRepoID == nil {
 		return nil, nil
 	}
-	pointers, err := s.svc.Code.LFSPointers(ctx, FullView(repo), pr.BaseBranch, head)
+	pointers, err := s.svc.Code.LFSPointers(ctx, FullView(repo), base, head)
 	if err != nil {
 		return nil, fmt.Errorf("find lfs pointers: %w", err)
 	}
@@ -372,16 +387,8 @@ func (s *MergeService) mergedLFS(ctx context.Context, repo *model.Repository, pr
 
 // A merge moves the branch without a git push, so its `on: push` Runs are created here; the other AfterPush side effects
 // stay out because the merge path already runs its own webhooks and events.
-func (s *MergeService) runPushWorkflows(ctx context.Context, repo *model.Repository, userID int64, branch, oldSHA string) {
-	tip, _, err := s.svc.Code.ResolveRef(ctx, FullView(repo), branch)
-	if err != nil {
-		slog.Warn("merge pull: resolve new tip for workflow runs failed", "repo_id", repo.ID, "branch", branch, "error", err)
-		return
-	}
-	cmd := &packp.Command{Name: plumbing.NewBranchReferenceName(branch), New: tip.Hash}
-	if oldSHA != "" {
-		cmd.Old = plumbing.NewHash(oldSHA)
-	}
+func (s *MergeService) runPushWorkflows(ctx context.Context, repo *model.Repository, userID int64, branch string, from, to plumbing.Hash) {
+	cmd := &packp.Command{Name: plumbing.NewBranchReferenceName(branch), Old: from, New: to}
 	go s.svc.WorkflowRun.OnPush(ctx, repo, userID, []*packp.Command{cmd})
 }
 
@@ -426,8 +433,14 @@ func (s *MergeService) tryAutoMerge(owner, repoName string, pullID int64) {
 	}
 
 	actor := CloseActor{UserID: user.ID, Username: user.Username}
-	author := autoMergeAuthor
-	if _, err := s.Pull(ctx, repo, pr, pr.AutoMergeStrategy, "", s.svc.Pull.AutoMergeConsent(pr.ID), actor, &author); err != nil {
+	author, consent := autoMergeAuthor, s.svc.Pull.AutoMergeConsent(pr.ID)
+	rule, _, err := s.svc.MergeQueue.RuleFor(ctx, pr)
+	if err == nil && rule != nil {
+		_, err = s.svc.MergeQueue.Add(ctx, repo, pr, QueueAsk{Strategy: pr.AutoMergeStrategy, Actor: actor, Publish: consent, Auto: true})
+	} else if err == nil {
+		_, err = s.Pull(ctx, repo, pr, pr.AutoMergeStrategy, "", consent, actor, &author)
+	}
+	if err != nil {
 		var refusal *MergeRefusal
 		if !errors.As(err, &refusal) {
 			slog.Error("auto-merge failed", "owner", owner, "repo", repoName, "pull_number", pr.Number, "error", err)

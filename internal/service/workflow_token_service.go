@@ -23,6 +23,7 @@ var (
 	ErrWorkflowFilePush = errors.New("a workflow token can't add, change or remove " + guardedFiles)
 	ErrTokenMerge       = errors.New("a workflow token can't merge a change to " + guardedFiles)
 	ErrTokenAutoMerge   = errors.New("a workflow token can't turn on auto-merge")
+	ErrTokenQueue       = errors.New("a workflow token can't add a pull request to a merge queue")
 	ErrBotVerdict       = errors.New("a workflow token can comment on a pull request, but not approve it or request changes")
 )
 

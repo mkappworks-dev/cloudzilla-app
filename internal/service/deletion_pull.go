@@ -72,6 +72,12 @@ func (s *DeletionService) purgePull(ctx context.Context, repo *model.Repository,
 	if err != nil {
 		return nil, left, err
 	}
+	// The ref of an entry is named after its top pull request, which need not be this one.
+	if s.queue != nil {
+		if err := s.queue.Deleting(ctx, repo, pr.ID); err != nil {
+			return nil, left, fmt.Errorf("leave the merge queue: %w", err)
+		}
+	}
 	// Before the lock below, which the restack of the member above takes itself.
 	if err := s.stacks.Deleting(ctx, repo, actor, pr); err != nil {
 		return nil, left, fmt.Errorf("leave the stack: %w", err)

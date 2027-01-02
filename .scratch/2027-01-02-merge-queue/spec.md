@@ -34,7 +34,7 @@ Words used below:
 
 ## User Stories
 
-1. As a maintainer, I want `main` to hold only commits whose checks passed.
+1. As a maintainer, I want `main` to hold only files whose checks passed.
 2. As a writer, I want to add my pull request and walk away.
 3. As a writer, I want a failing pull request ahead of mine to cost me a re-test, not my place.
 4. As somebody with a private pull request, I want the queue to tell others nothing about it that they can't see.
@@ -73,8 +73,10 @@ Workflow token can't add one, as it can't turn on auto-merge. A token needs `rep
 - A rebase puts several commits on the branch. The checks ran on the last one.
 - `ff` isn't offered: it stops fitting as soon as anything else lands. Under `require_signed_commits` a queue therefore
   needs an instance signing key.
-- With `merge`, a head that already holds the base lands as it is. When its required checks have passed, it lands without
-  another Run.
+- With `merge`, a head that already holds the base lands as it is.
+- An entry whose queue commit has the same files as its head isn't tested again when the required checks have passed on the
+  head. This holds for each method. The server compares the trees. It reads the checks from the head then, also right before
+  landing.
 
 ### Order, failure and limits (Q6)
 
@@ -200,6 +202,8 @@ A push by grant is refused while another open pull request from the branch is in
 ## Testing Decisions
 
 - The commit on the base branch is the one whose statuses passed, for each method, signed and unsigned.
+- No second Run for an entry with the files of its head, for each method; a Run when the base moved or a check hasn't
+  passed on the head.
 - Each row of the table of endings; a failure at the front, in the middle and with the cause ahead.
 - Two workers at once; a stop before and after the branch moves; a push and a bypassing merge during landing.
 - Secrets, token and caches of a fork's entry; an own entry behind it; an unapproved head through auto-merge.
@@ -233,5 +237,7 @@ Agreed by the user on 2027-01-02, as recommended.
 6. **Q6.** 3 entries at once and 60 minutes by default, both set on the branch rule. A failed entry leaves once nothing is
    ahead of it.
 7. **Q7.** Auto-merge adds the pull request to the queue once, then turns itself off. A finished Run wakes auto-merge too.
-8. **Q8.** Merge commit, squash and rebase, chosen for each pull request. No fast-forward.
+8. **Q8.** Merge commit, squash and rebase, chosen for each pull request. No fast-forward. An entry with the same files as
+   its head, whose required checks have passed, gets no second Run. The commit on the branch then has no statuses of its
+   own from before the merge, and a check of the commit message hasn't read the final one.
 9. **Q9.** Out: a webhook for external CI, several pull requests in one Run, jumping the queue, pausing. In: `cz pr merge`.

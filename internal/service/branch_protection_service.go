@@ -1,6 +1,7 @@
 package service
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -336,6 +337,12 @@ type MergeBy struct {
 	UserID int64
 	// Strategy is "merge", "squash", "rebase" or anything else for a fast-forward.
 	Strategy string
+	// Queued is a merge by the queue, which goes past no rule, whoever added the pull request.
+	Queued bool
+	// TestedAt is the commit whose checks count, empty for the head.
+	TestedAt string
+	// Untested leaves the checks out.
+	Untested bool
 }
 
 func (s *BranchProtectionService) CheckMerge(ctx context.Context, repoID int64, pr *model.PullRequest, headSHA string, by MergeBy) error {
@@ -346,6 +353,9 @@ func (s *BranchProtectionService) CheckMerge(ctx context.Context, repoID int64, 
 	refusal, err := s.mergeRefusal(ctx, repoID, rule, pr, headSHA, by)
 	if err != nil {
 		return err
+	}
+	if by.Queued {
+		return refusal
 	}
 	return s.bypassed(ctx, repoID, rule, by.UserID, "merge", pr.BaseBranch, refusal)
 }
@@ -370,20 +380,13 @@ func (s *BranchProtectionService) mergeRefusal(ctx context.Context, repoID int64
 		}
 	}
 
-	if len(rule.RequireStatusChecks) > 0 && headSHA != "" {
-		statuses, err := s.commitStatuses.ListBySHA(ctx, repoID, headSHA)
+	if tested := cmp.Or(by.TestedAt, headSHA); tested != "" && !by.Untested {
+		checks, err := s.RequiredChecks(ctx, repoID, rule, tested)
 		if err != nil {
 			return nil, err
 		}
-		statusMap := make(map[string]model.CommitStatusState, len(statuses))
-		for _, cs := range statuses {
-			statusMap[cs.Context] = cs.State
-		}
-		for _, required := range rule.RequireStatusChecks {
-			state, ok := statusMap[required]
-			if !ok || state != model.CommitStatusSuccess {
-				return ErrStatusCheckFailed, nil
-			}
+		if !checks.AllPassed() {
+			return ErrStatusCheckFailed, nil
 		}
 	}
 
@@ -392,6 +395,41 @@ func (s *BranchProtectionService) mergeRefusal(ctx context.Context, repoID int64
 		return nil, err
 	}
 	return blocks[0].Err, nil
+}
+
+// RequiredChecks is how the checks that a rule requires stand on one commit.
+type RequiredChecks struct {
+	Total, Passed int
+	// The names, in the rule's order.
+	Failed, Missing []string
+}
+
+func (c RequiredChecks) AllPassed() bool { return c.Passed == c.Total }
+
+func (s *BranchProtectionService) RequiredChecks(ctx context.Context, repoID int64, rule *model.BranchProtection, sha string) (RequiredChecks, error) {
+	out := RequiredChecks{Total: len(rule.RequireStatusChecks)}
+	if out.Total == 0 {
+		return out, nil
+	}
+	statuses, err := s.commitStatuses.ListBySHA(ctx, repoID, sha)
+	if err != nil {
+		return out, err
+	}
+	states := make(map[string]model.CommitStatusState, len(statuses))
+	for _, cs := range statuses {
+		states[cs.Context] = cs.State
+	}
+	for _, name := range rule.RequireStatusChecks {
+		switch states[name] {
+		case model.CommitStatusSuccess:
+			out.Passed++
+		case model.CommitStatusFailure, model.CommitStatusError:
+			out.Failed = append(out.Failed, name)
+		default:
+			out.Missing = append(out.Missing, name)
+		}
+	}
+	return out, nil
 }
 
 // approvalCommit is the commit an approval must name to count under rule: any ("") unless the rule ignores stale

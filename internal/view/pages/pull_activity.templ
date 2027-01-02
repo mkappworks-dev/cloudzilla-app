@@ -1,6 +1,7 @@
 package pages
 
 import (
+	"net/url"
 	"strconv"
 	"time"
 
@@ -269,13 +270,18 @@ func isStackEvent(t string) bool {
 
 templ pullEventEntry(ev model.PullEvent, labels []model.Label, repoPath string) {
 	@components.TimelineItem() {
-		@components.TimelineIcon(pullEventVariant(ev.Type)) {
+		@components.TimelineIcon(pullEventVariant(ev)) {
 			@pullEventIcon(ev.Type)
 		}
 		<div class="flex-1 min-w-0">
-			<p class="text-sm text-muted-foreground">
-				@activityActor(ev.ActorName)
-				{ " " + pullEventVerb(ev.Type) + " " }
+			<p class="text-sm text-muted-foreground wrap-anywhere">
+				if leftQueue(ev) {
+					<span class="font-medium text-foreground">Left the merge queue:</span>
+					{ " " + ev.Detail + " " }
+				} else {
+					@activityActor(ev.ActorName)
+					{ " " + pullEventVerb(ev.Type) + " " }
+				}
 				if ev.Detail != "" {
 					switch ev.Type {
 						case model.PullEventLabeled, model.PullEventUnlabeled:
@@ -298,6 +304,11 @@ templ pullEventEntry(ev model.PullEvent, labels []model.Label, repoPath string) 
 							}
 						case model.PullEventMaintainerEditsOff:
 							{ "because a repository was transferred" }
+						case model.PullEventQueued:
+							<a href={ templ.URL(repoPath + "/queue?branch=" + url.QueryEscape(ev.Detail)) } class="text-foreground hover:underline">merge queue</a>
+							{ " for " }
+							<span class="font-mono text-foreground">{ ev.Detail }</span>
+						case model.PullEventUnqueued:
 						default:
 							<a href={ templ.SafeURL("/" + ev.Detail) } class="text-foreground font-medium hover:underline">{ ev.Detail }</a>
 					}
@@ -320,6 +331,8 @@ templ pullEventIcon(t string) {
 			<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="3"></circle></svg>
 		case model.PullEventLabeled, model.PullEventUnlabeled:
 			<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20.59 13.41l-7.17 7.17a2 2 0 01-2.83 0L2 12V2h10l8.59 8.59a2 2 0 010 2.82z"></path><line x1="7" y1="7" x2="7.01" y2="7"></line></svg>
+		case model.PullEventQueued, model.PullEventUnqueued:
+			<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h6"></path><path d="M17 14v6M14 17l3 3 3-3"></path></svg>
 		case model.PullEventAssigned, model.PullEventUnassigned:
 			<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
 		default:
@@ -327,8 +340,16 @@ templ pullEventIcon(t string) {
 	}
 }
 
-func pullEventVariant(t string) components.TimelineVariant {
-	switch t {
+// leftQueue reports whether the queue itself took the pull request out. An entry that a person removed has no reason.
+func leftQueue(ev model.PullEvent) bool {
+	return ev.Type == model.PullEventUnqueued && ev.Detail != ""
+}
+
+func pullEventVariant(ev model.PullEvent) components.TimelineVariant {
+	if leftQueue(ev) {
+		return components.TimelineWarning
+	}
+	switch ev.Type {
 	case model.PullEventMerged:
 		return components.TimelineDone
 	case model.PullEventClosed:
@@ -376,6 +397,10 @@ func pullEventVerb(t string) string {
 		return "allowed edits by maintainers"
 	case model.PullEventMaintainerEditsOff:
 		return "turned off edits by maintainers"
+	case model.PullEventQueued:
+		return "added this to the"
+	case model.PullEventUnqueued:
+		return "removed this from the merge queue"
 	default:
 		return "updated this"
 	}

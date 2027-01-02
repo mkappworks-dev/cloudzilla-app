@@ -56,6 +56,7 @@ type Services struct {
 	PullEvent          *PullEventService
 	Stack              *StackService
 	Merge              *MergeService
+	MergeQueue         *MergeQueueService
 	Search             *SearchService
 	AccessToken        *AccessTokenService
 	DeviceGrant        *DeviceGrantService
@@ -416,7 +417,12 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 		Secrets:            secrets,
 	}
 	svc.Merge = NewMergeService(svc)
+	svc.MergeQueue = NewMergeQueueService(stores.MergeQueue, svc)
+	svc.Deletion.WithMergeQueue(svc.MergeQueue)
+	pullEventSvc.WithMergeQueue(svc.MergeQueue)
+	pushSvc.WithMergeQueue(svc.MergeQueue)
 	workflowRunSvc.WithChecksChanged(func(repoID int64, sha string, passed bool) {
+		svc.MergeQueue.Wake(repoID)
 		// Without a required check, a failed Run would otherwise merge the pull request.
 		if !passed {
 			return
