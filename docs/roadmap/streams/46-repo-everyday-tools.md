@@ -28,13 +28,13 @@ Part of the [roadmap](../README.md). Read its "How to use" and "Parallel work" s
 
 ## Watch for
 
-- A rename carries everything that names the branch: open pull requests from and into it, those from forks too, Stacks,
-  branch rules, Invite lists, auto-merge and the merge queue (17).
-- To decide: what happens to a rule whose pattern stops matching, and to Workflow filters and environments that name the
-  old branch. A rename must not be a way round a rule.
+- A rename must update everything that names the branch. That covers open pull requests from and into it, those from
+  forks too, and Stacks. It also covers branch rules, Invite lists, auto-merge and the merge queue (17).
+- To decide: what happens to a branch rule whose pattern no longer matches. Nobody may use a rename to avoid a rule.
+- To decide: what happens to Workflow filters and environments that name the old branch.
 - To decide: whether the old name's links and fetches lead to the new one, and for how long.
-- Generated notes are shown to every reader, so they must not name a pull request that is hidden on a private branch.
-  Use `PublicView`.
+- Every reader sees the generated notes. They must not name a pull request that is hidden on a private branch. Use
+  `PublicView`.
 - A badge must not reveal the state of a private repository or a private branch. It answers as if the repository or
   branch didn't exist.
 

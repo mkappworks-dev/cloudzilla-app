@@ -27,17 +27,18 @@ Part of the [roadmap](../README.md). Read its "How to use" and "Parallel work" s
 
 ## Watch for
 
-- 20 and 21 change the same issue pages, so this goes after both. It is the first stream to move to a later release if
-  v0.16.0 gets too big.
-- A move needs rights in both repositories. It is a new create path, so it calls `ContributionService` in the target.
-- A private issue must not become readable by moving it, nor an issue of a private repository by moving it to a public
-  one. To decide: refuse, or warn and ask.
-- The old number keeps working as a link for people who can read the target. For anyone else it must not reveal where
-  the issue went.
-- To decide: what happens to labels, milestones, assignees, project cards, sub-issues (20) and planning fields (21) that
-  the target doesn't have.
-- A new table that names an issue goes into `DeletionStore.Purge`.
-- The JSON API takes an issue without a template today. To decide: whether a form's required fields hold there too.
+- 20 and 21 change the same issue pages, so this stream goes after both. If v0.16.0 gets too big, this is the first
+  stream to move to a later release.
+- A move needs rights in both repositories. It is a new create path, so it calls `ContributionService` in the target
+  repository.
+- A move must not make a private issue readable. The same holds for an issue that moves from a private repository to a
+  public one. To decide: refuse such a move, or warn and ask.
+- The old number keeps working as a link for people who can read the target repository. For anyone else, it must not
+  reveal where the issue went.
+- The target repository may lack the issue's labels, milestone, assignees or project cards. It may also lack its
+  sub-issues (20) and planning fields (21). To decide: what happens to each.
+- Add a new table that names an issue to `DeletionStore.Purge`.
+- The JSON API takes an issue without a template today. To decide: whether a form's required fields apply there too.
 
 ## Acceptance criteria
 

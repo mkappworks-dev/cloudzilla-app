@@ -25,14 +25,14 @@ Part of the [roadmap](../README.md). Read its "How to use" and "Parallel work" s
 
 ## Watch for
 
-- go-git's server refuses shallow requests: "shallow not supported", in its `plumbing/transport/server/server.go`. To
-  decide: extend it here, or upstream.
-- Private branches stay hidden when a client names an object or asks for a missing one later. Hidden and missing give
-  the same answer.
-- A push from a shallow or partial clone must still pass the connectivity check, and the push rules and secret scan must
+- go-git's server refuses shallow requests with "shallow not supported", in its `plumbing/transport/server/server.go`.
+  To decide: extend it here, or upstream.
+- A client can name an object, or ask for a missing one later. Private branches must stay hidden then too. Give the same
+  answer for a hidden object and a missing one.
+- A push from a shallow or partial clone must still pass the connectivity check. The push rules and the secret scan must
   still judge every new commit.
-- `cz-runner` fetches a commit with its whole history today. A shallow checkout would be faster, but a Job that reads
-  history, such as `git describe`, needs a way to ask for it.
+- `cz-runner` fetches a commit with its whole history today. A shallow checkout would be faster. Some Jobs read history,
+  for example with `git describe`, so they need a way to ask for it.
 - Measure the server's time and memory on a large repository before and after.
 
 ## Acceptance criteria

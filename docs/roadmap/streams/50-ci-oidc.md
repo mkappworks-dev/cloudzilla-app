@@ -14,9 +14,9 @@ Part of the [roadmap](../README.md). Read its "How to use" and "Parallel work" s
 
 ## Scope
 
-- A Job can ask for a short-lived signed OIDC token, which AWS, Google Cloud or Azure accepts for a sign-in. No cloud
-  key is stored in Cloudzilla.
-- The instance publishes the OIDC discovery document and the public keys that the provider checks the signature with.
+- A Job can ask for a short-lived, signed OIDC token. AWS, Google Cloud or Azure accepts the token for a sign-in. So
+  nobody stores a cloud key in Cloudzilla.
+- The instance publishes its OIDC discovery document and public keys. The cloud provider checks the signature with them.
 
 ## Read first
 
@@ -27,16 +27,17 @@ Part of the [roadmap](../README.md). Read its "How to use" and "Parallel work" s
 
 ## Watch for
 
-- Waits for 48, because the providers' login steps are mostly Node actions.
-- A provider usually has to reach the instance over the internet to fetch the keys. Say so in the docs, and what an
-  instance behind a firewall can do.
+- This stream waits for 48, because the cloud providers' login steps are mostly Node actions.
+- A cloud provider usually has to reach the instance over the internet to fetch the keys. Say so in the docs. Say also
+  what an instance behind a firewall can do.
 - A fork's Run never gets a token, not even an approved one. Any other Job gets one only when it asks with
-  `id-token: write`, a name that fails the parse today.
-- The claims decide who gets into a cloud account. Include the ids of the repository and its owner, because a name can
-  be taken over after a rename, transfer or deletion.
-- An environment's claim appears only once its rules have passed.
-- The token goes to an outside service. To decide: what it says for a private branch, whose name it would carry.
-- Plan where the signing key is kept and how it is replaced without breaking running Jobs.
+  `id-token: write`. That name fails the parse today.
+- The claims in the token decide who gets into a cloud account. Include the ids of the repository and its owner.
+  Somebody else can take a name after a rename, transfer or deletion.
+- The token names an environment only after that environment's rules have passed.
+- The token goes to an outside service. To decide: what it says for a private branch, because it would carry the
+  branch's name.
+- Plan where the instance keeps the signing key. Plan also how an operator replaces it without breaking running Jobs.
 
 ## Acceptance criteria
 

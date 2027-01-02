@@ -34,7 +34,7 @@ page, which stays in git history. Delete `docs/roadmap/` when the last stream is
 
 ## Releases and streams
 
-Streams 01 to 37 are numbered in release order; later additions took the next free number. `pull_request_target` is in
+Streams 01 to 37 are numbered in release order. Later additions took the next free number. `pull_request_target` is in
 no stream: it hands fork pull requests the repository's secrets, so it needs its own security review before anyone
 decides to build it.
 
@@ -96,11 +96,11 @@ decides to build it.
 - **Code and merging (v0.15.0)** once push rules (10) and private branches exist, since the merge queue and pushes to
   fork branches must respect both.
 - **Planning, rendering and integrations (v0.16.0)** are independent of the releases around them. 20 and 21 both change
-  the issue pages, so agree who goes first. 47 changes them too and goes after both. The rest run in parallel. 47 is the
-  first to move to a later release if this one gets too big.
+  the issue pages, so agree who goes first. 47 changes them too and goes after both. The rest run in parallel. If this
+  release gets too big, 47 is the first to move to a later one.
 - **Security and supply chain (v0.17.0)**: 48 goes first, because many scanners for 25 are distributed as Actions. 25
-  and 26 run on the CI triggers and token from v0.11.0. 43 uses the private branches from v0.14.0. 44 comes after 25,
-  and can move to a later release if it would hold up this one.
+  and 26 run on the CI triggers and token from v0.11.0. 43 uses the private branches from v0.14.0. 44 comes after 25. If
+  44 would delay this release, it can move to a later one.
 - **Packages, LFS and cloud sign-in (v0.18.0)**: 29 comes after 28. 50 needs the Node actions from 48.
 - **Pages and web IDE (v0.19.0)** after CI artifacts and code navigation, which they build on.
 - **AI and MCP at v0.20.0**, a round number for a significant addition, on a complete forge: the tools cover private

@@ -28,16 +28,16 @@ Part of the [roadmap](../README.md). Read its "How to use" and "Parallel work" s
 
 ## Watch for
 
-- Organization rules combine with a repository's own. To decide: which wins, and whether a repository can be stricter,
-  looser or exempt. The instance's required secret scanning modes are a precedent.
-- To decide: whether tag rules come too, and who may bypass an organization rule.
-- Rules run on every path that moves a ref, listed in `docs/repo-rules.md`. An organization rule must hold on all of
-  them, and the check fails closed.
+- An organization's rules combine with a repository's own. To decide: which one wins, and whether a repository can be
+  stricter, looser or exempt. Required secret scanning modes already solve this for the instance.
+- To decide: whether tag rules come too, and who may bypass an organization's rule.
+- `docs/repo-rules.md` lists every path that moves a ref. An organization's rule must hold on all of them. If a lookup
+  fails, the server refuses the ref.
 - A repository's settings show the organization's rules that apply to it. A transfer changes them.
-- Only `repo:admin` tokens can be given targets today, and a target must be something their creator administers. A
-  limited token needs only the access that its owner has.
-- `middleware.TargetAllows` checks routes that name a repository or organization. Decide what a limited token gets from
-  the others, such as search, lists and notifications, so that they don't reveal more.
+- Only `repo:admin` tokens can have targets today, and their creator must administer each target. A limited token needs
+  only the access that its owner has.
+- `middleware.TargetAllows` checks routes that name a repository or organization. To decide: what a limited token gets
+  from other routes, such as search, lists and notifications. They must not reveal other repositories.
 - Existing tokens keep working unchanged.
 
 ## Acceptance criteria

@@ -21,7 +21,7 @@ Part of the [roadmap](../README.md). Read its "How to use" and "Parallel work" s
 
 - **Coverage only, or quality too.** Coverage is a percentage and the lines that tests miss. Quality adds ratings and
   maintainability.
-- **Whether it stays in v0.17.0.** It waits for 25, so it can move to a later release if it would hold up this one.
+- **Whether it stays in v0.17.0.** It waits for 25. If it would delay v0.17.0, it can move to a later release.
 
 ## Read first
 
@@ -35,9 +35,9 @@ Part of the [roadmap](../README.md). Read its "How to use" and "Parallel work" s
 - Reuse 25's upload and alerts where they fit. SARIF carries findings, not coverage, so coverage needs a format of its
   own.
 - Cloudzilla shows results that a tool in CI computed. It doesn't analyse code itself.
-- Results from a private branch's Run follow that branch. The repository's own numbers come from the default branch
-  only.
-- A fork's Run has a token that only reads. Decide how its pull request gets results.
+- Only people who see a private branch see the results of its Runs. The repository's own numbers come from the default
+  branch only.
+- The Workflow token of a fork's Run only reads. To decide: how a pull request from a fork gets results.
 
 ## Acceptance criteria
 
