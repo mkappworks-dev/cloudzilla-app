@@ -20,6 +20,7 @@ var (
 	ErrRunFinished        = errors.New("run has already finished")
 	ErrNothingToRerun     = errors.New("no jobs to re-run")
 	ErrRunNotRerunnable   = errors.New("workflow file of this run cannot be parsed")
+	ErrRunHeadNoBranch    = errors.New("the head of this run's pull request isn't a branch")
 	ErrWorkflowNotFound   = errors.New("workflow not found at this ref")
 	ErrWorkflowNoDispatch = errors.New("workflow does not have a workflow_dispatch trigger")
 	ErrDispatchRef        = errors.New("you can only dispatch a branch or a tag, by its short name")

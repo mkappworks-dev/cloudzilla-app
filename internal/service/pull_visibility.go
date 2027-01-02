@@ -49,35 +49,6 @@ func (s *RefAccessService) unopened(ctx context.Context, v RefView, repo *model.
 	return pr, nil
 }
 
-// checkPullBranches refuses a branch the author can't see as one that doesn't exist. A name that is no branch, such as a
-// commit, has to be public, because no Invite list would follow it.
-func (s *RefAccessService) checkPullBranches(ctx context.Context, repo *model.Repository, v RefView, head, base string, crossRepo bool) error {
-	if s == nil {
-		return nil
-	}
-	if strict, err := s.lists.Strict(ctx, repo.ID); err != nil || !strict {
-		return err
-	}
-	public, err := s.PublicView(ctx, repo)
-	if err != nil {
-		return err
-	}
-	readable := func(name string) bool {
-		if s.code.RefHash(ctx, v, plumbing.NewBranchReferenceName(name)) != "" {
-			return true
-		}
-		_, _, err := s.code.ResolveRef(ctx, public, name)
-		return err == nil
-	}
-	if !readable(base) {
-		return ErrPullBaseBranchMissing
-	}
-	if !crossRepo && !readable(head) {
-		return ErrPullHeadBranchMissing
-	}
-	return nil
-}
-
 // refuseHiddenCommits stops a pull request from a fork, whose head everybody may read, from showing a commit that only a
 // private branch of repo holds.
 func (s *RefAccessService) refuseHiddenCommits(ctx context.Context, repo *model.Repository, git *gogit.Repository, tip plumbing.Hash) error {

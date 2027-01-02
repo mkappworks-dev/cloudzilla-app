@@ -86,7 +86,7 @@ func (r *recordImporter) locateHead(ctx context.Context, pull *model.PullRequest
 		if pull.HeadRepo == "" {
 			pull.HeadRepo = "unknown repository"
 		}
-	case p.merged, !p.closed && branch != "", p.closed && branch != "" && branch == p.headSHA:
+	case isBranchName(p.head) && (p.merged || branch != "" && (!p.closed || branch == p.headSHA)):
 		pull.HeadRepoID = &r.repo.ID
 		if !p.closed {
 			pull.HeadSHA = branch

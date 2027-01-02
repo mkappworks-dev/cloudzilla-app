@@ -18,6 +18,7 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/secretscan"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
@@ -58,6 +59,15 @@ func (e *pushEnv) openPull(t *testing.T, head, base string) {
 	t.Helper()
 	if code, body := e.api(http.MethodPost, "/pulls", `{"title":"x","head_branch":"`+head+`","base_branch":"`+base+`"}`); code != http.StatusCreated {
 		t.Fatalf("open pull = %d %s", code, body)
+	}
+}
+
+// seedOldPull stands for a pull request from before its branches had to be branches.
+func seedOldPull(t *testing.T, db *sql.DB, repoID, authorID int64, title, head, base string) {
+	t.Helper()
+	pr := &model.PullRequest{RepoID: repoID, AuthorID: authorID, Title: title, State: model.PRStateOpen, HeadBranch: head, BaseBranch: base}
+	if err := store.NewPullStore(db).Create(t.Context(), pr); err != nil {
+		t.Fatal(err)
 	}
 }
 
@@ -125,7 +135,7 @@ func TestSecretScan_MergingARefusedCommit(t *testing.T) {
 			db := testutil.OpenTestDB(t)
 			e := newPushEnv(t, db, nil)
 			e.allowRebase(t, db)
-			e.openPull(t, e.leaveRefusedCommit(t).String(), "main")
+			seedOldPull(t, db, e.r.id, e.r.owner.id, "x", e.leaveRefusedCommit(t).String(), "main")
 
 			code, body := e.api(http.MethodPatch, "/pulls/1", `{"auto_merge":"enable","auto_merge_strategy":"`+strategy+`"}`)
 			assertRefused(t, "auto-merge", code, body, "auto-merge can't merge this: "+e.wantRefusal(1))
@@ -249,8 +259,10 @@ func TestSecretScan_StackWithAHeadAtARefusedCommit(t *testing.T) {
 	if got := e.push(t, c, create(top, c.Commit(e.r.mainTip, map[string]string{"top.txt": "top\n"}, "top")))[top]; got != "ok" {
 		t.Fatalf("push = %q", got)
 	}
-	e.openPull(t, bad, "main")
-	e.openPull(t, "top", bad)
+	seedOldPull(t, db, e.r.id, e.r.owner.id, "x", bad, "main")
+	seedOldPull(t, db, e.r.id, e.r.owner.id, "x", "top", bad)
+	testutil.Exec(t, db, `WITH s AS (INSERT INTO pull_stacks (repo_id) VALUES ($1) RETURNING id)
+		UPDATE pull_requests SET stack_id = (SELECT id FROM s), stack_position = number WHERE repo_id = $1`, e.r.id)
 	if n := countRows(t, db, `SELECT COUNT(*) FROM pull_requests WHERE repo_id = $1 AND stack_id IS NOT NULL`, e.r.id); n != 2 {
 		t.Fatalf("%d stacked pull requests, want 2", n)
 	}
@@ -294,7 +306,7 @@ func TestSecretScan_RestoringAHeadAtARefusedCommit(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	e := newPushEnv(t, db, nil)
 	bad := e.leaveRefusedCommit(t).String()
-	e.openPull(t, bad, "main")
+	seedOldPull(t, db, e.r.id, e.r.owner.id, "x", bad, "main")
 	testutil.Exec(t, db, `UPDATE pull_requests SET state = 'merged', merged_at = NOW(), merged_head_sha = $2 WHERE repo_id = $1`, e.r.id, bad)
 
 	code, body := e.api(http.MethodPost, "/pulls/1/head-branch", "")
@@ -306,8 +318,9 @@ func TestSecretScan_RestoringAHeadAtARefusedCommit(t *testing.T) {
 }
 
 func TestSecretScan_UpdatingABranchFromARefusedBase(t *testing.T) {
-	e := newPushEnv(t, testutil.OpenTestDB(t), nil)
-	e.openPull(t, "feature", e.leaveRefusedCommit(t).String())
+	db := testutil.OpenTestDB(t)
+	e := newPushEnv(t, db, nil)
+	seedOldPull(t, db, e.r.id, e.r.owner.id, "x", "feature", e.leaveRefusedCommit(t).String())
 
 	code, body := e.api(http.MethodPost, "/pulls/1/update-branch", "")
 

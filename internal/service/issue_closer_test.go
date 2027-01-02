@@ -211,6 +211,7 @@ func TestPullService_KeywordLinksStayWithinTokenTargets(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
+	f.svcs.Pull.WithCIDeps(codeWithBranches(t, f.repo.OwnerName, f.repo.Name, "topic2"), nil, nil, nil, nil, nil)
 	targets := []string{f.repo.OwnerName + "/" + f.repo.Name}
 
 	pr, err := f.svcs.Pull.Create(context.Background(), f.repo.OwnerName, f.repo.Name, f.actor.UserID,

@@ -180,6 +180,31 @@ func TestMergeQueue_AutoMergeDoesNotApproveAForksRun(t *testing.T) {
 	}
 }
 
+func TestMergeQueue_AHeadThatIsNoBranchCountsAsAForks(t *testing.T) {
+	for name, head := range map[string]func(e *forkCIEnv) string{
+		"a pull request's ref": func(*forkCIEnv) string { return "refs/pull/1/head" },
+		"a commit":             func(e *forkCIEnv) string { return e.forkSHA.String() },
+	} {
+		t.Run(name, func(t *testing.T) {
+			e := newForkCIEnv(t)
+			e.waitForRuns(1)
+			e.commit(e.repo, "main", map[string]string{queuePath: queueWorkflow})
+			e.requireQueue()
+			e.passed(e.forkSHA.String())
+			pr := e.oldPull(e.repo, e.forker, head(e), e.forkSHA)
+			if _, err := e.svcs.MergeQueue.Add(testCtx, e.repo, pr, service.QueueAsk{
+				Strategy: "squash", Actor: service.CloseActor{UserID: e.owner.id, Username: e.owner.name}, Publish: service.PublishAnswer(true),
+			}); err == nil {
+				t.Fatal("it joined without an approval")
+			}
+			e.enqueue(pr)
+			if run := e.queueRunOf(pr); run == nil || !run.NoSecrets {
+				t.Errorf("run = %+v, want one without secrets", run)
+			}
+		})
+	}
+}
+
 const twoJobsWorkflow = "on: [merge_group, pull_request]\njobs:\n  test:\n    runs-on: linux\n    steps:\n      - run: make test\n  lint:\n    runs-on: linux\n    steps:\n      - run: make lint\n"
 
 func TestMergeQueue_LandingLetsOptionalJobsFinish(t *testing.T) {

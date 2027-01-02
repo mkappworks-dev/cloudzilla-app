@@ -191,7 +191,7 @@ func TestGate_AForkRunNeverReachesIt(t *testing.T) {
 		t.Fatal(err)
 	}
 	e.finish(run, "build", model.CIStatusSuccess)
-	if j := e.job(run, "deploy"); j.Status != model.CIStatusFailure || j.Message != "a pull request from a fork can't deploy" || j.GateAt != nil {
+	if j := e.job(run, "deploy"); j.Status != model.CIStatusFailure || j.Message != "a run without secrets can't deploy" || j.GateAt != nil {
 		t.Errorf("job = %q %q, gate %v", j.Status, j.Message, j.GateAt)
 	}
 }

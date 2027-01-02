@@ -211,6 +211,33 @@ func (s *CodeService) RefHash(ctx context.Context, v RefView, name plumbing.Refe
 	return ref.Hash().String()
 }
 
+// isBranchName refuses what a pull request can't name as its branch: a commit, and a name that other lookups of a pull
+// request's head would read as a full ref. git lets somebody push a branch with either name. NewHash, which older versions
+// used, ignores what follows a full SHA.
+func isBranchName(name string) bool {
+	return !plumbing.IsHash(name[:min(len(name), 40)]) && !strings.HasPrefix(strings.ToLower(name), "refs/") && plumbing.NewBranchReferenceName(name).Validate() == nil
+}
+
+// BranchTip is zero when name is no branch that the viewer of v can see. Unlike ResolveRef it never answers with a tag, a
+// commit or a ref of the server.
+func (s *CodeService) BranchTip(ctx context.Context, v RefView, name string) (plumbing.Hash, error) {
+	if !isBranchName(name) {
+		return plumbing.ZeroHash, nil
+	}
+	repo, err := s.openView(ctx, v)
+	if err != nil {
+		return plumbing.ZeroHash, err
+	}
+	ref, err := repo.Reference(plumbing.NewBranchReferenceName(name), true)
+	if errors.Is(err, plumbing.ErrReferenceNotFound) {
+		return plumbing.ZeroHash, nil
+	}
+	if err != nil {
+		return plumbing.ZeroHash, fmt.Errorf("branch %q: %w", name, err)
+	}
+	return ref.Hash(), nil
+}
+
 func (s *CodeService) branchGone(ctx context.Context, repo *model.Repository, branch string) bool {
 	r, err := s.openView(ctx, FullView(repo))
 	if err != nil {

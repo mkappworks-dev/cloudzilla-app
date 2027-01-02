@@ -352,6 +352,23 @@ func TestHeadGrant_CIFilesOnlyAsOnTheBase(t *testing.T) {
 	}
 }
 
+func TestHeadGrant_ACommitBelowTheTipOfAPushGetsNoSecretsInTheFork(t *testing.T) {
+	e := newGrantedEnv(t)
+	below := e.commit(e.fork, "fix-x", map[string]string{"n.txt": "n"})
+	tip := e.commit(e.fork, "fix-x", map[string]string{"m.txt": "m"})
+	_, err := e.check(e.forkSHA, tip, "fix-x")
+	e.must(err)
+	if theirs, err := store.NewPullStore(e.db).IsMaintainerCommit(testCtx, e.fork.ID, below.String()); err != nil || theirs {
+		t.Fatalf("recorded = %v, %v; then this test proves nothing", theirs, err)
+	}
+	before := e.forkRuns()
+	pr := e.oldPull(e.fork, e.forker, below.String(), below)
+	e.svcs.WorkflowRun.OnPullRequest(testCtx, e.fork, nil, pr, "opened", e.maintainer.id)
+	if n := e.count(`SELECT COUNT(*) FROM workflow_runs WHERE repo_id = $1 AND status = 'waiting' AND no_secrets`, e.fork.ID); e.forkRuns() != before+1 || n != 1 {
+		t.Errorf("waiting Runs without secrets = %d, want 1", n)
+	}
+}
+
 func TestHeadGrant_ChecksOnlyAnUpdate(t *testing.T) {
 	e := newGrantedEnv(t)
 	tip := e.commit(e.fork, "fix-x", map[string]string{"n.txt": "n"})

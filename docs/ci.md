@@ -26,9 +26,9 @@ same file even if the branch has moved on. A file that does not parse creates a 
 and the parse message on its page. It posts one failing commit status named `ci/<file name without extension>`, so a
 broken Workflow cannot be merged around.
 
-A Run is `waiting`, `queued`, `running`, `success`, `failure` or `cancelled`. A `waiting` one is a fork pull request
-awaiting approval, or a deployment held by its [environment](#environments). A Job also has `skipped`. Each Job posts a
-commit status `ci/<job id>` (`ci/<job id> (<matrix values>)` for a matrix) linked to its Run. A required check in branch
+A Run is `waiting`, `queued`, `running`, `success`, `failure` or `cancelled`. A `waiting` one is a pull request awaiting
+approval, or a deployment held by its [environment](#environments). A Job also has `skipped`. Each Job posts a commit
+status `ci/<job id>` (`ci/<job id> (<matrix values>)` for a matrix) linked to its Run. A required check in branch
 protection therefore accepts built-in and external CI alike. A skipped Job reports `success`, a cancelled one `error`,
 so a required check never passes by being cancelled. Two Workflows that use the same Job id on one commit share a
 `ci/<job id>` status.
@@ -711,8 +711,8 @@ runs every other Job with an environment.
 
 A Job reaches its environment once its `needs` are finished and its `if` is true. Then, in this order:
 
-1. **A fork's Run is refused.** The Job fails with "a pull request from a fork can't deploy", even after the Run was
-   approved.
+1. **A Run without secrets is refused,** such as a fork's. The Job fails with "a run without secrets can't deploy", even
+   after the Run was approved.
 2. **Branches and tags.** Two lists of patterns, as in `on.push`. The Run's ref must match the list of its own kind. A
    pull request's Run and a merge queue's are neither, so they can only use an environment without this rule. A ref that
    isn't allowed fails the Job. A new environment allows the default branch only.
@@ -1018,6 +1018,16 @@ The token does not reach the container registry. For images, create a personal a
 store it as a secret. A writer can read a secret (see above), so use a token of a user who may only write the
 repositories it has to. A Job container has no Docker daemon, so `docker push` is not possible; use `crane` or `skopeo`.
 
+### Pull requests from this repository
+
+A Run of a pull request from the same repository gets secrets only when its commit is the tip of the head branch at that
+moment. Otherwise it is treated like a [fork's](#fork-pull-requests): it waits for approval and gets no secrets. This
+happens when the branch was deleted before the Run was created. When two pushes follow each other quickly, the first can
+stay without a Run, because only the newer one is at the tip.
+
+A Run with secrets can't be re-run when the head of its pull request isn't a branch name, and its queued Jobs never
+start. Only a pull request from an older version can have such a head. Open a new pull request from a branch instead.
+
 ### Fork pull requests
 
 A pull request whose head repository differs from its base creates a `waiting` Run: its Workflow file is stored but
@@ -1201,7 +1211,7 @@ the repo's watchers who turned on "Failed runs in watched repositories". A cance
 | "no environment named …"                           | The Job names an environment that doesn't exist. Create it under Settings, CI/CD, then re-run the Job                                                                                           |
 | "… may not deploy to …"                            | The environment's branch and tag rules don't allow the Run's ref. A pull request's Run never matches them                                                                                       |
 | A deployment has no link                           | The log says why its `url` was left out: another scheme than http or https, too long, or it held a secret                                                                                       |
-| A pull request Run says "Approval required"        | It is a fork Run; a writer approves it from the Run page or the Checks tab                                                                                                                      |
+| A pull request Run says "Approval required"        | It is a fork Run, or its commit wasn't the [tip of its branch](#pull-requests-from-this-repository); a writer approves it from the Run page or the Checks tab                                   |
 | A log ends with `[log truncated: …]`               | The Job hit `ci.max_log_bytes`; raise it or print less                                                                                                                                          |
 | An artifact will not download                      | It passed `ci.artifact_retention`, or the Job's path did not exist and the Job failed                                                                                                           |
 

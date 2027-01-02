@@ -93,8 +93,8 @@ writer who is on no list. The base's rules judge the commits when the pull reque
 so it uses neither the list nor the admin bypass. A pull request that needs either is merged by hand; turning auto-merge
 on for it answers `422`.
 
-**A pull request's head need not be a branch.** A client can name a commit, or `refs/pull/N/head`. So a merge judges
-whatever no branch or tag holds, a commit left behind by a refused push included.
+**The head of an older pull request need not be a branch.** A new pull request [needs one](./pr-merge.md#head-and-base).
+So a merge still judges whatever no branch or tag holds, a commit left behind by a refused push included.
 
 A squash is judged on its net change, so a file that a fork added and took back doesn't block it.
 

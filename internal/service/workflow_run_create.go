@@ -43,7 +43,8 @@ type runTrigger struct {
 	pull   *model.PullRequest
 	// Zero when no user acted, as with a deploy-key push.
 	userID int64
-	// A pull request from another repository: its Run waits for approval and gets no secrets.
+	// A pull request whose commit no writer of the base is known to have pushed, as one from another repository: its Run waits
+	// for approval and gets no secrets.
 	fork bool
 	// A commit that the base's writers didn't push themselves: its Run gets no secrets but waits for nobody.
 	untrusted bool
@@ -177,14 +178,22 @@ func (s *WorkflowRunService) OnPullRequest(ctx context.Context, base, head *mode
 	if head != nil && head.ID != base.ID {
 		source = head
 	}
-	sha := pr.HeadSHA
-	if sha == "" {
-		c, _, err := s.code.ResolveRef(ctx, FullView(source), pr.HeadBranch)
-		if err != nil || c == nil {
+	sha, theirs := pr.HeadSHA, source != base
+	if sha == "" || !theirs {
+		tip, err := s.code.BranchTip(ctx, FullView(source), pr.HeadBranch)
+		if err != nil || sha == "" && tip.IsZero() {
 			slog.Warn("workflow runs: resolve pull request head failed", "pull_id", pr.ID, "error", err)
 			return
 		}
-		sha = c.Hash.String()
+		sha = cmp.Or(sha, tip.String())
+		// The push that moved the branch on starts its own Runs.
+		if !theirs && action == "synchronize" && !tip.IsZero() && tip.String() != sha {
+			return
+		}
+		// DECISION(own-head): a Run of a pull request gets secrets only when its commit is the tip of its branch in the base
+		// now, because only people who can write move a branch there. That also leaves out a branch that was deleted or pushed
+		// again in between. Remove only if something else shows that one of them pushed the commit.
+		theirs = theirs || tip.String() != sha
 	}
 	if source == base {
 		if theirs, err := s.pulls.IsMaintainerCommit(ctx, base.ID, sha); err != nil || theirs {
@@ -198,7 +207,7 @@ func (s *WorkflowRunService) OnPullRequest(ctx context.Context, base, head *mode
 	}
 	_, err := s.createRuns(ctx, base, runTrigger{
 		event: model.RunEventPull, action: action, ref: fmt.Sprintf("refs/pull/%d/head", pr.Number), sha: sha, pull: pr,
-		userID: userID, fork: source != base, source: source, starters: starters,
+		userID: userID, fork: theirs, source: source, starters: starters,
 	})
 	s.logCreate(base, err)
 }
@@ -702,6 +711,9 @@ func (s *WorkflowRunService) Rerun(ctx context.Context, repo *model.Repository, 
 		if !run.Status.Finished() {
 			return ErrRunNotFinished
 		}
+		if err := s.checkHeadName(ctx, run); err != nil {
+			return err
+		}
 		_, uses, parseErr := s.parseHead(run.WorkflowPath, []byte(run.WorkflowContent), "")
 		if parseErr != "" {
 			return ErrRunNotRerunnable
@@ -747,6 +759,23 @@ func (s *WorkflowRunService) Rerun(ctx context.Context, repo *model.Repository, 
 		}
 		return s.advance(ctx, tx, run, repo)
 	})
+}
+
+// DECISION(own-head-rerun): a Run with secrets, which a re-run keeps, isn't repeated for a pull request whose head isn't a
+// branch name. Older versions could create one. ClaimQueuedJob holds back the Jobs of such a Run too. Remove both only once
+// no such Run can be left.
+func (s *WorkflowRunService) checkHeadName(ctx context.Context, run *model.WorkflowRun) error {
+	if run.NoSecrets || run.PullRequestID == nil {
+		return nil
+	}
+	pr, err := s.pulls.GetByID(ctx, *run.PullRequestID)
+	if err != nil {
+		return err
+	}
+	if !isBranchName(pr.HeadBranch) {
+		return ErrRunHeadNoBranch
+	}
+	return nil
 }
 
 // resolveAgain is the re-run of a Run whose sources were not found. A fork's needs its approval again: the approver may

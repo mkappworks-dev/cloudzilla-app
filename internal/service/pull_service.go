@@ -418,14 +418,12 @@ func (s *PullService) create(ctx context.Context, owner, repoName, headRepo stri
 			return nil, err
 		}
 	}
-	if err := s.access.checkPullBranches(ctx, repo, view, head, base, headSrc != nil); err != nil {
+	headTip, err := s.checkBranches(ctx, view, head, base, headSrc != nil)
+	if err != nil {
 		return nil, err
 	}
 	var copied plumbing.Hash
 	if headSrc != nil {
-		if s.code == nil {
-			return nil, errors.New("pull from a fork needs the code service")
-		}
 		if copied, err = s.code.CopyPullHead(ctx, headSrc, head, repo); errors.Is(err, ErrPullShowsPrivate) {
 			return nil, err
 		} else if limit := (*gittransport.PackLimitError)(nil); errors.As(err, &limit) {
@@ -433,18 +431,11 @@ func (s *PullService) create(ctx context.Context, owner, repoName, headRepo stri
 		} else if err != nil {
 			return nil, fmt.Errorf("%w: %v", ErrPullHeadBranchMissing, err)
 		}
+		headTip = copied
 	}
-	if requireChanges && s.code != nil {
-		headTip := copied
-		if headSrc == nil {
-			if c, _, err := s.code.ResolveRef(ctx, view, head); err == nil {
-				headTip = c.Hash
-			}
-		}
-		if !headTip.IsZero() {
-			if adds, err := s.code.HeadAddsCommits(ctx, view, base, headTip); err == nil && !adds {
-				return nil, ErrPullNoChanges
-			}
+	if requireChanges {
+		if adds, err := s.code.HeadAddsCommits(ctx, view, base, headTip); err == nil && !adds {
+			return nil, ErrPullNoChanges
 		}
 	}
 	pr := &model.PullRequest{
@@ -482,16 +473,8 @@ func (s *PullService) create(ctx context.Context, owner, repoName, headRepo stri
 			}
 		}
 		pr.HeadSHA = tip.String()
-	} else if s.code != nil {
-		if headCommit, _, resolveErr := s.code.ResolveRef(ctx, view, head); resolveErr == nil && headCommit != nil {
-			if shaErr := s.pulls.UpdateHeadSHA(ctx, pr.ID, headCommit.Hash.String()); shaErr == nil {
-				pr.HeadSHA = headCommit.Hash.String()
-			} else {
-				slog.Warn("pr create: update head sha failed", "pull_id", pr.ID, "error", shaErr)
-			}
-		} else if resolveErr != nil {
-			slog.Warn("pr create: resolve head ref failed", "pull_id", pr.ID, "head", head, "error", resolveErr)
-		}
+	} else {
+		s.refreshOwnHead(ctx, repo, pr)
 	}
 	// Reading the repository is enough to open a pull request, but joining changes someone else's Stack.
 	if s.stacks != nil && s.repoSvc.CanWrite(ctx, repo, authorID) {
@@ -501,6 +484,51 @@ func (s *PullService) create(ctx context.Context, owner, repoName, headRepo stri
 	}
 	s.startRuns(repo, *pr, "opened", authorID)
 	return pr, nil
+}
+
+// checkBranches returns the tip of head, or zero for one in another repository, which CopyPullHead looks up there. A branch
+// that the author can't see answers as a missing one.
+func (s *PullService) checkBranches(ctx context.Context, v RefView, head, base string, crossRepo bool) (plumbing.Hash, error) {
+	if s.code == nil {
+		return plumbing.ZeroHash, errors.New("a pull request needs the code service")
+	}
+	if tip, err := s.code.BranchTip(ctx, v, base); err != nil {
+		return plumbing.ZeroHash, err
+	} else if tip.IsZero() {
+		return plumbing.ZeroHash, ErrPullBaseBranchMissing
+	}
+	if crossRepo {
+		if !isBranchName(head) {
+			return plumbing.ZeroHash, ErrPullHeadBranchMissing
+		}
+		return plumbing.ZeroHash, nil
+	}
+	tip, err := s.code.BranchTip(ctx, v, head)
+	if err == nil && tip.IsZero() {
+		err = ErrPullHeadBranchMissing
+	}
+	return tip, err
+}
+
+// refreshOwnHead records where the head branch of pr is now. Pushes move only the pull requests that are open, so one that
+// was just created or is being reopened can have missed some.
+func (s *PullService) refreshOwnHead(ctx context.Context, repo *model.Repository, pr *model.PullRequest) {
+	var saved plumbing.Hash
+	// A push can store a newer tip between the read and the write, so the last read has to find what was written.
+	for range 5 {
+		tip, err := s.code.BranchTip(ctx, FullView(repo), pr.HeadBranch)
+		if err == nil && (tip.IsZero() || tip == saved) {
+			return
+		}
+		if err == nil {
+			err = s.pulls.UpdateHeadSHA(ctx, pr.ID, tip.String())
+		}
+		if err != nil {
+			slog.Warn("pull request: head not refreshed", "pull_id", pr.ID, "error", err)
+			return
+		}
+		saved, pr.HeadSHA = tip, tip.String()
+	}
 }
 
 // StackBelow is what a pull request opened by authorID from head to base would stack on, Bottom first; empty when it
@@ -762,6 +790,9 @@ func (s *PullService) SetState(ctx context.Context, owner, repoName string, numb
 	}
 	if reopened {
 		if repo, err := s.repos.GetByID(ctx, pr.RepoID); err == nil {
+			if !pr.CrossRepo && s.code != nil {
+				s.refreshOwnHead(ctx, repo, pr)
+			}
 			s.startRuns(repo, *pr, "reopened", actorID)
 		}
 	}

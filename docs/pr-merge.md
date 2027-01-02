@@ -210,6 +210,16 @@ Auto-merge never uses an admin bypass, whoever armed it.
 compares as its name plus `/`, so `docs.md` comes before `docs/`. go-git refuses to encode a tree in any other order
 ("entries in tree are not sorted").
 
+## Head and base
+
+The head and the base of a pull request must be branches, named by their short names. The head is a branch of the head
+repository. `PullService` checks both for the page, the API, `cz`, Stacks, reverts and cherry-picks.
+
+- A commit SHA, a tag or a full name such as `refs/heads/main` is refused with `422`. So is a branch whose own name
+  starts with a 40-character SHA or `refs/`.
+- A [private branch](./private-branches.md) that the author can't see gets the same answer as a missing one.
+- Reopening a pull request moves its head to the branch's current commit.
+
 ## Pull requests from a fork
 
 A pull request can take its head branch from any repository of the base's fork network. That is the base itself, a fork

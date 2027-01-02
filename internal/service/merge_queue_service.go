@@ -234,9 +234,14 @@ func (s *MergeQueueService) untrusted(ctx context.Context, repo *model.Repositor
 	return false, nil
 }
 
+// bringsForkCode reports whether nobody who can write to repo is known to have pushed head, as OnPullRequest decides it for a
+// Run of the pull request.
 func (s *MergeQueueService) bringsForkCode(ctx context.Context, repo *model.Repository, pr *model.PullRequest, head string) (bool, error) {
 	if pr.CrossRepo {
 		return true, nil
+	}
+	if tip, err := s.svc.Code.BranchTip(ctx, FullView(repo), pr.HeadBranch); err != nil || tip.String() != head {
+		return true, err
 	}
 	return s.svc.Pull.pulls.IsMaintainerCommit(ctx, repo.ID, head)
 }

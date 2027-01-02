@@ -19,6 +19,28 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
+// codeWithBranches gives a repository that has only a row its git one, where each branch is a commit ahead of main.
+func codeWithBranches(t *testing.T, owner, name string, branches ...string) *service.CodeService {
+	t.Helper()
+	root := t.TempDir()
+	dir := filepath.Join(root, owner, name+".git")
+	if err := os.MkdirAll(filepath.Dir(dir), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	git := testutil.InitBareRepo(t, dir)
+	base := testutil.WriteCommit(t, git.Storer, "base")
+	set := func(branch string, h plumbing.Hash) {
+		if err := git.Storer.SetReference(plumbing.NewHashReference(plumbing.NewBranchReferenceName(branch), h)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	set("main", base)
+	for _, b := range branches {
+		set(b, testutil.WriteCommit(t, git.Storer, b, base))
+	}
+	return service.NewCodeService(czconfig.GitConfig{ReposRoot: root})
+}
+
 func seedBareRepo(t *testing.T, root, owner, name, branchName string) (*service.CodeService, string) {
 	t.Helper()
 
@@ -111,7 +133,7 @@ func TestPullService_ListWithCIStatus(t *testing.T) {
 		nil, nil, czconfig.GitConfig{},
 	)
 	pullStore := store.NewPullStore(db)
-	svc := service.NewPullService(pullStore, store.NewRepoStore(db), repoSvc)
+	svc := service.NewPullService(pullStore, store.NewRepoStore(db), repoSvc).WithCIDeps(codeSvc, nil, nil, nil, nil, nil)
 
 	ctx := context.Background()
 	pr, err := svc.Create(ctx, ownerName, repoName, ownerID,

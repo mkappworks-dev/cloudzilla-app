@@ -86,7 +86,7 @@ func apiActionsError(w http.ResponseWriter, err error) {
 	case errors.Is(err, service.ErrRunNotWaiting), errors.Is(err, service.ErrRunFinished), errors.Is(err, service.ErrRunNotFinished),
 		errors.Is(err, service.ErrCIDisabled):
 		writeError(w, http.StatusConflict, err.Error())
-	case errors.Is(err, service.ErrNothingToRerun), errors.Is(err, service.ErrRunNotRerunnable),
+	case errors.Is(err, service.ErrNothingToRerun), errors.Is(err, service.ErrRunNotRerunnable), errors.Is(err, service.ErrRunHeadNoBranch),
 		errors.Is(err, service.ErrWorkflowNotFound), errors.Is(err, service.ErrWorkflowNoDispatch),
 		errors.Is(err, service.ErrDispatchRef):
 		writeError(w, http.StatusUnprocessableEntity, err.Error())
