@@ -1,4 +1,4 @@
-# 30. Pages: static site hosting
+# 42. Pages: static site hosting
 
 | Field      | Value                                                           |
 | ---------- | --------------------------------------------------------------- |

@@ -1,9 +1,9 @@
-# 29. Packages: Maven, Cargo, NuGet and Helm
+# 36. Packages: Maven, Cargo, NuGet and Helm
 
 | Field      | Value                                                     |
 | ---------- | --------------------------------------------------------- |
 | Status     | `ready-for-agent`                                         |
-| Blocked by | [28](./28-registry-npm-pypi.md)                           |
+| Blocked by | [35](./35-registry-npm-pypi.md)                           |
 | Release    | v0.18.0                                                   |
 | Effort     | L                                                         |
 | Branch     | `feat/registry-jvm-rust-dotnet`                           |
@@ -14,7 +14,7 @@ Part of the [roadmap](../README.md). Read its "How to use" and "Parallel work" s
 
 ## Scope
 
-- Maven, Cargo (sparse index), NuGet and Helm registries on 28's shared model.
+- Maven, Cargo (sparse index), NuGet and Helm registries on 35's shared model.
 
 ## Read first
 

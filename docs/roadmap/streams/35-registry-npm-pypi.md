@@ -1,4 +1,4 @@
-# 28. Packages: npm, PyPI and retention
+# 35. Packages: npm, PyPI and retention
 
 | Field      | Value                                                             |
 | ---------- | ----------------------------------------------------------------- |

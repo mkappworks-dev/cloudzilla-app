@@ -1,4 +1,4 @@
-# 26. Security: dependency update pull requests
+# 30. Security: dependency update pull requests
 
 | Field      | Value                                             |
 | ---------- | ------------------------------------------------- |

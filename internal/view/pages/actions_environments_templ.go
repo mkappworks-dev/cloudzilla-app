@@ -183,7 +183,7 @@ func ActionsEnvironments(d view.ActionsEnvironmentsData) templ.Component {
 					return templ_7745c5c3_Err
 				}
 			} else {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 15, "<ul class=\"grid gap-4 lg:grid-cols-2\">")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 15, "<ul class=\"flex flex-col gap-4\">")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -201,7 +201,7 @@ func ActionsEnvironments(d view.ActionsEnvironmentsData) templ.Component {
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 17, "\" class=\"flex h-full flex-col\"><div class=\"flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-border px-4 py-3\"><h2 id=\"")
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 17, "\"><div class=\"flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-border px-4 py-3\"><h2 id=\"")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
@@ -250,7 +250,7 @@ func ActionsEnvironments(d view.ActionsEnvironmentsData) templ.Component {
 							return templ_7745c5c3_Err
 						}
 					}
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 21, "</div><dl class=\"flex flex-1 flex-col divide-y divide-border text-[13px]\"><div class=\"px-4 py-3\"><dt class=\"mb-1.5 text-[12px] text-muted-foreground\">Live</dt><dd>")
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 21, "</div><dl class=\"divide-y divide-border text-[13px]\"><div class=\"px-4 py-3\"><dt class=\"mb-1.5 text-[12px] text-muted-foreground\">Live</dt><dd>")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
