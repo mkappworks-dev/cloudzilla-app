@@ -2769,7 +2769,7 @@ document.querySelectorAll('details.group\\/meta').forEach(function (d) {
     function say(message) { slot.textContent = message; slot.hidden = !message; }
     document.getElementById('merge-confirm-ok').addEventListener('click', function () {
       if (state.refused !== 'yes') { dialog.close(); return; }
-      say(this.textContent === 'Add to merge queue' ? 'the pull request is already in the merge queue' : 'the pull request changed since this page loaded: reload it and try again');
+      say(this.textContent === 'Add to merge queue' ? '#340, below this one, is in the merge queue already: add this one once it has merged' : 'the pull request has new commits: reload the page and look at them first');
     });
     dialog.addEventListener('input', function () { say(''); });
     dialog.addEventListener('close', function () { say(''); });
