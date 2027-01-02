@@ -24,9 +24,8 @@ type MergeQueueService struct {
 	queue *store.MergeQueueStore
 	svc   *Services
 	// Each look holds one database connection for its lock and needs others beside it.
-	looks   chan struct{}
-	wakes   concurrency.Merged
-	looking concurrency.Merged
+	looks chan struct{}
+	wakes concurrency.Merged
 }
 
 func NewMergeQueueService(queue *store.MergeQueueStore, svc *Services) *MergeQueueService {
@@ -143,9 +142,13 @@ func (s *MergeQueueService) Add(ctx context.Context, repo *model.Repository, pr 
 		return nil, err
 	}
 	for i := range p.members {
-		m := &p.members[i].pr
-		s.svc.PullEvent.RecordBestEffort(ctx, m, userID, ask.Actor.Username, model.PullEventQueued, p.base)
-		s.dispatch(repo, m, "enqueued", "")
+		m := p.members[i].pr
+		if p.stack != nil {
+			// The plan gives every member the base of the Bottom, which the readers of this one may not see.
+			m.BaseBranch = p.stack.Members[i].BaseBranch
+		}
+		s.svc.PullEvent.RecordBestEffort(ctx, &m, userID, ask.Actor.Username, model.PullEventQueued, p.base)
+		s.dispatch(repo, &m, "enqueued", "")
 	}
 	s.Wake(repo.ID)
 	return e, nil
@@ -406,15 +409,11 @@ func (s *MergeQueueService) Hiding(ctx context.Context, repo *model.Repository, 
 	return nil
 }
 
-// Wake looks at the queues of a repository now, instead of at the next tick.
+// Wake looks at the queues of a repository now, instead of at the next tick. While one of them takes long, the others have
+// the tick.
 func (s *MergeQueueService) Wake(repoID int64) {
 	if s == nil {
 		return
 	}
-	s.wakes.Go("merge_queue.wake", repoID, func() {
-		ctx := context.Background()
-		for _, q := range s.active(ctx, repoID) {
-			s.looking.Go("merge_queue.look", q.ID, func() { s.lookOrLog(ctx, q) })
-		}
-	})
+	s.wakes.Go("merge_queue.wake", repoID, func() { s.lookAt(context.Background(), repoID) })
 }

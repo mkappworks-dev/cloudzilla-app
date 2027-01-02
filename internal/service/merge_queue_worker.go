@@ -25,24 +25,19 @@ const mergeQueueLookTimeout = 10 * time.Minute
 
 // Run looks at every queue until ctx ends. What nothing wakes a queue for, such as lost rights, it notices here.
 func (s *MergeQueueService) Run(ctx context.Context) {
-	concurrency.Every(ctx, mergeQueueInterval, mergeQueueInterval, func(ctx context.Context) {
-		for _, q := range s.active(ctx, 0) {
-			s.lookOrLog(ctx, q)
-		}
-	})
+	concurrency.Every(ctx, mergeQueueInterval, mergeQueueInterval, func(ctx context.Context) { s.lookAt(ctx, 0) })
 }
 
-func (s *MergeQueueService) active(ctx context.Context, repoID int64) []model.MergeQueue {
+func (s *MergeQueueService) lookAt(ctx context.Context, repoID int64) {
 	queues, err := s.queue.Active(ctx, repoID)
 	if err != nil {
 		slog.Error("merge queue: listing queues failed", "repo_id", repoID, "error", err)
+		return
 	}
-	return queues
-}
-
-func (s *MergeQueueService) lookOrLog(ctx context.Context, q model.MergeQueue) {
-	if err := s.look(ctx, q); err != nil && ctx.Err() == nil {
-		slog.Error("merge queue: look failed; the next one tries again", "repo_id", q.RepoID, "branch", q.Branch, "error", err)
+	for _, q := range queues {
+		if err := s.look(ctx, q); err != nil && ctx.Err() == nil {
+			slog.Error("merge queue: look failed; the next one tries again", "repo_id", q.RepoID, "branch", q.Branch, "error", err)
+		}
 	}
 }
 

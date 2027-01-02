@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/go-git/go-git/v5/plumbing"
 
@@ -254,5 +255,29 @@ func TestMergeQueue_AStackWithTheSameReadersJoins(t *testing.T) {
 	}
 	if e := p.enqueue(pulls[2]); e == nil || e.State != model.MergeQueueTesting {
 		t.Errorf("entry = %+v", e)
+	}
+}
+
+func TestMergeQueue_AWebhookNamesTheBaseOfItsOwnPullRequest(t *testing.T) {
+	p := newPrivateRefs(t)
+	pulls := p.stackOn("release", "one", "two", "three")
+	for _, b := range []string{"release", "three"} {
+		p.makePrivate(b, p.list)
+	}
+	p.exec(`INSERT INTO webhooks (repo_id, url, secret, events) VALUES ($1, 'http://127.0.0.1:9/hook', '', 'pull_request')`, p.repo.ID)
+	if e := p.enqueue(pulls[2]); e == nil || len(e.Pulls) != 3 {
+		t.Fatalf("entry = %+v", e)
+	}
+	var payload string
+	// It is sent from a goroutine of its own, which WaitForBackground doesn't know.
+	for range 100 {
+		if p.db.QueryRow(`SELECT d.payload FROM webhook_deliveries d JOIN webhooks w ON w.id = d.webhook_id
+			WHERE w.repo_id = $1 AND d.payload LIKE '%"enqueued"%'`, p.repo.ID).Scan(&payload) == nil {
+			break
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+	if !strings.Contains(payload, `"base_branch":"one"`) || strings.Contains(payload, "release") {
+		t.Errorf("payload = %s", payload)
 	}
 }
