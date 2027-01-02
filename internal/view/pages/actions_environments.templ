@@ -41,17 +41,17 @@ templ ActionsEnvironments(d view.ActionsEnvironmentsData) {
 					</p>
 				</section>
 			} else {
-				<ul class="grid gap-4 lg:grid-cols-2">
+				<ul class="flex flex-col gap-4">
 					for i, e := range d.Environments {
 						<li class="min-w-0 rounded-md border border-border bg-card">
-							<section aria-labelledby={ "environment-" + strconv.Itoa(i) } class="flex h-full flex-col">
+							<section aria-labelledby={ "environment-" + strconv.Itoa(i) }>
 								<div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-border px-4 py-3">
 									<h2 id={ "environment-" + strconv.Itoa(i) } class="min-w-0 break-all text-[15px] font-semibold"><a href={ templ.SafeURL(e.URL) } class="hover:underline">{ e.Name }</a></h2>
 									if e.Live != nil && e.Live.Address != "" {
 										@deploymentAddress(e.Live.Address)
 									}
 								</div>
-								<dl class="flex flex-1 flex-col divide-y divide-border text-[13px]">
+								<dl class="divide-y divide-border text-[13px]">
 									<div class="px-4 py-3">
 										<dt class="mb-1.5 text-[12px] text-muted-foreground">Live</dt>
 										<dd>
