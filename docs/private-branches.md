@@ -113,7 +113,8 @@ A merge that shows private commits to more people asks first, says who will see 
 `publish_private=true` and `cz pr merge` needs `--publish`. See [pr-merge](./pr-merge.md).
 
 A [merge queue](./merge-queue.md#private-branches) asks the same when somebody adds the pull request. To others, its
-entry is "A private pull request" and its place. Making a branch private takes its pull requests out of their queue.
+entry is "A private pull request" and its place. Making a branch private takes its pull requests out of their queue. A
+[Stack](./merge-queue.md#private-branches) joins only when everybody who sees its top pull request sees all below it.
 
 **Known limit:** when the pull request below it in a [Stack](./stacked-prs.md) is merged or closed, a visible pull
 request can move onto a private branch. Its author then loses access to it unless they are on the branch's Invite list.
@@ -216,7 +217,7 @@ It fails for a route parameter it doesn't know, so a new kind of address needs a
 | Edit conflict                                                                                             | The blob must be in the branch's own history                                                                                           |
 | Pull request page, tabs, fragments, API, reactions                                                        | Lookup by number or comment, with the viewer                                                                                           |
 | Stacks                                                                                                    | Members the viewer doesn't see are left out                                                                                            |
-| Merge queue page and API                                                                                  | `RefView`; an entry with a hidden pull request shows its place only                                                                    |
+| Merge queue page and API                                                                                  | `RefView`; an entry with a hidden pull request shows its place only. Activity leaves out the name of a hidden queue branch             |
 | `#N` links, linked issues, issue timeline                                                                 | `pullVisibleTo`; a hidden number stays plain text                                                                                      |
 | Milestones, search, suggestions, home, attention, open counts                                             | `pullVisibleTo`                                                                                                                        |
 | Project boards                                                                                            | `pullVisibleTo`; a hidden card is blank, like a private issue's                                                                        |

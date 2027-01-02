@@ -128,7 +128,7 @@ func (s *MergeQueueService) open(ctx context.Context, repo *model.Repository, q 
 		return nil, plumbing.ZeroHash, "", err
 	}
 	if rule == nil {
-		return nil, plumbing.ZeroHash, "the merge queue of " + q.Branch + " was turned off", nil
+		return nil, plumbing.ZeroHash, "the merge queue was turned off", nil
 	}
 	tip, _, err := s.svc.Code.ResolveRef(ctx, FullView(repo), q.Branch)
 	if s.svc.Code.branchGone(ctx, repo, q.Branch) {
@@ -222,7 +222,22 @@ func (s *MergeQueueService) rejudge(ctx context.Context, repo *model.Repository,
 			return nil, no("%s has new commits", what)
 		}
 	}
+	if err := p.readersSeeAllBelow(); err != nil {
+		return nil, err
+	}
 	return p, s.svc.Merge.judgeMembers(ctx, p)
+}
+
+// readersSeeAllBelow refuses a Stack whose queue commit and Runs, which everybody who sees its top pull request can read,
+// would show somebody commits that they can't see. The Bottom is on the Invite list of the branch that it lands on.
+func (p *mergePlan) readersSeeAllBelow() error {
+	top := p.top().pr
+	for _, m := range p.members {
+		if !listsWithin(m.pr.Lists, top.Lists) {
+			return &MergeRefusal{MergeBlocked, fmt.Sprintf("not everybody who can see #%d can see all that it is stacked on", top.Number)}
+		}
+	}
+	return nil
 }
 
 // buildLine gives each of the first entries a commit on top of the one ahead of it, and leaves those alone that have it.

@@ -109,6 +109,7 @@ person who added the entry. An entry leaves when:
 - the person who added it lost write access, the allowlist entry or their account, or can't see it any more;
 - the method was turned off, or the rule asks for more than before;
 - the queue was turned off, the base branch was deleted or the repository became read-only;
+- somebody who can see the top pull request of a Stack [can't see all that is below it](#private-branches) any more;
 - somebody with write access removed it.
 
 The pull request stays open. Its merge box and its Activity give the reason. Its authors and the person who added it get
@@ -162,6 +163,14 @@ same way inside that fork.
 
 - An entry is built only on entries that everybody who sees it can see too. Otherwise it waits until those have merged
   or left. So no Run, log or queue commit shows private commits to somebody new.
+- A Stack joins only when everybody who can see its top pull request can also see every member below it and the branch
+  it lands on. Otherwise adding it is refused. Everybody who sees the top one sees the queue commit and the Runs.
+- The queue checks this again on every look. An entry that no longer passes leaves: its queue commit is deleted and its
+  open Runs are cancelled. Runs that finished before stay, because their readers could see the commits then.
+- An Activity line or a webhook gives no reason that names something private in the same Stack. It says only "what it is
+  stacked on can't merge" or "a pull request above it can't merge".
+- Activity names the queue's branch only to people who can see that branch. To others the merge box and the lists don't
+  show the queue.
 - To others, an entry is **A private pull request** with its place, and nothing else. The API says the same.
 - In a Stack, a pull request below a private one shows only **In the merge queue**, without its place.
 - Adding asks about [publishing](./pr-merge.md#private-commits) when the merge would do that. The entry leaves when

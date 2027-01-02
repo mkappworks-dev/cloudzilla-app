@@ -99,6 +99,9 @@ func (s *MergeQueueService) Add(ctx context.Context, repo *model.Repository, pr 
 	if err != nil {
 		return nil, err
 	}
+	if err := p.readersSeeAllBelow(); err != nil {
+		return nil, err
+	}
 	head := p.top().head.String()
 	if ask.HeadSHA != "" && ask.HeadSHA != head {
 		return nil, &MergeRefusal{MergeRaced, ErrHeadMoved.Error()}
@@ -263,8 +266,23 @@ func (s *MergeQueueService) Remove(ctx context.Context, repo *model.Repository, 
 	return nil
 }
 
-// privateReason stands for a reason that can tell of a private pull request in the same Stack.
-const privateReason = "a pull request above it can't merge"
+// reasonFor is reason as the event and the webhook of pulls[i] give it, which must not tell its readers of a private pull
+// request or branch in the same Stack. The Bottom is first in pulls.
+func reasonFor(pulls []*model.PullRequest, i int, reason string) string {
+	if reason == "" {
+		return ""
+	}
+	for j, other := range pulls {
+		switch {
+		case listsWithin(other.Lists, pulls[i].Lists):
+		case j < i:
+			return "what it is stacked on can't merge"
+		default:
+			return "a pull request above it can't merge"
+		}
+	}
+	return reason
+}
 
 // leave removes e with the reason for it, or for by, who needs none. It reports false when the branch is moving to e.
 func (s *MergeQueueService) leave(ctx context.Context, repo *model.Repository, e *model.MergeQueueEntry, reason string, by *CloseActor) (bool, error) {
@@ -292,7 +310,7 @@ func (s *MergeQueueService) leave(ctx context.Context, repo *model.Repository, e
 		pulls = append(pulls, pr)
 	}
 	var last *model.PullRequest
-	for _, pr := range pulls {
+	for i, pr := range pulls {
 		last = pr
 		if pr.State == model.PRStateMerged {
 			continue
@@ -301,10 +319,7 @@ func (s *MergeQueueService) leave(ctx context.Context, repo *model.Repository, e
 		if who.UserID == 0 {
 			who = CloseActor{UserID: pr.AuthorID, Username: pr.AuthorName}
 		}
-		said := reason
-		if reason != "" && slices.ContainsFunc(pulls, func(other *model.PullRequest) bool { return !listsWithin(other.Lists, pr.Lists) }) {
-			said = privateReason
-		}
+		said := reasonFor(pulls, i, reason)
 		s.svc.PullEvent.RecordBestEffort(ctx, pr, who.UserID, who.Username, model.PullEventUnqueued, said)
 		s.dispatch(repo, pr, "dequeued", said)
 	}

@@ -153,6 +153,33 @@ func TestMergeQueuePlaces_EntryWithAHiddenMember(t *testing.T) {
 	}
 }
 
+func TestMergeQueue_TheBranchShowsOnlyToItsReaders(t *testing.T) {
+	p := newPrivateRepo(t)
+	p.branch("open", "main", p.strangerID)
+	open := p.pull(p.openPull("open", "main", p.stranger))
+	testutil.Exec(t, p.db, `WITH q AS (INSERT INTO merge_queues (repo_id, branch) VALUES ($1, $3) RETURNING id),
+		e AS (INSERT INTO merge_queue_entries (queue_id, added_by, strategy) SELECT id, $2, 'squash' FROM q RETURNING id)
+		INSERT INTO merge_queue_entry_pulls (pull_id, entry_id, position, head_sha) SELECT $4, id, 0, '' FROM e`,
+		p.repo.ID, p.invitedID, hiddenBranch, open.ID)
+	if err := p.svc.PullEvent.Record(t.Context(), open.ID, p.strangerID, "someone", model.PullEventQueued, hiddenBranch); err != nil {
+		t.Fatal(err)
+	}
+	for _, path := range []string{"/pulls", "/pulls/" + strconv.Itoa(open.Number)} {
+		for who, sees := range map[*http.Cookie]bool{nil: false, p.stranger: false, p.invited: true} {
+			body := p.get(p.path+path, who).Body.String()
+			if got := strings.Contains(body, "queue?branch="+url.QueryEscape(hiddenBranch)); got != sees {
+				t.Errorf("%s links the queue of the private branch = %v, want %v", path, got, sees)
+			}
+			if !sees && strings.Contains(body, hiddenBranch) {
+				t.Errorf("%s names the private branch", path)
+			}
+			if path != "/pulls" && !strings.Contains(body, "added this to the") {
+				t.Errorf("%s leaves the event out", path)
+			}
+		}
+	}
+}
+
 func TestMergeQueuePage_WithCIOff(t *testing.T) {
 	h, svc, db := newRouterWithCI(t, config.SMTPConfig{}, config.CIConfig{})
 	suffix := testutil.UniqueSuffix(t)

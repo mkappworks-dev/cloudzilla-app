@@ -55,3 +55,14 @@ func (s *PullEventService) RecordBestEffort(ctx context.Context, pr *model.PullR
 func (s *PullEventService) ListByPull(ctx context.Context, pullID int64) ([]model.PullEvent, error) {
 	return s.events.ListByPull(ctx, pullID)
 }
+
+// ListFor is ListByPull without the names of queue branches that the viewer of v can't see.
+func (s *PullEventService) ListFor(ctx context.Context, v RefView, pullID int64) ([]model.PullEvent, error) {
+	events, err := s.ListByPull(ctx, pullID)
+	for i := range events {
+		if events[i].Type == model.PullEventQueued && !v.SeesBranch(events[i].Detail) {
+			events[i].Detail = ""
+		}
+	}
+	return events, err
+}

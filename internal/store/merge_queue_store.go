@@ -325,7 +325,7 @@ func (s *MergeQueueStore) Count(ctx context.Context, repoID int64, branches []st
 	return n, nil
 }
 
-// Places leaves the number out for an entry that also holds a pull request which viewer can't see.
+// Places leaves out the queues of branches that viewer can't see, and the number for an entry that also holds a pull request which viewer can't see.
 func (s *MergeQueueStore) Places(ctx context.Context, pullIDs []int64, viewer *int64) (map[int64]model.MergeQueuePlace, error) {
 	out := map[int64]model.MergeQueuePlace{}
 	if len(pullIDs) == 0 {
@@ -339,7 +339,7 @@ func (s *MergeQueueStore) Places(ctx context.Context, pullIDs []int64, viewer *i
 		 FROM merge_queue_entry_pulls p
 		 JOIN merge_queue_entries e ON e.id = p.entry_id
 		 JOIN merge_queues q ON q.id = e.queue_id
-		 WHERE p.pull_id = ANY($1)`, pullIDs, viewerID(viewer))
+		 WHERE p.pull_id = ANY($1) AND `+listsOpenTo("q.repo_id", "$2", liveListOf("q.repo_id", "q.branch")), pullIDs, viewerID(viewer))
 	if err != nil {
 		return nil, fmt.Errorf("merge queue places: %w", err)
 	}

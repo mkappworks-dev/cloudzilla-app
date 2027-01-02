@@ -148,7 +148,8 @@ Sent when a pull request's place in a Stack changes ([stacked-prs](./stacked-prs
 
 ## pull_request merge queue actions
 
-Sent for each pull request that joins or leaves a [merge queue](./merge-queue.md). Nothing is sent for a private one.
+Sent for each pull request that joins or leaves a [merge queue](./merge-queue.md). Nothing is sent for a private one,
+and a `reason` never names a private one in the same Stack.
 
 | `action`   | Sent when                         | Adds                                                            |
 | ---------- | --------------------------------- | --------------------------------------------------------------- |

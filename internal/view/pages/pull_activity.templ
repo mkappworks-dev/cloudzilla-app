@@ -282,6 +282,9 @@ templ pullEventEntry(ev model.PullEvent, labels []model.Label, repoPath string) 
 					@activityActor(ev.ActorName)
 					{ " " + pullEventVerb(ev.Type) + " " }
 				}
+				if ev.Type == model.PullEventQueued && ev.Detail == "" {
+					{ "merge queue" }
+				}
 				if ev.Detail != "" {
 					switch ev.Type {
 						case model.PullEventLabeled, model.PullEventUnlabeled:
