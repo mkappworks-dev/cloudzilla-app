@@ -170,7 +170,10 @@ func (s *CodeService) createRef(ctx context.Context, v RefView, repo *gogit.Repo
 		if err := runChecks(repo, plumbing.ZeroHash, to, checks); err != nil {
 			return err
 		}
-		return repo.Storer.SetReference(plumbing.NewHashReference(name, to))
+		if err := gitref.Move(repo.Storer, name, plumbing.ZeroHash, to); !errors.Is(err, ErrRefMoved) {
+			return err
+		}
+		return fmt.Errorf("%s already exists", name.Short())
 	})
 	if err == nil && name.IsBranch() {
 		var creator int64

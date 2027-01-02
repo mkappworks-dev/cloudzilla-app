@@ -156,7 +156,7 @@ func (c *repoCopier) copyEntry(ctx context.Context, rel string, e fs.DirEntry, m
 }
 
 // A file that vanished since the directory was listed is skipped: a lock or a loose object being replaced. mem reads
-// the whole file first, for the small ref files that a push rewrites in place.
+// the whole file first, for the small ref files that a pull mirror rewrites in place.
 func (c *repoCopier) copyFile(rel string, mem bool) error {
 	f, err := os.Open(c.disk(rel))
 	if errors.Is(err, fs.ErrNotExist) {

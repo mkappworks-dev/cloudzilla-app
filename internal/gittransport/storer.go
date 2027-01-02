@@ -5,6 +5,8 @@ import (
 
 	"github.com/go-git/go-git/v5/plumbing"
 	"github.com/go-git/go-git/v5/plumbing/storer"
+
+	"github.com/mkappworks-dev/cloudzilla-app/internal/gitref"
 )
 
 // Hides any methods of the wrapped storer that aren't part of storer.Storer itself, above all PackfileWriter(), which
@@ -13,6 +15,10 @@ import (
 // re-promote PackfileWriter and defeat the wrapper.
 type receivePackStorer struct {
 	storer.Storer
+}
+
+func (s receivePackStorer) MoveRef(name plumbing.ReferenceName, from, to plumbing.Hash) error {
+	return gitref.Move(s.Storer, name, from, to)
 }
 
 func WrapForReceive(s storer.Storer) storer.Storer {

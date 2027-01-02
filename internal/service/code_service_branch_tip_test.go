@@ -4,12 +4,14 @@ import (
 	"context"
 	"errors"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	gogit "github.com/go-git/go-git/v5"
 	"github.com/go-git/go-git/v5/plumbing"
 
 	czconfig "github.com/mkappworks-dev/cloudzilla-app/internal/config"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/gitref"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
@@ -218,5 +220,20 @@ func TestWikiEdits_PushLandsMidCommit(t *testing.T) {
 				t.Errorf("wiki main = %s, want pushed commit %s", got, pushed)
 			}
 		})
+	}
+}
+
+func TestCreateBranch_KeepsOneThatAPushCreatesMeanwhile(t *testing.T) {
+	r := newTipTestRepo(t)
+	pushed := func(*gogit.Repository, plumbing.Hash, plumbing.Hash) error {
+		return gitref.Move(r.repo.Storer, plumbing.NewBranchReferenceName("new"), plumbing.ZeroHash, r.featureTip)
+	}
+
+	err := r.svc.CreateBranch(context.Background(), FullViewOf(r.owner, r.name), "new", "main", pushed)
+	if err == nil || !strings.Contains(err.Error(), "already exists") {
+		t.Errorf("err = %v, want one that says that the branch already exists", err)
+	}
+	if got := branchTip(t, r.repo, "new"); got != r.featureTip {
+		t.Errorf("new = %s, want the pushed %s", got, r.featureTip)
 	}
 }

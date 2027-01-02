@@ -15,6 +15,7 @@ import (
 	"github.com/go-git/go-git/v5/plumbing/storer"
 	"github.com/go-git/go-git/v5/storage"
 
+	"github.com/mkappworks-dev/cloudzilla-app/internal/gitref"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/gittransport"
 )
 
@@ -130,6 +131,13 @@ func (s refViewStorer) CheckAndSetReference(ref, old *plumbing.Reference) error 
 		return ErrRefNameUnavailable
 	}
 	return s.Storer.CheckAndSetReference(ref, old)
+}
+
+func (s refViewStorer) MoveRef(name plumbing.ReferenceName, from, to plumbing.Hash) error {
+	if s.v.nameTaken(name) {
+		return ErrRefNameUnavailable
+	}
+	return gitref.Move(s.Storer, name, from, to)
 }
 
 func (s refViewStorer) RemoveReference(name plumbing.ReferenceName) error {

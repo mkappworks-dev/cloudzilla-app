@@ -229,6 +229,10 @@ status, and the rest of the push still applies:
  ! [remote rejected] main -> main (ref changed since it was read; fetch and push again)
 ```
 
+`gitref.Move` replaces the whole ref file while it holds go-git's lock on it. So a clone or a page that reads the branch
+at that moment gets the old or the new commit. A [pull mirror](./repo-mirrors.md) still writes its refs with go-git,
+which empties the file first.
+
 Before the vet function runs, `NewServer` also refuses what git would. That is a new value whose history the repo
 doesn't wholly hold (see [Connectivity](#connectivity)), and a branch that doesn't point at a commit.
 
