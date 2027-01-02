@@ -1058,6 +1058,13 @@ func (s *PullService) refreshForkHead(ctx context.Context, pr *model.PullRequest
 	return tip, nil
 }
 
+// FollowForkHead copies what the server just committed to the head branch of pr in fork, before the next request reads it.
+// The work after the push does it too, later.
+func (s *PullService) FollowForkHead(ctx context.Context, pr *model.PullRequest, fork *model.Repository) error {
+	_, err := s.refreshForkHead(ctx, pr, fork)
+	return err
+}
+
 func (s *PullService) refreshClosedForkHead(ctx context.Context, pr *model.PullRequest) error {
 	if pr.HeadRepoID == nil || s.code == nil {
 		return ErrPullHeadGone

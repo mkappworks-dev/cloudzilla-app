@@ -90,6 +90,10 @@ const (
 	AuditActionPrivateBranchMakeVisible = "private_branch.make_visible"
 	AuditActionPrivateBranchMerge       = "private_branch.merge"
 	AuditActionPullReveal               = "pull.reveal"
+	// The target of these is the fork.
+	AuditActionMaintainerEditsEnable  = "pull.maintainer_edits.enable"
+	AuditActionMaintainerEditsDisable = "pull.maintainer_edits.disable"
+	AuditActionMaintainerPush         = "pull.maintainer_push"
 	// The target is the repository; the metadata names the branch, the rule and what was refused.
 	AuditActionBranchProtectionBypass = "branch_protection.bypass"
 	AuditActionTagProtectionCreate    = "tag_protection.create"

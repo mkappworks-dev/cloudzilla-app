@@ -513,6 +513,8 @@ func runChecks(repo *gogit.Repository, old, new plumbing.Hash, checks []RefCheck
 	return nil
 }
 
+var errUpdateConflicts = errors.New("cannot update: conflicting changes in both branches")
+
 func (s *CodeService) UpdatePullBranch(ctx context.Context, v RefView, base, head string, headHash plumbing.Hash, author GitAuthor, check RefCheck) (RefUpdate, error) {
 	repo, err := s.openView(ctx, v)
 	if err != nil {
@@ -531,7 +533,10 @@ func (s *CodeService) UpdatePullBranch(ctx context.Context, v RefView, base, hea
 	} else if baseIsAncestor {
 		return RefUpdate{}, ErrBranchUpToDate
 	}
+	return s.updateHead(ctx, v, repo, base, head, baseCommit, headCommit, author, check)
+}
 
+func (s *CodeService) updateHead(ctx context.Context, v RefView, repo *gogit.Repository, base, head string, baseCommit, headCommit *object.Commit, author GitAuthor, check RefCheck) (RefUpdate, error) {
 	var treeHash plumbing.Hash
 	if headIsAncestor, err := isAncestor(repo, headCommit, baseCommit); err != nil {
 		return RefUpdate{}, err
@@ -547,7 +552,7 @@ func (s *CodeService) UpdatePullBranch(ctx context.Context, v RefView, base, hea
 			return RefUpdate{}, err
 		}
 		if !ok {
-			return RefUpdate{}, errors.New("cannot update: conflicting changes in both branches")
+			return RefUpdate{}, errUpdateConflicts
 		}
 		treeHash = merged
 	}

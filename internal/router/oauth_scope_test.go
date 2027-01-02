@@ -112,6 +112,7 @@ func TestOAuthTokenScopes_ThroughRouter(t *testing.T) {
 		// Past the scope checks, the missing pull request is reported.
 		{"merge PR with repo:write", writeTok, "PATCH", repoPath + "/pulls/999", `{"state":"merged"}`, http.StatusNotFound},
 		{"apply suggestion with pulls:write", pullsTok, "POST", repoPath + "/pulls/1/line_comments/1/apply", "", http.StatusForbidden},
+		{"apply a batch of suggestions with pulls:write", pullsTok, "POST", repoPath + "/pulls/1/suggestions/apply", `{"ids":[1]}`, http.StatusForbidden},
 		{"update repo settings with every scope", allTok, "PATCH", repoPath, "{}", http.StatusForbidden},
 		{"add webhook with every scope", allTok, "POST", repoPath + "/hooks", "{}", http.StatusForbidden},
 		{"own profile page with every scope", allTok, "GET", "/" + username, "", http.StatusForbidden},

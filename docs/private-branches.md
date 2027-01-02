@@ -169,19 +169,22 @@ through it.
 refs, err := h.Services.RefAccess.View(ctx, repo, viewerID) // after CanRead, which it doesn't replace
 ```
 
-| Call                                              | Use it for                                                                               |
-| ------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| `RefAccess.View(ctx, repo, viewerID)`             | One viewer. `nil` is a signed-out visitor or a deploy key                                |
-| `RefAccess.PublicView(ctx, repo)`                 | Anything built once and shown to many: an index, statistics, a mirror, a webhook         |
-| `RefAccess.JobView(ctx, repo, token)`             | The token a Job's runner fetches with                                                    |
-| `FullView(repo)`, `FullViewOf(owner, name)`       | The server's own work on refs it has already authorized. **It must not feed a response** |
-| `SeesBranch`, `SeesCommit`, `SeesPull`, `SeesRun` | Asking about one thing                                                                   |
-| `CreatingPrivate(list)`                           | Creating a branch that is private from the start; `0` makes a list of its own            |
-| `Merging(userID, consent)`                        | A merge by a person, with their answer about publishing                                  |
+| Call                                              | Use it for                                                                                                                                                                                            |
+| ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `RefAccess.View(ctx, repo, viewerID)`             | One viewer. `nil` is a signed-out visitor or a deploy key                                                                                                                                             |
+| `RefAccess.PublicView(ctx, repo)`                 | Anything built once and shown to many: an index, statistics, a mirror, a webhook                                                                                                                      |
+| `RefAccess.JobView(ctx, repo, token)`             | The token a Job's runner fetches with                                                                                                                                                                 |
+| `HeadGrant.TransportView(ctx, fork, userID)`      | Git over HTTP and SSH. Somebody who can't read a private fork sees only the branches that [edits by maintainers](./pr-merge.md#edits-by-maintainers) opened to them, and `HEAD` points to one of them |
+| `FullView(repo)`, `FullViewOf(owner, name)`       | The server's own work on refs it has already authorized. **It must not feed a response**                                                                                                              |
+| `SeesBranch`, `SeesCommit`, `SeesPull`, `SeesRun` | Asking about one thing                                                                                                                                                                                |
+| `CreatingPrivate(list)`                           | Creating a branch that is private from the start; `0` makes a list of its own                                                                                                                         |
+| `Merging(userID, consent)`                        | A merge by a person, with their answer about publishing                                                                                                                                               |
 
 - **The zero value sees nothing**, and every `CodeService` method that reads Git data takes a view, so a caller that
   forgets it doesn't compile.
 - **A failed lookup is an error.** It never becomes a wider view.
+- **A private branch is never opened by [edits by maintainers](./pr-merge.md#edits-by-maintainers)**, and a private base
+  branch's commits are never copied into a fork.
 - **Hidden and missing are the same error**, `ErrRefNotFound`, and must stay the same response.
 - A repository opened through a view leaves hidden branches out of every listing by itself. Only a commit named by its
   SHA needs `SeesCommit`.

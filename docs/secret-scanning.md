@@ -227,7 +227,8 @@ tag holds. Commits that only `refs/pull/*` reaches count as new.
 | Update branch, resolving conflicts, applied suggestions, profile README | refuses it                                              |
 | Restack with answers from the browser                                   | refuses the answered file (`CheckWebContent`)           |
 | Automatic restack                                                       | not judged: it replays the branch's own commits         |
-| Sync fork                                                               | lets it through and alerts the fork's admins            |
+| Sync fork, and Update branch on a pull request from a fork              | lets it through and alerts the fork's admins            |
+| Resolving the conflicts of a pull request from a fork                   | refuses only a secret in a file that was edited there   |
 | Import, mirror sync, a new repository, a fork                           | never blocked; the [history scan](#backfill) alerts     |
 
 Sync fork doesn't refuse, because the secret is in the parent already and the fork couldn't sync again until someone

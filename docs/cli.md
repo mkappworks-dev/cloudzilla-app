@@ -297,7 +297,8 @@ in a clone of your own fork with `-R upstream/repo`. Run it again to get what wa
 - A pull request can be rewritten by a force push or a Stack restack. Then the branch follows if it is still at the
   commit `cz` left it at. `cz` keeps that commit in `.git/config` as `branch.<name>.czPrHead`.
 - The branch tracks the pull request's, so `git pull` works with credentials of your own. For a fork the remote is its
-  HTTPS URL, without the token.
+  HTTPS URL, without the token. `git push` works too when you can write to the fork, or when the pull request
+  [allows edits by maintainers](./pr-merge.md#edits-by-maintainers).
 - The commits come from the fork, because the base repository doesn't serve them. `cz` refuses a fork you can't read,
   one that was deleted and a branch that is gone. The refusal has a link to the pull request or the name of the branch.
 - When the branch is no longer at the pull request's commit, as after pushes to a closed one, `cz` says so.

@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	gogit "github.com/go-git/go-git/v5"
+	"github.com/go-git/go-git/v5/plumbing"
 	"github.com/go-git/go-git/v5/plumbing/object"
 	"github.com/go-git/go-git/v5/plumbing/protocol/packp"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/concurrency"
@@ -51,6 +52,8 @@ type CloseActor struct {
 	UserID   int64
 	Username string
 	Targets  []string
+	// Why each branch could move, when only edits by maintainers let the push in.
+	Grants map[plumbing.ReferenceName]*HeadGrant
 }
 
 type IssueCloser struct {

@@ -209,8 +209,9 @@ following `fork_of_id` from each reaches the same root. `pull_requests.head_repo
 - **Merging writes only the base.** A merge never changes the fork's refs. It records `merged_base_sha` and
   `merged_head_sha` as usual, and the commits are in the base. The tabs of a merged fork pull request therefore survive
   the fork's deletion. A default merge message names the head as `owner/name:branch`, not the internal ref.
-- **Nothing writes to the fork.** **Update branch** and applying suggestions would commit to the head branch. Both
-  therefore answer `422` for a fork pull request, and the merge box shows a note instead of the button.
+- **The base's writers can't change the fork** unless the pull request allows
+  [edits by maintainers](#edits-by-maintainers). Without it, **Update branch**, **Resolve conflicts** and applying a
+  suggestion answer `422`, and the merge box shows a note instead of the button.
 - **Pushes to the fork** copy the new commit into each base and move the ref and `head_sha`
   ([git-transport](./git-transport.md#after-a-push)). A push to a base branch that shares a fork pull request's head
   branch name leaves it alone. Nothing moves while the author or the pusher is banned from the base
@@ -222,11 +223,76 @@ following `fork_of_id` from each reaches the same root. `pull_requests.head_repo
     because the base holds the objects.
   - A rename or transfer changes nothing, because the row stores the id. The page reads the current name.
 - **Private heads.** A reader of the base who can't read the head repository still sees the pull request, its diff and
-  its commits. The page shows the head as "a fork". The JSON has `head_repo_hidden: true` and no `head_repo`.
+  its commits. The page shows the head as "a fork". The JSON has `head_repo_hidden: true` and no `head_repo`. While the
+  pull request allows edits by maintainers, people who can write to the base see the name.
 - **Imported pull requests** whose head branch isn't in the repository use the same state. `head_repo_id` is NULL and
   `head_repo_label` is the source's name. `refs/pull/<n>/head` came with the [import](./repo-import.md#pull-requests).
-- **Not offered:** allowing maintainers to push to the fork's branch, and pull requests between repositories outside one
-  network.
+- **Not offered:** pull requests between repositories outside one network.
+
+### Edits by maintainers
+
+**Allow edits by maintainers** is a switch on an open pull request from a fork. While it is on, people who can write to
+the base can also commit to the head branch. `HeadGrantService` (`internal/service/head_grant_service.go`) decides.
+
+**The switch**
+
+- It is a checkbox on the New pull request form and a row in the pull request's sidebar. It is off by default.
+- Only somebody who can manage the fork can turn it on. Being the author isn't enough, and neither is admin mode.
+- The author and people who can manage the fork can turn it off.
+- Base writers see whether it is on. Other readers see neither the switch nor its timeline events.
+- A pull request from the fork's default branch can't have it.
+- Closing or merging the pull request turns it off, and reopening doesn't turn it back on. A transfer of the base or the
+  fork turns it off too.
+- `pull_requests.maintainer_edits_by` (migration 224) is the person who turned it on. The access stops while that person
+  is suspended or can't manage the fork, and returns when they can again. The author and the fork's managers can still
+  turn the switch off meanwhile.
+
+**Who gets in**
+
+All of this must be true when the commit lands:
+
+- The person can write to the base by role. Admin mode, deploy keys and Workflow tokens don't count.
+- The person can see the pull request.
+- Neither the person nor the pull request's author is [banned](./contributions.md#bans) from the base, and the person
+  isn't banned from the fork.
+- Neither repository is deleted, archived or a pull mirror.
+- The branch exists and isn't [private](./private-branches.md).
+- No other open pull request from the branch has auto-merge on, and none is in a [Stack](./stacked-prs.md) inside the
+  fork. Otherwise a commit could reach another branch of the fork without its owner.
+
+**What they can do**
+
+| Action                                                  | Allowed                                                                     |
+| ------------------------------------------------------- | --------------------------------------------------------------------------- |
+| `git push` to the head branch, over HTTP and SSH        | Yes, also by force                                                          |
+| Push any other branch or a tag, delete the branch       | No                                                                          |
+| Apply suggestions, **Update branch**, resolve conflicts | Yes                                                                         |
+| Change files in the browser                             | Yes, on the head branch only, and only when they can read the fork          |
+| Upload [Git LFS](./git-lfs.md) files                    | No. A commit may point only to LFS files that the fork has                  |
+| Change Workflow or action files                         | Only to what they are on the base branch ([ci](./ci.md#fork-pull-requests)) |
+
+- The fork's own branch rules and [push rules](./repo-rules.md) apply, and nobody gets a bypass from the base.
+- New objects count against the fork owner's storage.
+- The audit log of the fork records each change as `pull.maintainer_push`, with the old and the new commit. An owner can
+  find a commit there that a force push removed. `pull.maintainer_edits.enable` and `.disable` record the switch.
+
+**Commits of the base**
+
+**Update branch** and **Resolve conflicts** copy commits of the base branch into the fork. Both answer `422` in these
+cases:
+
+- The base branch is private.
+- The base is private and the fork is public.
+- The base is private and the pull request's author can't read it.
+
+Other readers of a private fork aren't checked. They can read the copied commits there, as after **Sync fork**. The copy
+doesn't bring Git LFS files.
+
+**Private forks**
+
+- Git shows a maintainer who can't read the fork only the branches that they can push to, and `HEAD` points to one of
+  them. See [private-branches](./private-branches.md#refview).
+- The fork's pages, its API and its LFS downloads stay `404` for them.
 
 ## Syncing a fork with its parent
 
@@ -365,9 +431,9 @@ head locally (`git fetch`, `git switch`, `git merge`, `git push`) and a Check ag
 who has no **Resolve conflicts** button. A draft with conflicts shows the same paths and steps beneath a "Draft with
 merge conflicts" header. Its footer puts the conflict note before Ready for review.
 
-A writer sees **Resolve conflicts** on an open same-repository pull request whose conflicts the page can express
+A writer sees **Resolve conflicts** on an open pull request whose conflicts the page can express
 (`MergeabilityBoxData.CanResolveConflicts`, from `PullConflicts`, read only for writers). Otherwise `ResolveNote` says
-why: the head is in a fork, or the cause `PullConflicts.Unresolvable` names. See
+why: the head is in a fork that they can't commit to, or the cause `PullConflicts.Unresolvable` names. See
 [Resolving conflicts in the browser](#resolving-conflicts-in-the-browser).
 
 **Empty comparison:** `PullService.CreateFromHead` returns `ErrPullNoChanges` when head has no commit base lacks. The
@@ -381,11 +447,13 @@ it uses the commit time instead. A branch with no history in common with the bas
 skipped. When none is ahead the picker starts on "Choose a branch" and submitting is off.
 
 **Update branch:** a writer sees it beside Merge whenever head is behind base without conflicts
-(`MergeabilityBoxData.CanUpdateBranch`). `POST …/pulls/{n}/update-branch` calls `CodeService.UpdatePullBranch`, which
-merges base into head as a two-parent commit by the caller (`Merge branch 'main' into 'feature'`, parents head then
-base). It goes through `gitref.Move`, so a push that lands meanwhile gets `409`. A conflict gets `422` and leaves head
-alone. A head that already contains base gets `409` (`ErrBranchUpToDate`). Like applied suggestions, the commit runs the
-push side effects (`PushService.AfterWebCommit`) and needs `repo:write` on a token.
+(`MergeabilityBoxData.CanUpdateBranch`). For a pull request from a fork, it needs
+[edits by maintainers](#edits-by-maintainers) and runs `CodeService.UpdateForkPullBranch`.
+`POST …/pulls/{n}/update-branch` calls `CodeService.UpdatePullBranch`, which merges base into head as a two-parent
+commit by the caller (`Merge branch 'main' into 'feature'`, parents head then base). It goes through `gitref.Move`, so a
+push that lands meanwhile gets `409`. A conflict gets `422` and leaves head alone. A head that already contains base
+gets `409` (`ErrBranchUpToDate`). Like applied suggestions, the commit runs the push side effects
+(`PushService.AfterWebCommit`) and needs `repo:write` on a token.
 
 **Dismissing a review:** "Changes requested" lists each blocking reviewer, and a repo admin or owner (`CanManage`) gets
 Dismiss review beside each. A writer doesn't, because writers can merge and would then clear the check on themselves.
@@ -536,7 +604,8 @@ writes one merge commit on the head branch, with parents head then base, and the
 - **Rules:** it runs the branch protection check, the [push rules](./repo-rules.md), the push side effects and the
   writable checks of Update branch.
 
-A draft may use it. A fork pull request may not (`422`). Neither may one marked Needs restack, whose page
+A draft may use it. A fork pull request may too while it allows [edits by maintainers](#edits-by-maintainers), and
+answers `422` otherwise. Neither may one marked Needs restack, whose page
 [replays its commits instead](./stacked-prs.md#resolving-a-restack-conflict-in-the-browser).
 
 ## Reverting and cherry-picking

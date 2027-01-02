@@ -187,7 +187,7 @@ func (s *PullStore) GetByNumber(ctx context.Context, repoID int64, number int) (
 		        auto_merge_enabled, auto_merge_strategy, head_sha, auto_merge_by, auto_merge_publish_to,
 		        merged_base_sha, merged_head_sha, merged_commit_sha, head_repo_id,
 		        COALESCE((SELECT owner_name || '/' || name FROM repositories WHERE id = pull_requests.head_repo_id), head_repo_label),
-		        stack_id, COALESCE(stack_position, 0), stack_base_sha, needs_restack, restack_reason, head_list_id, base_list_id,
+		        stack_id, COALESCE(stack_position, 0), stack_base_sha, needs_restack, restack_reason, head_list_id, base_list_id, maintainer_edits_by,
 		        `+pullAuthor+`
 		 FROM pull_requests WHERE repo_id = $1 AND number = $2`,
 		repoID, number,
@@ -196,7 +196,7 @@ func (s *PullStore) GetByNumber(ctx context.Context, repoID int64, number int) (
 		&pr.CreatedAt, &pr.UpdatedAt, &mergedAt, &closedAt,
 		&pr.IsDraft, &draftAt, &pr.AutoMergeEnabled, &autoMergeStrategy, &headSHA, &autoMergeBy, &pr.AutoMergePublishTo,
 		&mergedBaseSHA, &mergedHeadSHA, &mergedCommitSHA, &headRepo, &headRepoLabel,
-		&stackID, &pr.StackPosition, &pr.StackBaseSHA, &pr.NeedsRestack, &pr.RestackReason, &pr.Lists.Head, &pr.Lists.Base, &pr.AuthorName, &pr.ImportedAuthor, &pr.ImportedAccountID)
+		&stackID, &pr.StackPosition, &pr.StackBaseSHA, &pr.NeedsRestack, &pr.RestackReason, &pr.Lists.Head, &pr.Lists.Base, &pr.MaintainerEditsBy, &pr.AuthorName, &pr.ImportedAuthor, &pr.ImportedAccountID)
 	if err != nil {
 		return nil, fmt.Errorf("pr get: %w", err)
 	}
@@ -233,13 +233,16 @@ func (s *PullStore) UpdateState(ctx context.Context, id int64, state model.PRSta
 	switch state {
 	case model.PRStateMerged:
 		_, err := s.db.ExecContext(ctx,
-			`UPDATE pull_requests SET state = $1, merged_at = $2, updated_at = $3 WHERE id = $4`,
+			`UPDATE pull_requests SET state = $1, merged_at = $2, updated_at = $3, maintainer_edits_by = NULL WHERE id = $4`,
 			string(state), sql.NullTime{Time: now, Valid: true}, now, id,
 		)
 		return err
 	case model.PRStateClosed:
 		_, err := s.db.ExecContext(ctx,
-			`UPDATE pull_requests SET state = $1, closed_at = $2, updated_at = $3 WHERE id = $4`,
+			// DECISION(maintainer-edits-end): every statement that closes or merges a pull request also turns off edits by
+			// maintainers, because a writer of the base can reopen it and must not regain access to the fork. Remove only
+			// with that switch.
+			`UPDATE pull_requests SET state = $1, closed_at = $2, updated_at = $3, maintainer_edits_by = NULL WHERE id = $4`,
 			string(state), sql.NullTime{Time: now, Valid: true}, now, id,
 		)
 		return err
@@ -418,7 +421,7 @@ func (s *PullStore) GetByID(ctx context.Context, id int64) (*model.PullRequest, 
 		        auto_merge_enabled, auto_merge_strategy, head_sha, auto_merge_by, auto_merge_publish_to,
 		        merged_base_sha, merged_head_sha, merged_commit_sha, head_repo_id,
 		        COALESCE((SELECT owner_name || '/' || name FROM repositories WHERE id = pull_requests.head_repo_id), head_repo_label),
-		        stack_id, COALESCE(stack_position, 0), stack_base_sha, needs_restack, restack_reason, head_list_id, base_list_id,
+		        stack_id, COALESCE(stack_position, 0), stack_base_sha, needs_restack, restack_reason, head_list_id, base_list_id, maintainer_edits_by,
 		        `+pullAuthor+`
 		 FROM pull_requests WHERE id = $1`,
 		id,
@@ -427,7 +430,7 @@ func (s *PullStore) GetByID(ctx context.Context, id int64) (*model.PullRequest, 
 		&pr.CreatedAt, &pr.UpdatedAt, &mergedAt, &closedAt,
 		&pr.IsDraft, &draftAt, &pr.AutoMergeEnabled, &autoMergeStrategy, &headSHA, &autoMergeBy, &pr.AutoMergePublishTo,
 		&mergedBaseSHA, &mergedHeadSHA, &mergedCommitSHA, &headRepo, &headRepoLabel,
-		&stackID, &pr.StackPosition, &pr.StackBaseSHA, &pr.NeedsRestack, &pr.RestackReason, &pr.Lists.Head, &pr.Lists.Base, &pr.AuthorName, &pr.ImportedAuthor, &pr.ImportedAccountID)
+		&stackID, &pr.StackPosition, &pr.StackBaseSHA, &pr.NeedsRestack, &pr.RestackReason, &pr.Lists.Head, &pr.Lists.Base, &pr.MaintainerEditsBy, &pr.AuthorName, &pr.ImportedAuthor, &pr.ImportedAccountID)
 	if err != nil {
 		return nil, fmt.Errorf("pr get by id: %w", err)
 	}
@@ -923,7 +926,7 @@ func (s *PullStore) CloseFromHead(ctx context.Context, headRepoID int64, branch,
 		       AND NOT `+bansAny("pull_requests.repo_id", "IN (pull_requests.author_id, $4)")+`
 		       AND pull_requests.id <> ALL($5)`)+`
 		 ), closed AS (
-		     UPDATE pull_requests pr SET state = 'closed', closed_at = NOW(), updated_at = NOW()
+		     UPDATE pull_requests pr SET state = 'closed', closed_at = NOW(), updated_at = NOW(), maintainer_edits_by = NULL
 		     FROM locked WHERE pr.id = locked.id RETURNING pr.id
 		 )
 		 INSERT INTO pull_events (pull_id, actor_id, actor_name, event_type, detail)

@@ -75,7 +75,8 @@ Resolve each by deleting whichever key the owner no longer wants; nothing remove
 - **Per-job tokens** (`czj_…`, sent as the Basic password by a runner): fetch only, from the one repo the Job runs in.
   `git-receive-pack` answers `403`, another repo answers `404`, and the token stops working (`401`) when its Job leaves
   `running`. It bypasses user permissions on purpose and is accepted nowhere else; see [ci](./ci.md#runners)
-- Permissions enforced: read access for clone/fetch, write access for push
+- Permissions enforced: read access for clone/fetch, write access for push. A pull request that
+  [allows edits by maintainers](#edits-by-maintainers) opens one branch of a fork to others
 
 ### Responses
 
@@ -345,9 +346,10 @@ deeper is refused. A repository that already has deeper folders keeps working, a
 ## Push protection
 
 Both transports build their `vet` hook with `PushVetService.Begin`, so the checks cannot drift between them.
-`PushVet.Check` runs branch protection, tag rules, push rules ([repo-rules](./repo-rules.md)) and the LFS pointer check,
-then `PushScan.Check`, which refuses a ref that reaches a blocked secret. Refs the server moves without a push run the
-same checks.
+`PushVet.Check` first asks for the grant of a pusher who can't write to the repository ([below](#edits-by-maintainers)).
+Then it runs branch protection, tag rules, push rules ([repo-rules](./repo-rules.md)) and the LFS pointer check, then
+`PushScan.Check`, which refuses a ref that reaches a blocked secret. Refs the server moves without a push run the same
+checks.
 
 What the scan covers, its budget, the refusal text, alerts and the accepted costs are in
 [secret-scanning](./secret-scanning.md).
@@ -516,6 +518,7 @@ count: see [access-control](./access-control.md#authorization-checks-in-code). O
 - A deploy key reads its one repository, and writes only when it is read-write
 
 - A [ban](./contributions.md#bans) refuses anyone but an owner, whatever their role; it doesn't touch deploy keys
+- A pull request from a fork can open its head branch to the base's writers: see [below](#edits-by-maintainers)
 
 **Deploy keys belong to one repo.** The SSH handshake authenticates a deploy key before the command names a repository.
 The key is therefore bound to its repo then, and the command is checked against that binding. For this reason
@@ -537,6 +540,27 @@ HAVING count(*) > 1;
 
 The first repo listed is the one the key authenticates to. Resolve each by deleting the later rows and giving those
 repos their own keys; nothing removes them automatically.
+
+### Edits by maintainers
+
+A pull request can let the writers of its base push to one branch of a fork: see
+[pr-merge](./pr-merge.md#edits-by-maintainers). `CanWrite` stays false for them, and both transports ask
+`HeadGrantService` too:
+
+1. `HeadGrant.Any` lets the connection in when a grant on some branch of the fork holds.
+2. `HeadGrant.TransportView` decides what Git shows. A person who can't read the fork gets only the granted branches.
+3. `PushVet.Check` asks `HeadGrant.Check` for each ref, before any other rule. A pack can take minutes to arrive, so
+   this second answer is the one that counts.
+
+- Only an update of the granted branch passes. Any other command is refused with
+  `you may push only to the branch of a pull request that allows edits by maintainers`. The other refs of the same push
+  are judged on their own.
+- A push that passed the check lands, even if the pull request closes a moment later.
+- `git push -o private` is refused.
+- A person with no grant gets the answer of a missing repository for a private fork.
+- `AfterPush` runs as for any push, except that it starts no Run in the fork ([ci](./ci.md#fork-pull-requests)).
+
+### Admin mode
 
 Admin mode (see [access-control](./access-control.md#admin-mode)) never applies to git. The smart-HTTP routes use an
 auth middleware without it, and SSH never sets it. A superadmin clones and pushes with their ordinary rights.

@@ -112,6 +112,21 @@ func (s *WorkflowRunService) onPush(ctx context.Context, repo *model.Repository,
 	}
 }
 
+// DECISION(maintainer-push-runs): a push that only edits by maintainers let in starts no Run in the fork, because its Runs
+// get the fork's secrets and the pusher has no role there. Neither does a pull request inside the fork from that commit,
+// which anybody who reads the fork can open. The Runs of the base wait for approval and get none. Remove only if such a Run
+// gets no secrets.
+func (s *WorkflowRunService) onMaintainerPush(ctx context.Context, fork *model.Repository, userID int64, commands []*packp.Command) {
+	if s.pushDone != nil {
+		defer s.pushDone()
+	}
+	for _, cmd := range commands {
+		if cmd.Name.IsBranch() && cmd.Action() != packp.Delete {
+			s.onForkBranchMoved(ctx, fork, userID, cmd.Name.Short(), cmd.New.String())
+		}
+	}
+}
+
 func (s *WorkflowRunService) onBranchMoved(ctx context.Context, repo *model.Repository, userID int64, branch, sha string, opened int64) {
 	pulls, err := s.pulls.ListOpenByHeadBranch(ctx, repo.ID, branch)
 	if err != nil {
@@ -168,6 +183,12 @@ func (s *WorkflowRunService) OnPullRequest(ctx context.Context, base, head *mode
 			return
 		}
 		sha = c.Hash.String()
+	}
+	if source == base {
+		if theirs, err := s.pulls.IsMaintainerCommit(ctx, base.ID, sha); err != nil || theirs {
+			s.logCreate(base, err)
+			return
+		}
 	}
 	var starters []int64
 	if action == "reopened" {
