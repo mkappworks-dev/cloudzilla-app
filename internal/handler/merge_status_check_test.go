@@ -7,7 +7,9 @@ import (
 	"time"
 
 	"github.com/go-git/go-git/v5/plumbing"
+	"github.com/go-git/go-git/v5/plumbing/protocol/packp"
 
+	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
@@ -92,4 +94,31 @@ func TestCreateStatus_PassingRequiredCheckOnHead_AutoMerges(t *testing.T) {
 		}
 		time.Sleep(20 * time.Millisecond)
 	}
+}
+
+func TestFinishedRun_AutoMerges(t *testing.T) {
+	e := newCIPushEnv(t)
+	c := testutil.NewPushClient(t, e.r.git)
+	head := c.Commit(e.r.featureTip, map[string]string{".cloudzilla/workflows/ci.yml": "on: push\njobs:\n  test:\n    runs-on: linux\n    steps:\n      - run: 'true'\n"}, "add ci")
+	pullID := seedOpenPull(t, e.db, e.r.seededRepo)
+	testutil.Exec(t, e.db, `INSERT INTO branch_protections (repo_id, pattern, require_status_checks) VALUES ($1, 'main', '{ci/test}')`, e.r.id)
+	e.push(t, c, &packp.Command{Name: plumbing.NewBranchReferenceName("feature"), Old: e.r.featureTip, New: head})
+	if rr := requestAPIBody(e.h, http.MethodPatch, "/api/v1/repos"+e.r.path+"/pulls/1", e.r.owner.token,
+		`{"auto_merge":"enable","auto_merge_strategy":"squash"}`); rr.Code != http.StatusOK {
+		t.Fatalf("enable auto-merge: %d %s", rr.Code, rr.Body)
+	}
+
+	ctx := t.Context()
+	job, err := e.svcs.WorkflowRun.ClaimJob(ctx, []string{"linux"}, nil)
+	if err != nil || job == nil {
+		t.Fatalf("claim: %v, %v", job, err)
+	}
+	if got := pullState(t, e.db, pullID); got != "open" {
+		t.Fatalf("pull is %s before its check passed", got)
+	}
+	if err := e.svcs.WorkflowRun.FinishJob(ctx, job.ID, model.CIStatusSuccess, ""); err != nil {
+		t.Fatal(err)
+	}
+
+	eventually(t, "the merge", func() bool { return pullState(t, e.db, pullID) == "merged" })
 }

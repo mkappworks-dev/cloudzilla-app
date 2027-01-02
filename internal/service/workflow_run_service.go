@@ -47,6 +47,8 @@ type WorkflowRunService struct {
 	now     func() time.Time
 	// Called after the commit.
 	onCompleted func(model.WorkflowRun)
+	// Called after the commit when Runs are done reporting on a commit.
+	onChecks func(repoID int64, sha string)
 	// Lets a test wait for OnPush, which AfterPush runs in the background.
 	pushDone func()
 	envs     *CIEnvironmentService
@@ -65,7 +67,20 @@ func (s *WorkflowRunService) WithCompleted(fn func(model.WorkflowRun)) *Workflow
 	return s
 }
 
+func (s *WorkflowRunService) WithChecksChanged(fn func(repoID int64, sha string)) *WorkflowRunService {
+	s.onChecks = fn
+	return s
+}
+
+func (s *WorkflowRunService) checksChanged(tx *store.WorkflowRunTx, run *model.WorkflowRun) {
+	if s.onChecks != nil {
+		repoID, sha := run.RepoID, run.SHA
+		tx.AfterCommit(func() { s.onChecks(repoID, sha) })
+	}
+}
+
 func (s *WorkflowRunService) notifyCompleted(tx *store.WorkflowRunTx, run *model.WorkflowRun) {
+	s.checksChanged(tx, run)
 	if s.onCompleted == nil {
 		return
 	}

@@ -2,7 +2,7 @@
 
 Created: 2027-01-02
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: None; start after stream 19 has merged
 
 Spec: [../spec.md](../spec.md) (One worker)
@@ -15,5 +15,5 @@ Spec: [../spec.md](../spec.md) (One worker)
 
 ## Acceptance criteria
 
-- [ ] Existing merge, Stack and auto-merge tests pass unchanged in meaning
-- [ ] A test arms auto-merge, finishes a Run on a runner and sees the merge; it fails without the change
+- [x] Existing merge, Stack and auto-merge tests pass unchanged in meaning
+- [x] A test arms auto-merge, finishes a Run on a runner and sees the merge; it fails without the change

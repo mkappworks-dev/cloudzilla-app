@@ -4,6 +4,7 @@ import (
 	"context"
 	"log/slog"
 
+	"github.com/mkappworks-dev/cloudzilla-app/internal/concurrency"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/config"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/secretbox"
@@ -54,6 +55,7 @@ type Services struct {
 	PullRead           *PullReadService
 	PullEvent          *PullEventService
 	Stack              *StackService
+	Merge              *MergeService
 	Search             *SearchService
 	AccessToken        *AccessTokenService
 	DeviceGrant        *DeviceGrantService
@@ -301,7 +303,7 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 	stateEffects.WithStacks(stackSvc)
 	commentSvc := NewCommentService(stores.Comment, stores.Mention, stores.Issue, stores.Pull, userSvc, notifSvc).WithThreadSubscriptions(threadSubSvc).WithTeamMentions(teamSvc).WithContributions(contributionSvc)
 	scimSvc := NewSCIMService(stores.SCIM, stores.SSO, stores.User, userSvc, auditSvc, cfg.Server.BaseURL).WithSecurityNotices(emailSvc).WithGroups(groupSyncSvc)
-	return &Services{
+	svc := &Services{
 		User:               userSvc,
 		AdminUser:          NewAdminUserService(stores.User, stores.Passkey, userSvc, auditSvc).WithSecurityNotices(emailSvc).WithPasswordResets(passwordResetSvc).WithSCIM(scimSvc),
 		Repo:               repoSvc,
@@ -413,4 +415,16 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 		InstanceSigner:     instanceSigner,
 		Secrets:            secrets,
 	}
+	svc.Merge = NewMergeService(svc)
+	workflowRunSvc.WithChecksChanged(func(repoID int64, sha string) {
+		concurrency.Go("auto_merge.run", func() {
+			repo, err := stores.Repo.GetByID(context.Background(), repoID)
+			if err != nil {
+				slog.Warn("auto-merge: repo lookup after a run failed", "repo_id", repoID, "error", err)
+				return
+			}
+			svc.Merge.ChecksChanged(repo.OwnerName, repo.Name, sha)
+		})
+	})
+	return svc
 }

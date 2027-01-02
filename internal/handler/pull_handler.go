@@ -2,10 +2,8 @@ package handler
 
 import (
 	"context"
-	"database/sql"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"log/slog"
 	"net/http"
 	"slices"
@@ -13,8 +11,6 @@ import (
 	"strings"
 
 	"github.com/go-chi/chi/v5"
-	"github.com/go-git/go-git/v5/plumbing"
-	"github.com/go-git/go-git/v5/plumbing/protocol/packp"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/middleware"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
@@ -48,8 +44,6 @@ type updatePRRequest struct {
 	// On its own, since people who may send nothing else of this may send it.
 	AllowMaintainerEdits *bool `json:"allow_maintainer_edits"`
 }
-
-var autoMergeAuthor = service.GitAuthor{Name: "auto-merge", Email: "auto-merge@localhost"}
 
 func (h *Handler) ListPulls(w http.ResponseWriter, r *http.Request) {
 	owner := chi.URLParam(r, "owner")
@@ -369,10 +363,10 @@ func (h *Handler) UpdatePull(w http.ResponseWriter, r *http.Request) {
 				writeError(w, http.StatusInternalServerError, "internal server error")
 				return
 			} else if !settings.AllowsStrategy(autoMergeStrategy) {
-				writeError(w, http.StatusUnprocessableEntity, "this repository does not allow "+strategyDescription(autoMergeStrategy))
+				writeError(w, http.StatusUnprocessableEntity, "this repository does not allow "+service.StrategyDescription(autoMergeStrategy))
 				return
 			}
-			refusal, err := h.autoMergeRefusal(r.Context(), repo, claims.UserID, number, autoMergeStrategy)
+			refusal, err := h.Services.Merge.AutoRefusal(r.Context(), repo, claims.UserID, number, autoMergeStrategy)
 			if err != nil {
 				slog.Error("update pull: check push rules failed", "owner", owner, "repo", repoName, "pull_number", number, "error", err)
 				writeError(w, http.StatusInternalServerError, "internal server error")
@@ -382,7 +376,7 @@ func (h *Handler) UpdatePull(w http.ResponseWriter, r *http.Request) {
 				writeError(w, http.StatusUnprocessableEntity, "auto-merge can't merge this: "+refusal.Error())
 				return
 			}
-			showsTo, err := h.mergeShowsTo(r.Context(), repo, number, &claims.UserID)
+			showsTo, err := h.Services.Merge.ShowsTo(r.Context(), repo, number, &claims.UserID)
 			if err != nil {
 				slog.Error("update pull: look for private commits failed", "owner", owner, "repo", repoName, "pull_number", number, "error", err)
 				writeError(w, http.StatusInternalServerError, "internal server error")
@@ -431,9 +425,8 @@ func (h *Handler) UpdatePull(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusUnprocessableEntity, err.Error())
 			return
 		}
-		pr, err := h.mergePull(r.Context(), repo, existingPR, mergeStrategy, commitMessage, service.PublishAnswer(publish), actor, nil)
-		var refusal *mergeRefusal
-		if errors.As(err, &refusal) {
+		pr, err := h.Services.Merge.Pull(r.Context(), repo, existingPR, mergeStrategy, commitMessage, service.PublishAnswer(publish), actor, nil)
+		if refusal := refusalOf(err); refusal != nil {
 			writeError(w, refusal.status, refusal.msg)
 			return
 		}
@@ -570,6 +563,26 @@ type mergeRefusal struct {
 
 func (e *mergeRefusal) Error() string { return e.msg }
 
+// refusalOf is nil for an error that nobody but the log should read.
+func refusalOf(err error) *mergeRefusal {
+	var refusal *mergeRefusal
+	if errors.As(err, &refusal) {
+		return refusal
+	}
+	var refused *service.MergeRefusal
+	if !errors.As(err, &refused) {
+		return nil
+	}
+	status := http.StatusUnprocessableEntity
+	switch refused.Kind {
+	case service.MergeRaced:
+		status = http.StatusConflict
+	case service.MergeNoPull:
+		status = http.StatusNotFound
+	}
+	return &mergeRefusal{status, refused.Msg}
+}
+
 const maxMergeMessage = 10000
 
 // Both blank leaves the default message.
@@ -584,363 +597,6 @@ func mergeCommitMessage(title, body string) (string, error) {
 		return title, nil
 	}
 	return title + "\n\n" + body, nil
-}
-
-// Does everything a merge entails, so no merge path can skip a step. author, when nil, is actor's commit identity.
-func (h *Handler) mergePull(ctx context.Context, repo *model.Repository, pr *model.PullRequest, strategy, message string, publish service.PublishConsent, actor service.CloseActor, author *service.GitAuthor) (*model.PullRequest, error) {
-	owner, repoName := repo.OwnerName, repo.Name
-	if sees, err := h.Services.Pull.VisibleTo(ctx, pr, &actor.UserID); err != nil {
-		return nil, err
-	} else if !sees {
-		return nil, &mergeRefusal{http.StatusNotFound, "pull request not found"}
-	}
-	if pr.State != model.PRStateOpen {
-		return nil, &mergeRefusal{http.StatusUnprocessableEntity, "only an open pull request can be merged"}
-	}
-	if pr.StackID != nil {
-		return h.mergeStack(ctx, repo, pr, strategy, message, publish, actor, author)
-	}
-	auto := author != nil
-	if pr.NeedsRestack {
-		return nil, &mergeRefusal{http.StatusUnprocessableEntity, needsRestackMessage(pr)}
-	}
-	if pr.IsDraft {
-		return nil, &mergeRefusal{http.StatusUnprocessableEntity, "cannot merge a draft pull request"}
-	}
-	settings, err := h.Services.Repo.PullSettings(ctx, repo.ID)
-	if err != nil {
-		return nil, fmt.Errorf("load pull settings: %w", err)
-	}
-	if !settings.AllowsStrategy(strategy) {
-		return nil, &mergeRefusal{http.StatusUnprocessableEntity, "this repository does not allow " + strategyDescription(strategy)}
-	}
-	if ok, reason, _ := h.Services.PullReview.CanMerge(ctx, pr.ID); !ok {
-		return nil, &mergeRefusal{http.StatusUnprocessableEntity, "merge blocked: " + reason}
-	}
-	var headHash plumbing.Hash
-	var headSHA string
-	if headCommit, _, err := h.Services.Code.ResolveRef(ctx, service.FullView(repo), pr.HeadRef()); err == nil {
-		headHash = headCommit.Hash
-		headSHA = headHash.String()
-	}
-	if err := h.Services.BranchProtection.CheckMerge(ctx, repo.ID, pr, headSHA, service.MergeBy{UserID: actor.UserID, Strategy: strategy}); err != nil {
-		return nil, &mergeRefusal{http.StatusUnprocessableEntity, "merge blocked: " + err.Error()}
-	}
-	if author == nil {
-		a, err := h.Services.User.CommitAuthor(ctx, actor.UserID)
-		if err != nil {
-			return nil, fmt.Errorf("load commit author: %w", err)
-		}
-		author = &a
-	}
-	var commitRefs []service.ClosingRef
-	if pr.BaseBranch == repo.DefaultBranch && !headHash.IsZero() {
-		refs, err := h.Services.Code.ClosingRefsInMerge(ctx, service.FullView(repo), pr.BaseBranch, headHash)
-		if err != nil {
-			slog.Warn("merge pull: reading closing references failed; commit messages won't close issues",
-				"owner", owner, "repo", repoName, "pull_number", pr.Number, "error", err)
-		}
-		commitRefs = refs
-	}
-
-	var baseSHA string
-	if baseCommit, _, err := h.Services.Code.ResolveRef(ctx, service.FullView(repo), pr.BaseBranch); err == nil {
-		baseSHA = baseCommit.Hash.String()
-	}
-
-	// Counted before the merge: afterwards a fast-forward or merge commit leaves nothing between base and head.
-	mergedCommits := ""
-	commits, err := h.Services.Code.PullCommitsUnverified(ctx, service.FullView(repo), pr.BaseBranch, pr.HeadRef())
-	if err == nil {
-		mergedCommits = strconv.Itoa(len(commits))
-	}
-	if (strategy == "merge" || strategy == "squash") && pr.BaseBranch == repo.DefaultBranch {
-		for _, ref := range service.ParseClosingRefs(message) {
-			if !slices.Contains(commitRefs, ref) {
-				commitRefs = append(commitRefs, ref)
-			}
-		}
-	}
-
-	switch {
-	case message != "":
-	case strategy == "squash":
-		message = service.DefaultSquashMessage(pr.Title, pr.Number, commits)
-	case strategy == "merge" && pr.CrossRepo:
-		// The service would name the head ref, which is internal; the fork's branch is what a reader knows.
-		message = service.DefaultMergeMessage(pr.HeadRepo+":"+pr.HeadBranch, pr.BaseBranch)
-	}
-
-	if headHash.IsZero() {
-		return nil, &mergeRefusal{http.StatusUnprocessableEntity, "merge blocked: the head branch can't be read"}
-	}
-	if err := h.mergeRuleRefusal(ctx, repo, actor.UserID, service.Merge{Pull: pr, Head: headHash, Strategy: strategy, Message: message, Auto: auto}); err != nil {
-		return nil, err
-	}
-
-	lfsOIDs, err := h.mergedLFS(ctx, repo, pr, headHash)
-	if err != nil {
-		return nil, err
-	}
-
-	secrets, err := h.Services.PushScan.ForMerge(ctx, repo, actor.UserID, pr.BaseBranch, headHash)
-	if err != nil {
-		return nil, fmt.Errorf("scan for secrets: %w", err)
-	}
-	if err := mergeSecretRefusal(secrets.Check(ctx, service.Merge{Pull: pr, Head: headHash, Strategy: strategy})); err != nil {
-		return nil, err
-	}
-
-	merging := service.FullView(repo).Merging(actor.UserID, publish)
-	var mergedHash plumbing.Hash
-	switch strategy {
-	case "merge":
-		mergedHash, err = h.Services.Code.ThreeWayMergePullRequest(ctx, merging, pr.BaseBranch, pr.HeadRef(), headHash, *author, message)
-	case "squash":
-		mergedHash, err = h.Services.Code.SquashMergePullRequest(ctx, merging, pr.BaseBranch, pr.HeadRef(), headHash, *author, message)
-	case "rebase":
-		mergedHash, err = h.Services.Code.RebaseMergePullRequest(ctx, merging, pr.BaseBranch, pr.HeadRef(), headHash)
-	default:
-		mergedHash, err = h.Services.Code.MergePullRequest(ctx, merging, pr.BaseBranch, pr.HeadRef(), headHash)
-	}
-	if errors.Is(err, service.ErrRefMoved) {
-		return nil, &mergeRefusal{http.StatusConflict, branchMovedMsg}
-	}
-	if errors.Is(err, service.ErrPublishUnconfirmed) {
-		return nil, &mergeRefusal{http.StatusConflict, err.Error()}
-	}
-	if err != nil {
-		return nil, &mergeRefusal{http.StatusUnprocessableEntity, err.Error()}
-	}
-	secrets.Landed(plumbing.NewHash(baseSHA), mergedHash)
-	// Linked only now, so a refused merge leaves nothing of the fork's in the base.
-	if err := h.Services.LFS.Link(context.WithoutCancel(ctx), repo.ID, lfsOIDs); err != nil {
-		slog.Error("merge pull: linking lfs objects failed; the branch names objects the repository can't serve",
-			"owner", owner, "repo", repoName, "pull_number", pr.Number, "error", err)
-	}
-
-	bg := context.WithoutCancel(ctx)
-	merged, err := h.finishMerge(ctx, repo, actor, landing{
-		number: pr.Number, base: baseSHA, head: headSHA, result: mergedHash.String(), commits: mergedCommits, refs: commitRefs,
-	})
-	if err != nil {
-		return nil, err
-	}
-	h.runPushWorkflows(bg, repo, actor.UserID, pr.BaseBranch, baseSHA)
-	if merged.Private() {
-		h.Services.Push.DispatchPrivateMerge(bg, repo, actor.Username, pr.BaseBranch, plumbing.NewHash(baseSHA), mergedHash)
-	}
-	h.Services.PushMirror.OnRefsChangedAsync(repo.ID)
-	if settings.DeleteBranchOnMerge && !pr.CrossRepo && !headHash.IsZero() {
-		if err := h.deletePullHead(bg, repo, pr, actor, headHash); err != nil {
-			slog.Info("merge pull: head branch kept",
-				"owner", owner, "repo", repoName, "pull_number", pr.Number, "branch", pr.HeadBranch, "reason", err)
-		}
-	}
-	return merged, nil
-}
-
-// mergeShowsTo returns the invite list that the merge shows private commits to, 0 for everybody, or nil when it shows
-// none. It asks for the pull request and those below it in its Stack, which merge with it.
-func (h *Handler) mergeShowsTo(ctx context.Context, repo *model.Repository, number int, viewer *int64) (*int64, error) {
-	pr, err := h.Services.Pull.Get(ctx, repo.OwnerName, repo.Name, number, viewer)
-	if err != nil {
-		return nil, err
-	}
-	base, heads := pr.BaseBranch, []string{pr.HeadRef()}
-	if pr.StackID != nil {
-		st, err := h.Services.Stack.ForPull(ctx, repo.ID, pr.Number)
-		if err != nil {
-			return nil, err
-		}
-		base = st.Members[0].BaseBranch
-		for _, m := range st.Members[:max(st.Index(pr.ID), 0)] {
-			heads = append(heads, m.HeadBranch)
-		}
-	}
-	to, err := h.Services.Code.MergeShowsTo(ctx, repo, base, heads)
-	if errors.Is(err, service.ErrRefNotFound) {
-		return nil, nil
-	}
-	return to, err
-}
-
-func (h *Handler) mergeRuleRefusal(ctx context.Context, repo *model.Repository, userID int64, m service.Merge) error {
-	err := h.Services.PushRule.CheckMerge(ctx, repo, userID, m)
-	switch {
-	case err == nil:
-		return nil
-	case service.IsRuleRefusal(err):
-		return &mergeRefusal{http.StatusUnprocessableEntity, "merge blocked: " + err.Error()}
-	}
-	return fmt.Errorf("check push rules: %w", err)
-}
-
-func mergeSecretRefusal(err error) error {
-	var secret *service.SecretDetectedError
-	if errors.As(err, &secret) {
-		return &mergeRefusal{http.StatusUnprocessableEntity, "merge blocked: " + err.Error()}
-	}
-	return err
-}
-
-func (h *Handler) autoMergeRefusal(ctx context.Context, repo *model.Repository, userID int64, number int, strategy string) (refusal, err error) {
-	pr, err := h.Services.Pull.Get(ctx, repo.OwnerName, repo.Name, number, &userID)
-	if errors.Is(err, sql.ErrNoRows) {
-		return nil, nil
-	}
-	if err != nil {
-		return nil, err
-	}
-	head, _, err := h.Services.Code.ResolveRef(ctx, service.FullView(repo), pr.HeadRef())
-	if err != nil {
-		return nil, nil
-	}
-	m := service.Merge{Pull: pr, Head: head.Hash, Strategy: strategy, Auto: true}
-	if refusal, err := h.Services.PushRule.MergeRefusal(ctx, repo, 0, m, []string{strategy}); refusal != nil || err != nil {
-		return refusal, err
-	}
-	secrets, err := h.Services.PushScan.ForMerge(ctx, repo, userID, pr.BaseBranch, head.Hash)
-	if err != nil {
-		return nil, err
-	}
-	err = secrets.Check(ctx, m)
-	var secret *service.SecretDetectedError
-	if errors.As(err, &secret) {
-		return err, nil
-	}
-	return nil, err
-}
-
-// landing is a pull request whose commits a merge has put on the base branch: its own are base..head, and result is
-// the base's commit after it.
-type landing struct {
-	number             int
-	base, head, result string
-	commits            string
-	refs               []service.ClosingRef
-}
-
-// finishMerge does everything a merge entails for one pull request once the base branch holds its commits.
-func (h *Handler) finishMerge(ctx context.Context, repo *model.Repository, actor service.CloseActor, l landing) (*model.PullRequest, error) {
-	owner, repoName := repo.OwnerName, repo.Name
-	merged, err := h.Services.Pull.SetState(ctx, owner, repoName, l.number, model.PRStateMerged, actor.UserID)
-	if err != nil {
-		return nil, fmt.Errorf("set merged state: %w", err)
-	}
-	if l.base != "" && l.head != "" {
-		if err := h.Services.Pull.RecordMergedRange(ctx, merged.ID, l.base, l.head); err != nil {
-			slog.Warn("merge pull: recording the merged range failed; its commits and diff will be unavailable",
-				"owner", owner, "repo", repoName, "pull_number", merged.Number, "error", err)
-		}
-	}
-	if err := h.Services.Pull.RecordMergedCommit(ctx, merged.ID, l.result); err != nil {
-		slog.Warn("merge pull: recording the merge commit failed; the state card won't link it",
-			"owner", owner, "repo", repoName, "pull_number", merged.Number, "error", err)
-	}
-	h.recordPullEvent(ctx, owner, repoName, merged, actor.UserID, actor.Username, model.PullEventMerged, l.commits)
-	go h.Services.Webhook.DispatchPull(repo.ID, merged.ID, "pull_request", h.Services.Webhook.PullPayload("merged", *repo, *merged))
-	bg := context.WithoutCancel(ctx)
-	go h.Services.Notification.NotifyPRStateChange(bg, *repo, *merged, actor.UserID, actor.Username)
-	repoID := repo.ID
-	go h.Services.Event.Record(bg, actor.UserID, actor.Username, &repoID, repoName, owner, model.EventPRMerged, map[string]any{"number": merged.Number, "title": merged.Title})
-	h.Services.IssueCloser.CloseForPull(bg, actor, repo, merged, l.refs)
-	return merged, nil
-}
-
-func strategyDescription(strategy string) string {
-	switch strategy {
-	case "merge":
-		return "merge commits"
-	case "squash":
-		return "squash merges"
-	case "rebase":
-		return "rebase merges"
-	default:
-		return "fast-forward merges"
-	}
-}
-
-// Runs before the merge moves the branch, and with LFS disabled too: the branch keeps the pointers, and the fork may be
-// gone when LFS is back on.
-func (h *Handler) mergedLFS(ctx context.Context, repo *model.Repository, pr *model.PullRequest, head plumbing.Hash) ([]string, error) {
-	if !pr.CrossRepo || pr.HeadRepoID == nil {
-		return nil, nil
-	}
-	pointers, err := h.Services.Code.LFSPointers(ctx, service.FullView(repo), pr.BaseBranch, head)
-	if err != nil {
-		return nil, fmt.Errorf("find lfs pointers: %w", err)
-	}
-	oids, err := h.Services.LFS.MergeObjects(ctx, repo, *pr.HeadRepoID, pointers)
-	if errors.Is(err, service.ErrQuotaReached) {
-		return nil, &mergeRefusal{http.StatusUnprocessableEntity, err.Error()}
-	}
-	return oids, err
-}
-
-// A merge moves the branch without a git push, so its `on: push` Runs are created here; the other AfterPush side effects
-// stay out because the merge path already runs its own webhooks and events.
-func (h *Handler) runPushWorkflows(ctx context.Context, repo *model.Repository, userID int64, branch, oldSHA string) {
-	tip, _, err := h.Services.Code.ResolveRef(ctx, service.FullView(repo), branch)
-	if err != nil {
-		slog.Warn("merge pull: resolve new tip for workflow runs failed", "repo_id", repo.ID, "branch", branch, "error", err)
-		return
-	}
-	cmd := &packp.Command{Name: plumbing.NewBranchReferenceName(branch), New: tip.Hash}
-	if oldSHA != "" {
-		cmd.Old = plumbing.NewHash(oldSHA)
-	}
-	go h.Services.WorkflowRun.OnPush(ctx, repo, userID, []*packp.Command{cmd})
-}
-
-func (h *Handler) tryAutoMerge(owner, repoName string, pullID int64) {
-	ctx := context.Background()
-
-	pr, err := h.Services.Pull.GetByID(ctx, pullID)
-	if err != nil {
-		return
-	}
-	if !pr.AutoMergeEnabled || pr.State != model.PRStateOpen || pr.IsDraft {
-		return
-	}
-	repo, err := h.Services.Repo.Get(ctx, owner, repoName)
-	if err != nil || service.CheckContentWritable(repo) != nil {
-		return
-	}
-
-	var user *model.User
-	if pr.AutoMergeBy != nil {
-		u, err := h.Services.User.GetByID(ctx, *pr.AutoMergeBy)
-		if err != nil && !errors.Is(err, sql.ErrNoRows) {
-			slog.Error("auto-merge: load arming user failed", "owner", owner, "repo", repoName, "pull_number", pr.Number, "error", err)
-			return
-		}
-		if err == nil && h.Services.Repo.CanWrite(ctx, repo, u.ID) {
-			sees, err := h.Services.Pull.VisibleTo(ctx, pr, &u.ID)
-			if err != nil {
-				slog.Error("auto-merge: reading the invite list failed", "owner", owner, "repo", repoName, "pull_number", pr.Number, "error", err)
-				return
-			}
-			if sees {
-				user = u
-			}
-		}
-	}
-	if user == nil {
-		if err := h.Services.Pull.DisableAutoMerge(ctx, owner, repoName, pr.Number, 0, ""); err != nil {
-			slog.Warn("auto-merge: disarm failed", "owner", owner, "repo", repoName, "pull_number", pr.Number, "error", err)
-		}
-		return
-	}
-
-	actor := service.CloseActor{UserID: user.ID, Username: user.Username}
-	author := autoMergeAuthor
-	if _, err := h.mergePull(ctx, repo, pr, pr.AutoMergeStrategy, "", h.Services.Pull.AutoMergeConsent(pr.ID), actor, &author); err != nil {
-		var refusal *mergeRefusal
-		if !errors.As(err, &refusal) {
-			slog.Error("auto-merge failed", "owner", owner, "repo", repoName, "pull_number", pr.Number, "error", err)
-		}
-	}
 }
 
 // hidePullHead also returns the switch of edits by maintainers, nil for a viewer who may not know about it.

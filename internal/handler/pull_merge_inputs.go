@@ -311,7 +311,7 @@ func (h *Handler) mergeBox(ctx context.Context, refs service.RefView, repo *mode
 		}
 		box.SquashMessage = service.DefaultSquashMessage(pull.Title, pull.Number, commits)
 		// A lookup that fails asks nothing: the merge itself checks again and refuses.
-		showsTo, err := h.mergeShowsTo(ctx, repo, pull.Number, &userID)
+		showsTo, err := h.Services.Merge.ShowsTo(ctx, repo, pull.Number, &userID)
 		if err != nil {
 			warn("looking for private commits failed; the merge will ask", err)
 		}

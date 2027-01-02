@@ -431,6 +431,7 @@ func (s *WorkflowRunService) passSkippedChecks(ctx context.Context, repo *model.
 				return err
 			}
 		}
+		s.checksChanged(tx, run)
 		return nil
 	})
 }
