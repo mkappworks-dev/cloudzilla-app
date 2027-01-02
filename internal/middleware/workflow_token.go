@@ -131,6 +131,7 @@ var workflowTokenResources = map[string]string{
 	"milestones": jobgrant.Issues,
 	"pulls":      jobgrant.PullRequests,
 	"stacks":     jobgrant.PullRequests,
+	"queue":      jobgrant.PullRequests,
 	"statuses":   jobgrant.Statuses,
 	"actions":    jobgrant.Actions,
 	"packages":   jobgrant.Packages,
@@ -149,7 +150,7 @@ func closedToWorkflowToken(sub []string) bool {
 	case "packages":
 		return len(sub) >= 2 && sub[1] != "generic"
 	case "issues", "pulls":
-		if len(sub) == 3 && (sub[2] == "reveal" || sub[2] == "revert") {
+		if len(sub) == 3 && (sub[2] == "reveal" || sub[2] == "revert" || sub[2] == "queue") {
 			return true
 		}
 		return len(sub) >= 3 && (slices.Contains(personalSubresources, sub[2]) || slices.Contains(personalSubresources, sub[len(sub)-1]))

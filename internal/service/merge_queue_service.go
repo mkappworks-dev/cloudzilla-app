@@ -32,6 +32,7 @@ func NewMergeQueueService(queue *store.MergeQueueStore, svc *Services) *MergeQue
 
 // QueueAsk is how somebody wants a pull request to merge once its turn comes.
 type QueueAsk struct {
+	// An empty Strategy is the first that the repository allows.
 	Strategy, Message string
 	Actor             CloseActor
 	// Publish answers for showing private commits to more people, now and again when the entry lands.
@@ -74,6 +75,11 @@ func (s *MergeQueueService) Add(ctx context.Context, repo *model.Repository, pr 
 	}
 	if rule == nil {
 		return nil, &MergeRefusal{MergeBlocked, "the base branch has no merge queue"}
+	}
+	if ask.Strategy == "" {
+		if ask.Strategy, err = s.firstStrategy(ctx, repo); err != nil {
+			return nil, err
+		}
 	}
 	switch ask.Strategy {
 	case "merge", "squash", "rebase":
@@ -130,6 +136,19 @@ func (s *MergeQueueService) Add(ctx context.Context, repo *model.Repository, pr 
 	}
 	s.Wake(repo.ID)
 	return e, nil
+}
+
+func (s *MergeQueueService) firstStrategy(ctx context.Context, repo *model.Repository) (string, error) {
+	settings, err := s.svc.Repo.PullSettings(ctx, repo.ID)
+	if err != nil {
+		return "", err
+	}
+	for _, strategy := range []string{"merge", "squash", "rebase"} {
+		if settings.AllowsStrategy(strategy) {
+			return strategy, nil
+		}
+	}
+	return "", nil
 }
 
 func (s *MergeQueueService) alreadyQueued(ctx context.Context, pr *model.PullRequest, e *model.MergeQueueEntry) error {
@@ -316,37 +335,67 @@ func (s *MergeQueueService) Hiding(ctx context.Context, repo *model.Repository, 
 	return nil
 }
 
-// QueuePlace is an entry as one viewer sees it. Entry is nil for one that the viewer can't see.
+// QueueLine is the queue of a branch as one viewer sees it, the next one to merge first.
+type QueueLine struct {
+	// Rule is nil when the branch has no queue.
+	Rule   *model.BranchProtection
+	Places []QueuePlace
+}
+
+// QueuePlace is one entry. Entry is nil for one that the viewer can't see.
 type QueuePlace struct {
 	Entry *model.MergeQueueEntry
 	// Pulls are those of Entry, in its order.
 	Pulls []model.PullRequest
+	// Checks are those of the commit that is tested, if there is one.
+	Checks RequiredChecks
 }
 
-// Line lists the queue of a branch for the viewer of v, the next one to merge first.
-func (s *MergeQueueService) Line(ctx context.Context, v RefView, repo *model.Repository, branch string) ([]QueuePlace, error) {
+// Line answers ErrRefNotFound for a branch that the viewer of v can't see.
+func (s *MergeQueueService) Line(ctx context.Context, v RefView, repo *model.Repository, branch string) (*QueueLine, error) {
+	if !s.svc.Code.HasBranch(ctx, v, branch) {
+		return nil, ErrRefNotFound
+	}
+	rule, err := s.svc.BranchProtection.QueueRule(ctx, repo.ID, branch)
+	if err != nil {
+		return nil, err
+	}
+	line := &QueueLine{Rule: rule}
+	if rule == nil {
+		return line, nil
+	}
 	entries, err := s.queue.EntriesOf(ctx, repo.ID, branch)
 	if err != nil {
 		return nil, err
 	}
-	line := make([]QueuePlace, 0, len(entries))
 	for i := range entries {
-		e := &entries[i]
-		place := QueuePlace{Entry: e}
-		for _, m := range e.Pulls {
-			pr, err := s.svc.Pull.GetByID(ctx, m.PullID)
-			if err != nil {
-				return nil, err
-			}
-			if !v.SeesPull(pr) {
-				place = QueuePlace{}
-				break
-			}
-			place.Pulls = append(place.Pulls, *pr)
+		place, err := s.place(ctx, v, rule, &entries[i])
+		if err != nil {
+			return nil, err
 		}
-		line = append(line, place)
+		line.Places = append(line.Places, place)
 	}
 	return line, nil
+}
+
+func (s *MergeQueueService) place(ctx context.Context, v RefView, rule *model.BranchProtection, e *model.MergeQueueEntry) (QueuePlace, error) {
+	place := QueuePlace{Entry: e}
+	for _, m := range e.Pulls {
+		pr, err := s.svc.Pull.GetByID(ctx, m.PullID)
+		if err != nil {
+			return QueuePlace{}, err
+		}
+		if !v.SeesPull(pr) {
+			return QueuePlace{}, nil
+		}
+		place.Pulls = append(place.Pulls, *pr)
+	}
+	if e.TestedSHA == "" {
+		return place, nil
+	}
+	var err error
+	place.Checks, err = s.svc.BranchProtection.RequiredChecks(ctx, rule.RepoID, rule, e.TestedSHA)
+	return place, err
 }
 
 // Wake looks at the queues of a repository now, instead of at the next tick.

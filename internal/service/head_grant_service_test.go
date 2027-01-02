@@ -115,6 +115,13 @@ func TestHeadGrant_EndsWhenAConditionFails(t *testing.T) {
 			e.must(err)
 			e.exec(`UPDATE pull_requests SET auto_merge_enabled = TRUE WHERE id = $1`, pr.ID)
 		},
+		"a merge queue inside the fork": func(e *grantedEnv) {
+			pr, err := e.svcs.Pull.Create(testCtx, e.fork.OwnerName, e.fork.Name, e.forker.id, "Inside", "", "fix-x", "main", false, nil)
+			e.must(err)
+			e.must(store.NewMergeQueueStore(e.db).Add(testCtx, e.fork.ID, "main", &model.MergeQueueEntry{
+				AddedBy: &e.forker.id, Strategy: "squash", Pulls: []model.MergeQueuePull{{PullID: pr.ID, HeadSHA: pr.HeadSHA}},
+			}))
+		},
 		// Auto-merge on a member above merges this one too.
 		"a Stack inside the fork": func(e *grantedEnv) {
 			pr, err := e.svcs.Pull.Create(testCtx, e.fork.OwnerName, e.fork.Name, e.forker.id, "Inside", "", "fix-x", "main", false, nil)

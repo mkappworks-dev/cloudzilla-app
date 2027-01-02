@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -305,15 +306,17 @@ func prMergeCmd(a *app) *cobra.Command {
 	var ff, merge, squash, rebase, publish bool
 	cmd := &cobra.Command{
 		Use:   "merge <number>",
-		Short: "Merge a pull request (needs a token with repo:write)",
+		Short: "Merge a pull request, or add it to the merge queue of its base branch (needs a token with repo:write)",
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			n, err := prNumber(args[0])
 			if err != nil {
 				return err
 			}
-			strategy := "ff"
+			strategy := ""
 			switch {
+			case ff:
+				strategy = "ff"
 			case merge:
 				strategy = "merge"
 			case squash:
@@ -329,12 +332,32 @@ func prMergeCmd(a *app) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			pull, err := c.MergePull(cmd.Context(), target, n, strategy, publish)
-			if errors.Is(err, cli.ErrPublishUnconfirmed) {
+			unconfirmed := func(err error) error {
+				if !errors.Is(err, cli.ErrPublishUnconfirmed) {
+					return err
+				}
 				return fmt.Errorf("merging #%d shows its private commits to everyone who can read the branch it merges into; add --publish to confirm", n)
 			}
-			if err != nil {
+			// The queue comes first, because an administrator's merge would go past it.
+			queued, err := c.QueuePull(cmd.Context(), target, n, strategy, publish)
+			if err == nil {
+				if a.jsonOut() {
+					return a.printJSON(queued.Raw)
+				}
+				numbers := make([]int, len(queued.Pulls))
+				for i, p := range queued.Pulls {
+					numbers[i] = p.Number
+				}
+				_, err = fmt.Fprintf(a.stdout, "Added %s to the merge queue of %s (%s)\n", numberList(numbers), queued.Branch, queued.MergeStrategy)
 				return err
+			}
+			if !errors.Is(err, cli.ErrNoMergeQueue) {
+				return unconfirmed(err)
+			}
+			strategy = cmp.Or(strategy, "ff")
+			pull, err := c.MergePull(cmd.Context(), target, n, strategy, publish)
+			if err != nil {
+				return unconfirmed(err)
 			}
 			if a.jsonOut() {
 				return a.printJSON(pull.Raw)
@@ -349,7 +372,7 @@ func prMergeCmd(a *app) *cobra.Command {
 	}
 	addRepoFlag(cmd, &flag)
 	f := cmd.Flags()
-	f.BoolVar(&ff, "ff", false, "fast-forward the base branch (default)")
+	f.BoolVar(&ff, "ff", false, "fast-forward the base branch (default without a merge queue)")
 	f.BoolVar(&merge, "merge", false, "create a merge commit")
 	f.BoolVar(&squash, "squash", false, "squash the commits into one")
 	f.BoolVar(&rebase, "rebase", false, "replay the commits onto the base branch")

@@ -141,6 +141,7 @@ var workflowTokenAPIRoutes = map[string]string{
 	"POST /pulls/{number}/assignees":                       "pull-requests: write",
 	"DELETE /pulls/{number}/assignees":                     "pull-requests: write",
 	"POST /pulls/{number}/milestone":                       "pull-requests: write",
+	"GET /queue":                                           "pull-requests: read",
 	"POST /stacks":                                         "pull-requests: write",
 	"POST /pulls/{number}/update-branch":                   "pull-requests: write, contents: write",
 	"POST /pulls/{number}/restack":                         "pull-requests: write, contents: write",

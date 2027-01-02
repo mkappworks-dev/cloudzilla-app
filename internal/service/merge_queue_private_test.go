@@ -64,13 +64,13 @@ func TestMergeQueue_NobodyIsTestedOnCommitsThatTheirReadersCantSee(t *testing.T)
 	p.wantCommit("an uninvited writer", v, plumbing.NewHash(hidden.CommitSHA), false)
 	for who, sees := range map[*int64]bool{&reader.id: false, &p.owner.id: true, nil: false} {
 		line, err := p.svcs.MergeQueue.Line(testCtx, p.view(testCtx, who), p.repo, "main")
-		if err != nil || len(line) != 3 {
+		if err != nil || len(line.Places) != 3 {
 			t.Fatalf("line = %+v, %v", line, err)
 		}
-		if got := line[1].Entry != nil || line[1].Pulls != nil; got != sees {
+		if got := line.Places[1].Entry != nil || line.Places[1].Pulls != nil; got != sees {
 			t.Errorf("shows the private one = %v, want %v", got, sees)
 		}
-		if line[0].Entry == nil || line[2].Entry == nil {
+		if line.Places[0].Entry == nil || line.Places[2].Entry == nil {
 			t.Error("a visible one is hidden")
 		}
 	}

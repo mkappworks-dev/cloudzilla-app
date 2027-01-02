@@ -29,7 +29,8 @@ func (s *PullStore) ListMaintainerEdits(ctx context.Context, forkID int64, branc
 		   AND NOT `+bansAny("base.id", "IN (p.author_id, $3)")+`
 		   AND NOT `+bansAny("fork.id", "= $3")+`
 		   AND NOT EXISTS (SELECT 1 FROM pull_requests other
-		       WHERE other.id <> p.id AND other.state = 'open' AND (other.auto_merge_enabled OR other.stack_id IS NOT NULL) AND other.head_branch = p.head_branch
+		       WHERE other.id <> p.id AND other.state = 'open' AND other.head_branch = p.head_branch
+		         AND (other.auto_merge_enabled OR other.stack_id IS NOT NULL OR EXISTS (SELECT 1 FROM merge_queue_entry_pulls q WHERE q.pull_id = other.id))
 		         AND (other.head_repo_id = $1 OR other.repo_id = $1 AND `+headIsHere("other")+`))
 		 ORDER BY p.id`,
 		forkID, branch, userID,

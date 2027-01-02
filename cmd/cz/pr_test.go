@@ -376,3 +376,37 @@ func TestPRReviewOwnPullIsRefusedByServer(t *testing.T) {
 		t.Fatalf("err = %v", err)
 	}
 }
+
+func TestPRMergeAddsToAMergeQueue(t *testing.T) {
+	const queuePath = "POST /api/v1/repos/ada/demo/pulls/7/queue"
+	h := newRepoHarness(t, routes{queuePath: reply(201, `{"branch":"main","merge_strategy":"squash","pulls":[{"number":6},{"number":7}]}`)})
+	h.app.stdoutTTY = true
+	if err := h.run("pr", "merge", "7", "-R", "ada/demo"); err != nil {
+		t.Fatal(err)
+	}
+	if got, want := h.out.String(), "Added #6, #7 to the merge queue of main (squash)\n"; got != want {
+		t.Errorf("got %q, want %q", got, want)
+	}
+	if body := sent(t, h, queuePath); body["merge_strategy"] != "" {
+		t.Errorf("body = %v, want the server to choose", body)
+	}
+	if sent(t, h, "PATCH /api/v1/repos/ada/demo/pulls/7") != nil {
+		t.Error("merged past the queue")
+	}
+
+	h = newRepoHarness(t, routes{queuePath: reply(422, `{"error":"a review is missing"}`)})
+	if err := h.run("pr", "merge", "7", "-R", "ada/demo"); err == nil || !strings.Contains(err.Error(), "a review is missing") {
+		t.Errorf("err = %v", err)
+	}
+	if sent(t, h, "PATCH /api/v1/repos/ada/demo/pulls/7") != nil {
+		t.Error("merged past a queue that refused it")
+	}
+
+	h = newRepoHarness(t, routes{
+		queuePath:                              reply(422, `{"error":"the base branch has no merge queue"}`),
+		"PATCH /api/v1/repos/ada/demo/pulls/7": reply(200, pullJSON),
+	})
+	if err := h.run("pr", "merge", "7", "-R", "ada/demo"); err != nil {
+		t.Errorf("without a queue: %v", err)
+	}
+}
