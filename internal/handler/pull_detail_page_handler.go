@@ -62,6 +62,8 @@ func (h *Handler) pagePull(w http.ResponseWriter, r *http.Request, conversation 
 		return
 	}
 	edits := h.hidePullHead(r, pull)
+	st := h.pullStack(r.Context(), refs, pull)
+	heads := h.shownHeads(r.Context(), refs, pull, st)
 
 	pullLabels2, _ := h.Services.Label.GetForPull(r.Context(), pull.ID)
 	if pullLabels2 == nil {
@@ -149,8 +151,7 @@ func (h *Handler) pagePull(w http.ResponseWriter, r *http.Request, conversation 
 		})
 	}
 
-	st := h.pullStack(r.Context(), refs, pull)
-	mergeabilityBox := h.mergeBox(r.Context(), refs, repo, pull, st, headStatuses, viewer, canWrite2, canManage2)
+	mergeabilityBox := h.mergeBox(r.Context(), refs, repo, pull, st, heads, headStatuses, viewer, canWrite2, canManage2)
 
 	seenParticipant := map[string]bool{}
 	participants := make([]string, 0, len(comments)+len(reviews)+1)

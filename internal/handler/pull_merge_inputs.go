@@ -277,13 +277,33 @@ func (h *Handler) memberMergeInputs(ctx context.Context, refs service.RefView, r
 	return box
 }
 
+// shownHeads returns the head commits of pull and of those below it in st, lowest first. Read them before anything else of
+// the page, so that a push meanwhile can't put a commit under the merge button that the rest of the page doesn't show.
+func (h *Handler) shownHeads(ctx context.Context, refs service.RefView, pull *model.PullRequest, st *model.Stack) []string {
+	pulls := []model.PullRequest{*pull}
+	if st != nil {
+		pulls = st.Members[:st.Index(pull.ID)+1]
+	}
+	out := make([]string, len(pulls))
+	for i := range pulls {
+		head, _, err := h.Services.Code.ResolveRef(ctx, refs, pulls[i].HeadRef())
+		if err != nil {
+			slog.Warn("merge box: the head lookup failed; a merge from the page will be refused", "pull_id", pulls[i].ID, "error", err)
+			continue
+		}
+		out[i] = head.Hash.String()
+	}
+	return out
+}
+
 // mergeBox is the Conversation tab's merge box: the merge inputs and what only the box itself shows.
-func (h *Handler) mergeBox(ctx context.Context, refs service.RefView, repo *model.Repository, pull *model.PullRequest, st *model.Stack, headStatuses []model.CommitStatus, userID int64, canWrite, canManage bool) components.MergeabilityBoxData {
+func (h *Handler) mergeBox(ctx context.Context, refs service.RefView, repo *model.Repository, pull *model.PullRequest, st *model.Stack, heads []string, headStatuses []model.CommitStatus, userID int64, canWrite, canManage bool) components.MergeabilityBoxData {
 	owner, repoName := repo.OwnerName, repo.Name
 	warn := func(msg string, err error) {
 		slog.Warn("merge box: "+msg, "owner", owner, "repo", repoName, "pull_number", pull.Number, "error", err)
 	}
 	box := h.loadMergeInputs(ctx, refs, repo, owner, repoName, pull, st, canWrite, canManage)
+	box.HeadSHA, box.StackHeadSHAs = heads[len(heads)-1], heads[:len(heads)-1]
 	if pull.NeedsRestack {
 		retry, err := h.Services.Stack.RetryRestack(ctx, repo, pull)
 		if err != nil {

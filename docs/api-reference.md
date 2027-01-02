@@ -754,6 +754,15 @@ replies; `PATCH` and `DELETE` on it answer 404. `review_id` and `review_state` m
 verdict it was submitted with. `resolved_by_id`, `resolved_by_name` and `resolved_at` are set on the first comment of a
 resolved conversation, and absent otherwise.
 
+### Merging the commits you looked at
+
+`state=merged` takes two optional fields that name the commits you looked at. When one of them isn't a head any more,
+the answer is `409` and nothing merges. Without them, the merge takes the heads as they are.
+
+- `head_sha`: the head of the pull request.
+- `stack_head_shas`: the heads of the pull requests below it in its [Stack](#stacks), lowest first, as an array. An
+  empty array says that nothing below it may merge. With `head_sha` alone, those below merge at their current heads.
+
 ## Stacks
 
 A Stack is a chain of open pull requests in one repository, each based on the head branch of the one below. A new pull

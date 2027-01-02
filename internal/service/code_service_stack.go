@@ -431,7 +431,7 @@ func (s *CodeService) MergeStack(ctx context.Context, v RefView, base string, ba
 	if err != nil {
 		return nil, err
 	}
-	return out, s.LandBuilt(ctx, v, base, baseTip, out)
+	return out, s.landBuilt(ctx, v, base, baseTip, out, members)
 }
 
 func (s *CodeService) SameFiles(ctx context.Context, v RefView, a, b plumbing.Hash) (bool, error) {
@@ -452,6 +452,11 @@ func (s *CodeService) SameFiles(ctx context.Context, v RefView, a, b plumbing.Ha
 
 // LandBuilt moves base from baseTip to the last commit of built, or returns ErrRefMoved.
 func (s *CodeService) LandBuilt(ctx context.Context, v RefView, base string, baseTip plumbing.Hash, built []StackMerged) error {
+	return s.landBuilt(ctx, v, base, baseTip, built, nil)
+}
+
+// landBuilt is LandBuilt that also refuses when the branch of one of pinned has left its head.
+func (s *CodeService) landBuilt(ctx context.Context, v RefView, base string, baseTip plumbing.Hash, built []StackMerged, pinned []StackMergeMember) error {
 	repo, err := s.openView(ctx, v)
 	if err != nil {
 		return err
@@ -460,8 +465,14 @@ func (s *CodeService) LandBuilt(ctx context.Context, v RefView, base string, bas
 	for i, m := range built {
 		heads[i] = m.Head
 	}
-	_, err = s.moveBase(ctx, v, repo, base, heads, baseTip, built[len(built)-1].Result)
-	return err
+	return s.moveBase(ctx, v, repo, base, heads, baseTip, built[len(built)-1].Result, func() error {
+		for i, m := range pinned {
+			if _, err := resolveHead(repo, m.Branch, m.Head); err != nil {
+				return &StackMergeError{Index: i, Err: err}
+			}
+		}
+		return nil
+	})
 }
 
 // BuildStack makes the commits of MergeStack on tip, which need not be base's, without moving a ref.

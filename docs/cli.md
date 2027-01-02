@@ -185,7 +185,7 @@ cz pr list [--state open|closed|merged|all]
 cz pr view 7
 cz pr create -t "Fix links" [-H branch] [--head-repo owner/name] [-B main] [-b text] [--draft]
 cz pr checkout 7 [--branch name]
-cz pr merge 7 [--ff | --merge | --squash | --rebase] [--publish]
+cz pr merge 7 [--ff | --merge | --squash | --rebase] [--publish] [--match-head-commit <hash>]
 cz pr close 7
 cz pr reveal 7 [--publish]
 cz pr review 7 --approve | --request-changes -b text | --comment -b text
@@ -219,6 +219,9 @@ cz tag list [-R alice/site]
 - `pr merge` needs `repo:write`. A `pulls:write` token is told so. Conflicts, requested changes, branch protection and
   required checks come back as the server's reason with a non-zero exit. Merging a [stacked](#stacks) pull request
   merges the ones below it too, and the output names each one.
+- `pr merge --match-head-commit` takes the full hash of the commit you looked at, and refuses when the head has moved. A
+  direct merge that would also merge pull requests below it is refused too, because the flag names one commit. It needs
+  a server from v0.15.0 on: an older one ignores the flag on a direct merge.
 - On a branch with a [merge queue](./merge-queue.md), `pr merge` adds the pull request to the queue and says so. It
   doesn't wait for the merge, and it never uses an admin bypass. `--ff` is refused there. A pull request from a fork
   needs an approved Run of its head first.

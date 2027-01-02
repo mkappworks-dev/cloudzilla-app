@@ -182,7 +182,9 @@ func (h *Handler) renderMergeBox(w http.ResponseWriter, r *http.Request, repo *m
 	if !ok {
 		return
 	}
-	box := h.mergeBox(ctx, refs, repo, pull, h.pullStack(ctx, refs, pull), h.headStatuses(ctx, refs, pull),
+	st := h.pullStack(ctx, refs, pull)
+	// The rest of the page still shows the old commits, so the box names no head and a merge from it asks for a reload.
+	box := h.mergeBox(ctx, refs, repo, pull, st, []string{""}, h.headStatuses(ctx, refs, pull),
 		userID, h.Services.Repo.CanWrite(ctx, repo, userID), h.Services.Repo.CanManage(ctx, repo, userID))
 	h.render(w, r, components.MergeabilityBox(box))
 }

@@ -40,6 +40,30 @@ const (
 	StackedBaseMessage = "a stacked pull request is based on this branch"
 )
 
+// SeenHeads are the commits that whoever merges has looked at. An empty Head and a nil Below name none.
+type SeenHeads struct {
+	Head string
+	// Below are the heads of those below it in its Stack, lowest first.
+	Below []string
+}
+
+// refusal compares them with what would merge, lowest first.
+func (h SeenHeads) refusal(members []stackMember) error {
+	top := len(members) - 1
+	if h.Below != nil && len(h.Below) != top {
+		return &MergeRefusal{MergeRaced, "the pull requests that would merge aren't the ones you looked at: reload the page and look at them first"}
+	}
+	for i, sha := range h.Below {
+		if members[i].head.String() != sha {
+			return &MergeRefusal{MergeRaced, belowMovedMessage(&members[i].pr)}
+		}
+	}
+	if h.Head != "" && members[top].head.String() != h.Head {
+		return &MergeRefusal{MergeRaced, ErrHeadMoved.Error()}
+	}
+	return nil
+}
+
 var autoMergeAuthor = GitAuthor{Name: "auto-merge", Email: "auto-merge@localhost"}
 
 // MergeService merges pull requests. It needs so many of the other services that it takes them all.
@@ -50,7 +74,7 @@ type MergeService struct {
 func NewMergeService(svc *Services) *MergeService { return &MergeService{svc: svc} }
 
 // Does everything a merge entails, so no merge path can skip a step. author, when nil, is actor's commit identity.
-func (s *MergeService) Pull(ctx context.Context, repo *model.Repository, pr *model.PullRequest, strategy, message string, publish PublishConsent, actor CloseActor, author *GitAuthor) (*model.PullRequest, error) {
+func (s *MergeService) Pull(ctx context.Context, repo *model.Repository, pr *model.PullRequest, strategy, message string, seen SeenHeads, publish PublishConsent, actor CloseActor, author *GitAuthor) (*model.PullRequest, error) {
 	owner, repoName := repo.OwnerName, repo.Name
 	if sees, err := s.svc.Pull.VisibleTo(ctx, pr, &actor.UserID); err != nil {
 		return nil, err
@@ -62,7 +86,7 @@ func (s *MergeService) Pull(ctx context.Context, repo *model.Repository, pr *mod
 	}
 	if pr.StackID != nil {
 		return s.mergeStack(ctx, repo, pr, publish, mergeAsk{
-			strategy: strategy, message: message, actor: actor, auto: author != nil,
+			strategy: strategy, message: message, seen: seen, actor: actor, auto: author != nil,
 			by: MergeBy{UserID: actor.UserID, Strategy: strategy, Auto: author != nil},
 		})
 	}
@@ -83,9 +107,6 @@ func (s *MergeService) Pull(ctx context.Context, repo *model.Repository, pr *mod
 	if ok, reason, _ := s.svc.PullReview.CanMerge(ctx, pr.ID); !ok {
 		return nil, &MergeRefusal{MergeBlocked, "merge blocked: " + reason}
 	}
-	if err := s.checkDirect(ctx, repo, pr.BaseBranch, actor, auto); err != nil {
-		return nil, err
-	}
 	var headHash plumbing.Hash
 	var headSHA string
 	if headCommit, _, err := s.svc.Code.ResolveRef(ctx, FullView(repo), pr.HeadRef()); err == nil {
@@ -94,6 +115,16 @@ func (s *MergeService) Pull(ctx context.Context, repo *model.Repository, pr *mod
 	}
 	if auto && pr.CrossRepo && headSHA != pr.AutoMergeHeadSHA {
 		return nil, &MergeRefusal{MergeRaced, ErrHeadMoved.Error()}
+	}
+	if headHash.IsZero() {
+		return nil, &MergeRefusal{MergeBlocked, "merge blocked: the head branch can't be read"}
+	}
+	if err := seen.refusal([]stackMember{{pr: *pr, head: headHash}}); err != nil {
+		return nil, err
+	}
+	// Both below write an administrator's bypass to the audit log, so they come after the head is known to be the right one.
+	if err := s.checkDirect(ctx, repo, pr.BaseBranch, actor, auto); err != nil {
+		return nil, err
 	}
 	if err := s.svc.BranchProtection.CheckMerge(ctx, repo.ID, pr, headSHA, MergeBy{UserID: actor.UserID, Strategy: strategy, Auto: auto}); err != nil {
 		return nil, &MergeRefusal{MergeBlocked, "merge blocked: " + err.Error()}
@@ -106,7 +137,7 @@ func (s *MergeService) Pull(ctx context.Context, repo *model.Repository, pr *mod
 		author = &a
 	}
 	var commitRefs []ClosingRef
-	if pr.BaseBranch == repo.DefaultBranch && !headHash.IsZero() {
+	if pr.BaseBranch == repo.DefaultBranch {
 		refs, err := s.svc.Code.ClosingRefsInMerge(ctx, FullView(repo), pr.BaseBranch, headHash)
 		if err != nil {
 			slog.Warn("merge pull: reading closing references failed; commit messages won't close issues",
@@ -143,9 +174,6 @@ func (s *MergeService) Pull(ctx context.Context, repo *model.Repository, pr *mod
 		message = DefaultMergeMessage(pr.HeadRepo+":"+pr.HeadBranch, pr.BaseBranch)
 	}
 
-	if headHash.IsZero() {
-		return nil, &MergeRefusal{MergeBlocked, "merge blocked: the head branch can't be read"}
-	}
 	if err := s.mergeRuleRefusal(ctx, repo, actor.UserID, Merge{Pull: pr, Head: headHash, Strategy: strategy, Message: message, Auto: auto}); err != nil {
 		return nil, err
 	}
@@ -175,6 +203,9 @@ func (s *MergeService) Pull(ctx context.Context, repo *model.Repository, pr *mod
 	default:
 		mergedHash, err = s.svc.Code.MergePullRequest(ctx, merging, pr.BaseBranch, pr.HeadRef(), headHash)
 	}
+	if errors.Is(err, errHeadLeft) {
+		return nil, &MergeRefusal{MergeRaced, ErrHeadMoved.Error()}
+	}
 	if errors.Is(err, ErrRefMoved) {
 		return nil, &MergeRefusal{MergeRaced, MergeRacedMessage}
 	}
@@ -203,7 +234,7 @@ func (s *MergeService) Pull(ctx context.Context, repo *model.Repository, pr *mod
 		s.svc.Push.DispatchPrivateMerge(bg, repo, actor.Username, pr.BaseBranch, plumbing.NewHash(baseSHA), mergedHash)
 	}
 	s.svc.PushMirror.OnRefsChangedAsync(repo.ID)
-	if settings.DeleteBranchOnMerge && !pr.CrossRepo && !headHash.IsZero() {
+	if settings.DeleteBranchOnMerge && !pr.CrossRepo {
 		if err := s.DeleteHead(bg, repo, pr, actor, headHash); err != nil {
 			slog.Info("merge pull: head branch kept",
 				"owner", owner, "repo", repoName, "pull_number", pr.Number, "branch", pr.HeadBranch, "reason", err)
@@ -468,7 +499,7 @@ func (s *MergeService) tryAutoMerge(owner, repoName string, pullID int64) {
 	} else if err == nil && rule != nil {
 		_, err = s.svc.MergeQueue.Add(ctx, repo, pr, QueueAsk{Strategy: pr.AutoMergeStrategy, Actor: actor, Publish: consent, Auto: true, HeadSHA: pr.AutoMergeHeadSHA})
 	} else if err == nil {
-		_, err = s.Pull(ctx, repo, pr, pr.AutoMergeStrategy, "", consent, actor, &author)
+		_, err = s.Pull(ctx, repo, pr, pr.AutoMergeStrategy, "", SeenHeads{}, consent, actor, &author)
 	}
 	if err != nil {
 		var refusal *MergeRefusal

@@ -160,28 +160,31 @@ func fileAt(tree *object.Tree, path string) (mergeFile, error) {
 	return mergeFile{hash: entry.Hash, mode: entry.Mode}, nil
 }
 
+// errHeadLeft is ErrRefMoved for the head of a merge, so that its message can tell it from the base.
+var errHeadLeft = fmt.Errorf("head: %w", ErrRefMoved)
+
 func resolveHead(repo *gogit.Repository, head string, want plumbing.Hash) (*object.Commit, error) {
 	headCommit, _, err := resolveRef(repo, head)
 	if err != nil {
 		return nil, err
 	}
 	if headCommit.Hash != want {
-		return nil, ErrRefMoved
+		return nil, errHeadLeft
 	}
 	return headCommit, nil
 }
 
-func (s *CodeService) moveBase(ctx context.Context, v RefView, repo *gogit.Repository, base string, heads []plumbing.Hash, old, new plumbing.Hash) (plumbing.Hash, error) {
+// moveBase runs check right before base moves.
+func (s *CodeService) moveBase(ctx context.Context, v RefView, repo *gogit.Repository, base string, heads []plumbing.Hash, old, new plumbing.Hash, check func() error) error {
 	if err := checkWorkflowFileMerge(ctx, repo, old, new); err != nil {
-		return plumbing.ZeroHash, err
+		return err
 	}
-	err := s.refAccess.land(ctx, v, repo, base, heads, func() error {
+	return s.refAccess.land(ctx, v, repo, base, heads, func() error {
+		if err := check(); err != nil {
+			return err
+		}
 		return gitref.Move(repo.Storer, plumbing.NewBranchReferenceName(base), old, new)
 	})
-	if err != nil {
-		return plumbing.ZeroHash, err
-	}
-	return new, nil
 }
 
 // MergeShowsTo returns the invite list that merging heads, branches or refs, into base shows private commits to: 0 for
@@ -227,7 +230,11 @@ func (s *CodeService) mergeInto(ctx context.Context, v RefView, base, head strin
 	if err != nil {
 		return plumbing.ZeroHash, err
 	}
-	return s.moveBase(ctx, v, repo, base, []plumbing.Hash{m.head.Hash}, baseCommit.Hash, h)
+	built, pinned := []StackMerged{{Head: headHash, Result: h}}, []StackMergeMember{{Branch: head, Head: headHash}}
+	if err := s.landBuilt(ctx, v, base, baseCommit.Hash, built, pinned); err != nil {
+		return plumbing.ZeroHash, err
+	}
+	return h, nil
 }
 
 // MergePullRequest fast-forwards base to head, at headHash, and returns the commit base now points at.

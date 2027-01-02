@@ -6,6 +6,7 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"reflect"
 	"slices"
 	"strconv"
 	"strings"
@@ -42,7 +43,9 @@ type updatePRRequest struct {
 	AutoMerge         string  `json:"auto_merge"` // "enable"; any other non-empty value disables
 	AutoMergeStrategy string  `json:"auto_merge_strategy"`
 	HeadSHA           string  `json:"head_sha"`
-	PublishPrivate    bool    `json:"publish_private"`
+	// The heads of those below it in its Stack, lowest first.
+	StackHeadSHAs  []string `json:"stack_head_shas"`
+	PublishPrivate bool     `json:"publish_private"`
 	// On its own, since people who may send nothing else of this may send it.
 	AllowMaintainerEdits *bool `json:"allow_maintainer_edits"`
 }
@@ -215,6 +218,7 @@ func (h *Handler) UpdatePull(w http.ResponseWriter, r *http.Request) {
 
 	var state, prTitle, mergeStrategy, mergeTitle, mergeMessage, isDraftStr, autoMergeAction, autoMergeStrategy, headSHA string
 	var titlePresent, publish bool
+	var stackHeads []string
 	var req *updatePRRequest
 	if r.Header.Get("HX-Request") == "true" {
 		if err := r.ParseForm(); err != nil {
@@ -231,6 +235,10 @@ func (h *Handler) UpdatePull(w http.ResponseWriter, r *http.Request) {
 		autoMergeAction = r.FormValue("auto_merge")
 		autoMergeStrategy = r.FormValue("auto_merge_strategy")
 		headSHA = r.FormValue("head_sha")
+		stackHeads = []string{}
+		if list := r.FormValue("stack_head_shas"); list != "" {
+			stackHeads = strings.Split(list, ",")
+		}
 		publish = r.FormValue("publish_private") == "true"
 		if r.PostForm.Has("allow_maintainer_edits") {
 			h.setMaintainerEdits(w, r, claims, repo, number, r.PostForm.Get("allow_maintainer_edits") == "true")
@@ -243,7 +251,7 @@ func (h *Handler) UpdatePull(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if on := decoded.AllowMaintainerEdits; on != nil {
-			if decoded.AllowMaintainerEdits = nil; decoded != (updatePRRequest{}) {
+			if decoded.AllowMaintainerEdits = nil; !reflect.DeepEqual(decoded, updatePRRequest{}) {
 				writeError(w, http.StatusUnprocessableEntity, "send allow_maintainer_edits on its own, without other fields")
 				return
 			}
@@ -262,6 +270,7 @@ func (h *Handler) UpdatePull(w http.ResponseWriter, r *http.Request) {
 		autoMergeAction = req.AutoMerge
 		autoMergeStrategy = req.AutoMergeStrategy
 		headSHA = req.HeadSHA
+		stackHeads = req.StackHeadSHAs
 		publish = req.PublishPrivate
 	}
 	if !h.Services.Repo.CanWrite(r.Context(), repo, claims.UserID) {
@@ -435,7 +444,11 @@ func (h *Handler) UpdatePull(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusUnprocessableEntity, err.Error())
 			return
 		}
-		pr, err := h.Services.Merge.Pull(r.Context(), repo, existingPR, mergeStrategy, commitMessage, service.PublishAnswer(publish), actor, nil)
+		if headSHA == "" && r.Header.Get("HX-Request") == "true" {
+			writeError(w, http.StatusConflict, service.ErrHeadMoved.Error())
+			return
+		}
+		pr, err := h.Services.Merge.Pull(r.Context(), repo, existingPR, mergeStrategy, commitMessage, service.SeenHeads{Head: headSHA, Below: stackHeads}, service.PublishAnswer(publish), actor, nil)
 		if refusal := refusalOf(err); refusal != nil {
 			var refused *service.MergeRefusal
 			if errors.As(err, &refused) && refused.Kind == service.MergeNeedsQueue && r.Header.Get("HX-Request") != "true" {
