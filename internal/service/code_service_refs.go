@@ -13,6 +13,7 @@ import (
 	"github.com/go-git/go-git/v5/plumbing"
 	"github.com/go-git/go-git/v5/plumbing/object"
 	"github.com/go-git/go-git/v5/plumbing/protocol/packp"
+	"github.com/go-git/go-git/v5/storage/filesystem/dotgit"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/gitref"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
@@ -232,7 +233,7 @@ func (s *CodeService) BranchTip(ctx context.Context, v RefView, name string) (pl
 		return plumbing.ZeroHash, err
 	}
 	ref, err := repo.Reference(plumbing.NewBranchReferenceName(name), true)
-	if errors.Is(err, plumbing.ErrReferenceNotFound) {
+	if errors.Is(err, plumbing.ErrReferenceNotFound) || errors.Is(err, dotgit.ErrReferenceNameEscape) {
 		return plumbing.ZeroHash, nil
 	}
 	if err != nil {

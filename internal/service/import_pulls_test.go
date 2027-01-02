@@ -335,9 +335,11 @@ func TestImport_AnOpenPullRequestNeedsABranchAsBase(t *testing.T) {
 			if provider == model.ImportProviderGitLab {
 				path = glRepo + "/merge_requests"
 			}
+			// go-git calls this name valid, but never reads it from disk: the joiners are ignored by some file systems.
+			unstorable := strings.ReplaceAll("~.~.~", "~", string(rune(0x200c)))
 			src.Set(path, []obj{
 				pull(7, "main", nil), pull(8, "gone", nil), pull(9, "v1", nil), pull(10, src.root, nil), pull(11, "refs/heads/main", nil),
-				pull(12, "gone", obj{"state": "closed", "closed_at": day(12)}),
+				pull(12, "gone", obj{"state": "closed", "closed_at": day(12)}), pull(13, unstorable, nil),
 			})
 
 			repo := f.importAll(t, src.FakeSource, provider, func(r *ImportRequest) { r.Issues, r.Pulls = false, true })
@@ -345,7 +347,7 @@ func TestImport_AnOpenPullRequestNeedsABranchAsBase(t *testing.T) {
 			wantRows(t, "pulls", rows(t, f.db, `SELECT number, state, base_branch FROM pull_requests WHERE repo_id = $1 ORDER BY number`, repo), "7 | open | main", "12 | closed | gone")
 			const reason = " | problem | It is open, and its base isn't a branch here."
 			wantRows(t, "problems", rows(t, f.db, `SELECT source_key, state, reason FROM import_items WHERE repo_id = $1 AND kind = 'pull' AND state <> 'done' ORDER BY source_key::int`, repo),
-				"8"+reason, "9"+reason, "10"+reason, "11"+reason)
+				"8"+reason, "9"+reason, "10"+reason, "11"+reason, "13"+reason)
 		})
 	}
 }
