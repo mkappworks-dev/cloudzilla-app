@@ -728,7 +728,7 @@ func (s *CodeService) ApplySuggestions(ctx context.Context, v RefView, branch st
 		}
 	}
 	branchRef := plumbing.NewBranchReferenceName(branch)
-	if err := gitref.Move(repo.Storer, branchRef, headCommit.Hash, newHash); err != nil {
+	if err := s.advance(v, repo, branchRef, headCommit.Hash, newHash); err != nil {
 		return RefUpdate{}, err
 	}
 	return RefUpdate{Branch: branch, Old: headCommit.Hash, New: newHash}, nil

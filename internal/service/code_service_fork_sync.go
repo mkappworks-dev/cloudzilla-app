@@ -9,7 +9,6 @@ import (
 	gogit "github.com/go-git/go-git/v5"
 	"github.com/go-git/go-git/v5/plumbing"
 	"github.com/go-git/go-git/v5/plumbing/object"
-	"github.com/mkappworks-dev/cloudzilla-app/internal/gitref"
 )
 
 var (
@@ -134,7 +133,7 @@ func (s *CodeService) SyncFork(ctx context.Context, forkView RefView, forkBranch
 			return RefUpdate{}, err
 		}
 	}
-	if err := gitref.Move(fork.Storer, plumbing.NewBranchReferenceName(forkBranch), forkTip.Hash, newTip); err != nil {
+	if err := s.advance(forkView, fork, plumbing.NewBranchReferenceName(forkBranch), forkTip.Hash, newTip); err != nil {
 		return RefUpdate{}, err
 	}
 	return RefUpdate{Branch: forkBranch, Old: forkTip.Hash, New: newTip}, nil

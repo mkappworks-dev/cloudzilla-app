@@ -13,6 +13,7 @@ import (
 	"github.com/go-git/go-git/v5/plumbing/protocol/packp"
 	"github.com/go-git/go-git/v5/plumbing/storer"
 
+	"github.com/mkappworks-dev/cloudzilla-app/internal/gitref"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/gittransport"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/jobgrant"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
@@ -611,6 +612,14 @@ func (s *CodeService) moveRefTold(ctx context.Context, v RefView, repo *gogit.Re
 		s.refAccess.branchMoved(ctx, v.repoID(), 0, name.Short(), plumbing.ZeroHash, to)
 	}
 	return m.private, err
+}
+
+// advance moves a branch that exists already.
+//
+// DECISION(private-branch-delete): Hold the lock for the move. A delete between its last check and its write would leave a
+// private branch back on disk with no row that hides it. Remove only if a delete takes the lock of the ref itself.
+func (s *CodeService) advance(v RefView, repo *gogit.Repository, name plumbing.ReferenceName, from, to plumbing.Hash) error {
+	return s.refAccess.whileNoneTurnsPrivate(v.repoID(), func() error { return gitref.Move(repo.Storer, name, from, to) })
 }
 
 // privateNames returns every branch that was ever private and not made visible since, and whether it is there now.
