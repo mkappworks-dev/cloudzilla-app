@@ -662,7 +662,10 @@ func autoMergeGuard(pr *model.PullRequest, strategy string) string {
 
 var ErrHeadMoved = errors.New("the pull request has new commits: reload the page and look at them first")
 
-// EnableAutoMerge refuses a head other than seenHead, the one that the person looked at, unless it is empty.
+var ErrHeadUnseen = errors.New("send head_sha, the commit you looked at, to turn on auto-merge for a pull request from a fork")
+
+// EnableAutoMerge needs seenHead, the head that the person looked at, for a pull request from a fork: its author can push at
+// any time.
 func (s *PullService) EnableAutoMerge(ctx context.Context, owner, repoName string, number int, userID int64, strategy string, publishTo *int64, seenHead string) error {
 	if jobgrant.For(ctx, userID) != nil {
 		return ErrTokenAutoMerge
@@ -679,7 +682,10 @@ func (s *PullService) EnableAutoMerge(ctx context.Context, owner, repoName strin
 		if head = s.code.RefHash(ctx, FullViewOf(owner, repoName), PullHeadRef(pr.Number)); head == "" {
 			return ErrPullHeadGone
 		}
-		if seenHead != "" && seenHead != head {
+		if seenHead == "" {
+			return ErrHeadUnseen
+		}
+		if seenHead != head {
 			return ErrHeadMoved
 		}
 	}
