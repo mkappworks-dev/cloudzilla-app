@@ -147,11 +147,25 @@ the merger's consent it returns `ErrPublishUnconfirmed`, and the handler answers
 
 The audit log records publishing merges as `private_branch.merge` and reveals as `pull.reveal`.
 
+## Merge queue
+
+A branch rule can give a branch a [merge queue](./merge-queue.md). Pull requests then join the queue, and the server
+merges them one after another. `PATCH .../pulls/{number}` with `state=merged` answers `422` and names the queue route. A
+merge past the queue needs `allow_admin_bypass`.
+
+The merge box then offers **Add to merge queue** and **Add to queue when ready**. Two more states come before all
+others:
+
+| State          | When                                                   | Footer                        |
+| -------------- | ------------------------------------------------------ | ----------------------------- |
+| In the queue   | the pull request is in an entry                        | Remove from queue, View queue |
+| A check failed | it is, and a required check failed on its queue commit | the same                      |
+
 ## Merge Flow
 
 The merge box offers the strategies `CodeService.Mergeability` allows. A click sends
 `PATCH /api/v1/repos/{owner}/{repo}/pulls/{number}` with `state=merged` and `merge_strategy=ff|merge|squash|rebase`.
-`Handler.mergePull` then does this:
+`MergeService` (`internal/service/merge_service.go`) then does this:
 
 1. Runs the checks and the merge.
 2. Records the `merged` timeline event.
@@ -179,9 +193,9 @@ required statuses with `BranchProtection.CheckMerge`. They then pass its hash to
 since, the merge fails with `ErrRefMoved` instead of merging commits the required checks never saw. `UpdatePull` then
 answers 409, and auto-merge leaves the PR open.
 
-**One merge path:** `UpdatePull` and `tryAutoMerge` both go through `h.mergePull` (`pull_handler.go`). Every merge,
-manual or automatic, therefore gets the same checks and side effects. Auto-merge acts as the user who armed it
-(`pull_requests.auto_merge_by`, set by `EnableAutoMerge`). The git author of its merge and squash commits is
+**One merge path:** `UpdatePull`, `tryAutoMerge` and the [merge queue](./merge-queue.md) all go through `MergeService`.
+Every merge, manual or automatic, therefore gets the same checks and side effects. Auto-merge acts as the user who armed
+it (`pull_requests.auto_merge_by`, set by `EnableAutoMerge`). The git author of its merge and squash commits is
 `auto-merge <auto-merge@localhost>`. `tryAutoMerge` disarms auto-merge instead of merging in two cases:
 
 - No arming user is recorded, because it was armed before migration 102 or the user was deleted.

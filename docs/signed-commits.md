@@ -158,9 +158,9 @@ no webhook field. The popover shows the signer, key kind, key label, fingerprint
 
 ## Instance signing
 
-The server writes these commits: merges, squashes, rebase merges, fork syncs, branch updates, suggestion commits, web
-file edits and deletes, reverts, wiki saves and a repository's initial commit. For each of them, `serverCommitter.store`
-in `internal/service/server_commit.go`:
+The server writes these commits: merges, squashes, rebase merges, those of a [merge queue](./merge-queue.md), fork
+syncs, branch updates, suggestion commits, web file edits and deletes, reverts, wiki saves and a repository's initial
+commit. For each of them, `serverCommitter.store` in `internal/service/server_commit.go`:
 
 1. keeps the acting user as **author**;
 2. sets the **committer** to `Cloudzilla <noreply@<host>>`, where host comes from `server.base_url`;

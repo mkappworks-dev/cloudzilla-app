@@ -394,10 +394,11 @@ requests whose author is [banned](./contributions.md#bans) from the base are ski
 
 A commit made in the browser reaches the same method through `AfterWebCommit`, with one create or update command built
 from the `RefUpdate` the commit returned. It therefore fires everything a push of that commit would. Pull mirrors and
-the seeder keep their own variants (no actor, so no events). A pull request merge (UI, API or auto-merge) doesn't call
-`AfterPush`. It starts `WorkflowRunService.OnPush` for the new base tip, so `on: push` workflows run for the merge
-result, and it queues the push mirrors. A merge that publishes a [private branch](./private-branches.md) also sends the
-`push` webhook (`DispatchPrivateMerge`). Wiki commits don't call `AfterPush` yet.
+the seeder keep their own variants (no actor, so no events). A pull request merge (UI, API, auto-merge or
+[merge queue](./merge-queue.md)) doesn't call `AfterPush`. It starts `WorkflowRunService.OnPush` for the new base tip,
+so `on: push` workflows run for the merge result, and it queues the push mirrors. A merge that publishes a
+[private branch](./private-branches.md) also sends the `push` webhook (`DispatchPrivateMerge`). Wiki commits don't call
+`AfterPush` yet.
 
 ---
 

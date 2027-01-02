@@ -142,6 +142,11 @@ armed one above it (`autoMergeAfter`, `mergesHead`). A draft below blocks it wit
 request above another one disarms it, because it was armed for a merge into its own base. That records an
 `auto_merge_disabled` event.
 
+## Merge queue
+
+When the branch that the Stack lands on has a [merge queue](./merge-queue.md), a member joins it with every member below
+it, as one entry. They share the Runs and land together or not at all. A push to any of them takes the entry out.
+
 ## Private Stacks
 
 The branches of a private Stack share one invite list, so merging between them asks nothing. Merging down into a branch

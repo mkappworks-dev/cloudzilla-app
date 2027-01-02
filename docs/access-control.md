@@ -614,16 +614,16 @@ Open routes:
 - `GET` and `HEAD /{owner}/{repo}/releases/download/{tag}/{name}`, a release's file. The other release pages stay
   closed.
 
-| Scope            | Admits on the open routes                                                                                                                                                                                                               |
-| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `repo:read`      | `GET`/`HEAD`, including CI runs, logs and artifacts under `.../actions/**`, and release files; git clone/fetch                                                                                                                          |
-| `repo:write`     | Everything, including creating repos, merging, applying suggestions, git push, and cancelling, re-running and dispatching CI runs under `.../actions/**`                                                                                |
-| `issues:write`   | Reads, plus writes under `.../issues/**`                                                                                                                                                                                                |
-| `pulls:write`    | Reads, plus writes under `.../pulls/**` and `.../stacks` — except merging, enabling auto-merge, allowing edits by maintainers, applying suggestions, updating or restacking the branch, resolving its conflicts, `revert`, and `reveal` |
-| `packages:read`  | Personal access tokens and device logins only: `GET`/`HEAD` under `/api/v1/repos/{owner}/{repo}/packages`, and the generic download `/{owner}/{repo}/packages/generic/{name}/{version}/{filename}`. Nothing else                        |
-| `packages:write` | Personal access tokens and device logins only: `packages:read`, plus writes under `/api/v1/repos/{owner}/{repo}/packages`. Nothing else                                                                                                 |
-| `repo:admin`     | Personal access tokens only: `collaborators`, `keys`, `hooks`, `mirror`, `transfer` and `delete` under a repository, and `hooks`, `teams` writes, member changes, `transfer` and `delete` under `/api/v1/orgs/{org}`. Nothing else      |
-| `audit:read`     | A superadmin's personal access tokens only: `GET /api/v1/admin/audit-log` ([audit log API](#audit-log-api)). Nothing else                                                                                                               |
+| Scope            | Admits on the open routes                                                                                                                                                                                                                                                         |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `repo:read`      | `GET`/`HEAD`, including CI runs, logs and artifacts under `.../actions/**`, and release files; git clone/fetch                                                                                                                                                                    |
+| `repo:write`     | Everything, including creating repos, merging, applying suggestions, git push, and cancelling, re-running and dispatching CI runs under `.../actions/**`                                                                                                                          |
+| `issues:write`   | Reads, plus writes under `.../issues/**`                                                                                                                                                                                                                                          |
+| `pulls:write`    | Reads, plus writes under `.../pulls/**` and `.../stacks` — except merging, adding to or removing from a merge queue, enabling auto-merge, allowing edits by maintainers, applying suggestions, updating or restacking the branch, resolving its conflicts, `revert`, and `reveal` |
+| `packages:read`  | Personal access tokens and device logins only: `GET`/`HEAD` under `/api/v1/repos/{owner}/{repo}/packages`, and the generic download `/{owner}/{repo}/packages/generic/{name}/{version}/{filename}`. Nothing else                                                                  |
+| `packages:write` | Personal access tokens and device logins only: `packages:read`, plus writes under `/api/v1/repos/{owner}/{repo}/packages`. Nothing else                                                                                                                                           |
+| `repo:admin`     | Personal access tokens only: `collaborators`, `keys`, `hooks`, `mirror`, `transfer` and `delete` under a repository, and `hooks`, `teams` writes, member changes, `transfer` and `delete` under `/api/v1/orgs/{org}`. Nothing else                                                |
+| `audit:read`     | A superadmin's personal access tokens only: `GET /api/v1/admin/audit-log` ([audit log API](#audit-log-api)). Nothing else                                                                                                                                                         |
 
 No scope admits a repository's `push-mirrors` endpoints, `repo:admin` included. Push mirrors can be managed from a
 signed-in browser session only ([repo-mirrors](./repo-mirrors.md#push-mirrors)).
@@ -684,6 +684,7 @@ carries one, so a bad or finished token gets `401` and is never treated as anony
 - **Refused in handlers and services**:
   - approving or requesting changes (a comment review is allowed)
   - turning on auto-merge
+  - adding a pull request to a merge queue
   - reverting a pull request or a commit, and cherry-picking
   - any push, merge, suggestion or conflict resolution that changes `.cloudzilla/workflows/`, `.cloudzilla/actions/`, or
     an `action.yml` or `action.yaml` in any directory. An existing branch or tag is compared with its old tip, and a new
