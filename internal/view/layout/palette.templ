@@ -140,5 +140,14 @@ templ commandPalette(base view.BasePage) {
 				></span>
 			}
 		</div>
+		<div hidden data-palette-sections>
+			for _, g := range base.PaletteSections() {
+				<div data-place={ g.Place } data-base={ g.Base } data-scope={ g.Scope }>
+					for _, s := range g.Sections {
+						<i data-t={ s.Label } data-p={ s.Path } data-also={ s.Also }></i>
+					}
+				</div>
+			}
+		</div>
 	</dialog>
 }

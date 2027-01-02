@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/mkappworks-dev/cloudzilla-app/internal/middleware"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/fragments"
 )
@@ -38,5 +39,28 @@ func TestRepoSubnavAndPalettePagesListTheSameTabs(t *testing.T) {
 		if !slices.Equal(subnav, palette) {
 			t.Errorf("subnav %v, palette %v", subnav, palette)
 		}
+	}
+}
+
+func TestOrgSubnavHasThePalettesOrganizationTabs(t *testing.T) {
+	var sb strings.Builder
+	if err := fragments.OrgSubnav(view.OrgSubnavInfo{OrgName: "acme", IsMember: true, CanManage: true}).Render(context.Background(), &sb); err != nil {
+		t.Fatal(err)
+	}
+	base := view.BasePage{CurrentUser: &middleware.Claims{}, AdminMode: &view.AdminModeInfo{}, OwnerContext: "acme", OwnerIsOrg: true}
+	tabs := 0
+	for _, g := range base.PaletteSections() {
+		if g.Place != "Organization" {
+			continue
+		}
+		for _, s := range g.Sections {
+			tabs++
+			if !strings.Contains(sb.String(), `href="`+g.Base+s.Path+`"`) {
+				t.Errorf("the organization has no tab %s%s", g.Base, s.Path)
+			}
+		}
+	}
+	if tabs == 0 {
+		t.Error("the palette lists no organization tab")
 	}
 }

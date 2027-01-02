@@ -748,8 +748,8 @@
     // 'Label|link|other names', as internal/view/sections.go lists them.
     var SECTIONS = [
       ['Repository settings', 'settings.html', repoTab && !anon && !viewing, [
-        'General|#general|description, homepage, website, default branch', 'Repository name|#general|rename',
-        'Settings file|#general|import, export, JSON, copy settings', 'Access|#access|features, issues, discussions, projects, wiki, code navigation',
+        'General|#general|description, homepage, website, default branch', 'Repository name|#rename|rename',
+        'Settings file|#settings-file|import, export, JSON, copy settings', 'Access|#access|features, issues, discussions, projects, wiki, code navigation',
         'Pull requests|#pull-requests|merge, squash, rebase, fast-forward, delete branch',
         'Collaborators|#collaborators|members, people, teams, permissions, invite, share',
         'Contributions|#contributions|contributors, who can contribute, limits, approve, block, ban', 'Deploy keys|#deploy-keys|SSH key',
@@ -793,23 +793,27 @@
         'Mirrors|admin_mirrors.html|sync', 'Runners|admin_runners.html|CI, build machines',
         'Secret scanning|admin_secret_scanning.html|leaked secrets, push protection, custom rules', 'Admin mode|admin_mode.html|sudo, elevate']],
     ];
-    function words(text) { return text.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean); }
+    function words(text) { return text.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean); }
     var sections = [];
     SECTIONS.forEach(function (place) {
       if (!place[2]) return;
       place[3].forEach(function (line) {
         var f = line.split('|');
-        sections.push({ row: ['cmd', f[0], f[1][0] === '#' ? place[1] + f[1] : f[1], place[0], 'settings'], label: words(f[0]), also: words(f[2]), place: words(place[0]) });
+        sections.push({ row: ['cmd', f[0], f[1][0] === '#' ? place[1] + f[1] : f[1], place[0], 'settings'], label: words(f[0]), also: words(f[2]), place: words(place[0]),
+          scope: /^Org/.test(place[0]) ? owner : /^(Acc|Adm)/.test(place[0]) ? '' : owner + '/' + repo });
       });
     });
     var MAX_SECTIONS = 5;
     // Every typed word must start a word of the row, and one of them a word of its label or other names.
     function sectionRows(t, all) {
       var typed = words(t);
-      if (typed.join('').length < 2) return [];
+      if (!typed.some(function (w) { return w.length >= 2; })) return [];
       function starts(list) { return function (w) { return list.some(function (x) { return x.indexOf(w) === 0; }); }; }
       var byLabel = [], byOther = [];
+      var scope = scopes[level];
       sections.forEach(function (s) {
+        // Tab can move the scope to another repository, whose settings the page doesn't list.
+        if (scope && s.scope && s.scope !== scope && s.scope.indexOf(scope + '/') && scope.indexOf(s.scope + '/')) return;
         if (!typed.every(starts(s.label.concat(s.also, s.place)))) return;
         if (typed.some(starts(s.label))) byLabel.push(s.row);
         else if (typed.some(starts(s.also))) byOther.push(s.row);

@@ -37,6 +37,19 @@
     };
   });
 
+  var sections = [];
+  dlg.querySelectorAll('[data-palette-sections] > div').forEach(function (g) {
+    Array.prototype.forEach.call(g.children, function (el) {
+      sections.push({
+        row: { kind: 'page', title: el.dataset.t, href: g.dataset.base + el.dataset.p, hint: g.dataset.place, icon: 'settings' },
+        label: words(el.dataset.t),
+        also: words(el.dataset.also),
+        place: words(g.dataset.place),
+        scope: g.dataset.scope,
+      });
+    });
+  });
+
   var scopes = [];
   var level = 0;
   var active = 0;
@@ -93,6 +106,39 @@
 
   function matches(row, t) {
     return (row.title + ' ' + row.hint).toLowerCase().indexOf(t) !== -1;
+  }
+
+  function words(text) {
+    return text.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  }
+
+  // Tab can move the scope to another repository, whose settings the page doesn't list. A repository keeps the settings of
+  // its organization.
+  function sectionInScope(s) {
+    var scope = scopes[level];
+    return !scope || !s.scope || s.scope === scope || s.scope.indexOf(scope + '/') === 0 || scope.indexOf(s.scope + '/') === 0;
+  }
+
+  var MAX_SECTION_ROWS = 5;
+  var SECTION_MIN_CHARS = 2;
+  // Every typed word must start a word of the section, and one of them a word of its label or other names: the place
+  // alone would list every section for "settings".
+  function sectionRows(t, all) {
+    var typed = words(t);
+    if (!typed.some(function (w) { return w.length >= SECTION_MIN_CHARS; })) return [];
+    function startsIn(list) {
+      return function (w) { return list.some(function (x) { return x.indexOf(w) === 0; }); };
+    }
+    var byLabel = [];
+    var byOther = [];
+    sections.forEach(function (s) {
+      if (!sectionInScope(s)) return;
+      if (!typed.every(startsIn(s.label.concat(s.also, s.place)))) return;
+      if (typed.some(startsIn(s.label))) byLabel.push(s.row);
+      else if (typed.some(startsIn(s.also))) byOther.push(s.row);
+    });
+    var rows = byLabel.concat(byOther);
+    return all ? rows : rows.slice(0, MAX_SECTION_ROWS);
   }
 
   var MAX_FILE_ROWS = 50;
@@ -246,7 +292,7 @@
     var p = prefixOf(v);
     var t = v.slice(p.length).trim().toLowerCase();
     var pageRows = pages.filter(function (r) { return matches(r, t); });
-    if (p === '>') return [['Pages', pageRows]];
+    if (p === '>') return [['Settings', sectionRows(t, true)], ['Pages', pageRows]];
     if (p) return remoteGroups(p, t);
     if (!t) {
       var recent = readRecents().filter(inScope).map(function (r) {
@@ -254,9 +300,7 @@
       });
       return [['Recent', recent], ['Pages', pages.slice(0, PAGES_PREVIEW)]];
     }
-    var g = [['Pages', pageRows]];
-    if (t.length >= 2) g = remoteGroups('', t).concat(g);
-    return g;
+    return [['Settings', sectionRows(t)], ['Pages', pageRows]];
   }
 
   function inScope(r) {
@@ -328,8 +372,10 @@
       });
     }
     var gs = groups();
-    // With nothing typed, the viewer's own recents stay on top of the repository's open issues and pull requests.
-    if (!input.value) gs.filter(function (g) { return g[0] === 'Recent'; }).forEach(addGroup);
+    // Above the server rows: with nothing typed the viewer's own recents, else the settings, which would otherwise be
+    // pushed out of sight when those rows arrive.
+    function onTop(g) { return g[0] === 'Recent' || g[0] === 'Settings'; }
+    gs.filter(onTop).forEach(addGroup);
     var recentHrefs = {};
     if (!input.value) {
       gs.filter(function (g) { return g[0] === 'Recent'; }).forEach(function (g) {
@@ -354,7 +400,7 @@
       if (icon && icons[icon.dataset.icon]) icon.replaceChildren(icons[icon.dataset.icon].cloneNode(true));
       frag.appendChild(c);
     });
-    gs.filter(function (g) { return input.value || g[0] !== 'Recent'; }).forEach(addGroup);
+    gs.filter(function (g) { return !onTop(g); }).forEach(addGroup);
     var entry = prefixOf(input.value) === '/' && fileLists[fileScopeKey()];
     if (entry && (entry.truncated || entry.failed)) {
       var note = tpl('note').cloneNode(true);
@@ -447,8 +493,13 @@
       document.getElementById('theme-toggle').click();
       return;
     }
-    if (newTab) window.open(opt.href, '_blank', 'noopener');
-    else location.href = opt.href;
+    if (newTab) {
+      window.open(opt.href, '_blank', 'noopener');
+      return;
+    }
+    // Only the #anchor changes, so no page load would close the palette.
+    if (opt.hash && opt.pathname === location.pathname && opt.search === location.search) dlg.close();
+    location.href = opt.href;
   }
 
   function resetScopes() {
