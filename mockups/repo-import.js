@@ -7,9 +7,9 @@
 
   function host() { try { return new URL(urlInput.value.trim()).hostname; } catch (_) { return ''; } }
 
-  function tokenSteps(provider, origin, packages) {
+  function tokenSteps(provider, packages) {
     var a = function (path, text) {
-      return '<a href="' + origin + path + '" target="_blank" rel="noopener noreferrer" class="font-medium text-foreground underline underline-offset-2">' + text + '<span class="sr-only"> (opens in a new tab)</span></a>';
+      return '<a href="https://' + provider + '.com' + path + '" target="_blank" rel="noopener noreferrer" class="font-medium text-foreground underline underline-offset-2">' + text + '<span class="sr-only"> (opens in a new tab)</span></a>';
     };
     var code = function (text) { return '<span class="font-mono">' + text + '</span>'; };
     var gitlab = provider === 'gitlab';
@@ -71,8 +71,10 @@
     $('token-star').hidden = !wants;
     $('import-token').required = wants;
     $('token-steps').hidden = !wants;
-    $('token-steps').innerHTML = source ? tokenSteps(source, known ? 'https://' + known + '.com' : new URL(urlInput.value.trim()).origin, packages)
+    $('token-steps').innerHTML = source ? tokenSteps(source, packages)
       : '<p class="text-[12px] text-muted-foreground">' + (host() ? 'Choose what the source runs on to see how to get a token.' : "Enter the source's URL to see how to get a token.") + '</p>';
+    // A hostname can hold quotes, so the typed origin goes in through the DOM and never into the HTML.
+    if (source && !known && /^https?:\/\//i.test(urlInput.value.trim())) $('token-steps').querySelectorAll('a').forEach(function (a) { a.href = new URL(urlInput.value.trim()).origin + a.pathname + a.search; });
     $('help-plain').hidden = wants;
     $('cred-once').hidden = mirror.checked;
     $('cred-stored').hidden = !mirror.checked;
@@ -171,7 +173,7 @@
       '<form action="repo_import.html" class="mt-4 flex flex-col gap-4 max-w-xl"><input type="hidden" name="id" value="1"/><input type="hidden" name="state" value="running"/>' +
       '<div><label for="import-retry-token" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Access token<span class="text-destructive ml-0.5" aria-hidden="true">*</span></label>' +
       '<input id="import-retry-token" type="password" required autocomplete="new-password" class="w-full bg-field border border-input rounded-md px-2.5 py-2 text-[13px] text-foreground focus:outline-hidden focus:border-ring"/>' +
-      '<p class="mt-1 text-[12px] text-muted-foreground">The token of the import was deleted when it stopped. This one is kept only until the import ends.</p></div>' + tokenSteps('github', 'https://github.com', true) +
+      '<p class="mt-1 text-[12px] text-muted-foreground">The token of the import was deleted when it stopped. This one is kept only until the import ends.</p></div>' + tokenSteps('github', true) +
       (ask ? '<label class="border border-warning/40 bg-warning/10 rounded-md p-3 flex items-start gap-3 cursor-pointer"><input type="checkbox" required class="mt-0.5 h-4 w-4 accent-ring"/><span><span class="block text-[13.5px] font-medium">The source is private: publish it here anyway</span><span class="mt-0.5 block text-[12.5px] text-muted-foreground">Everyone who can open this site will be able to read malith/cloudzilla and its packages.</span></span></label>' : '') +
       '<div><button type="submit" class="' + BTN + 'bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">' + title + '</button></div></form></section>';
   }
