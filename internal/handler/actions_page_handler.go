@@ -40,7 +40,7 @@ var runFilterStatuses = []model.CIStatus{
 	model.CIStatusSuccess, model.CIStatusFailure, model.CIStatusCancelled,
 }
 
-var runFilterEvents = []string{model.RunEventPush, model.RunEventPull, model.RunEventSchedule, "manual"}
+var runFilterEvents = []string{model.RunEventPush, model.RunEventPull, model.RunEventQueue, model.RunEventSchedule, "manual"}
 
 func shortSHA(sha string) string { return sha[:min(7, len(sha))] }
 
@@ -48,7 +48,15 @@ func actionsBase(repo *model.Repository) string {
 	return "/" + repo.OwnerName + "/" + repo.Name + "/actions"
 }
 
-func runRefName(ref string) string {
+// runRefName is the base branch for a merge queue's Run, whose own ref nobody knows.
+func runRefName(run *model.WorkflowRun, refs service.RunRefs) string {
+	if run.Event == model.RunEventQueue && run.PullRequestID != nil {
+		return refs.PullBases[*run.PullRequestID]
+	}
+	return shortRef(run.Ref)
+}
+
+func shortRef(ref string) string {
 	return strings.TrimPrefix(strings.TrimPrefix(ref, "refs/heads/"), "refs/tags/")
 }
 
@@ -330,7 +338,7 @@ func (h *Handler) pageActions(w http.ResponseWriter, r *http.Request, legacy boo
 	if canWrite {
 		data.NewWorkflowURL = codeurl.Path(owner, repoName, "new", repo.DefaultBranch, ".cloudzilla/workflows") + "?filename=ci.yml"
 	}
-	data.Failure = h.parseFailure(repo, runs)
+	data.Failure = h.parseFailure(ctx, repo, runs)
 	if refused != nil {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		w.WriteHeader(http.StatusUnprocessableEntity)
@@ -338,7 +346,7 @@ func (h *Handler) pageActions(w http.ResponseWriter, r *http.Request, legacy boo
 	h.render(w, r, pages.Actions(data))
 }
 
-func (h *Handler) parseFailure(repo *model.Repository, runs []model.WorkflowRun) *view.ParseFailureBanner {
+func (h *Handler) parseFailure(ctx context.Context, repo *model.Repository, runs []model.WorkflowRun) *view.ParseFailureBanner {
 	seen := map[string]bool{}
 	for _, run := range runs {
 		if seen[run.WorkflowPath] {
@@ -347,7 +355,7 @@ func (h *Handler) parseFailure(repo *model.Repository, runs []model.WorkflowRun)
 		seen[run.WorkflowPath] = true
 		if run.Error != "" && run.Status == model.CIStatusFailure {
 			return &view.ParseFailureBanner{File: path.Base(run.WorkflowPath), URL: actionsBase(repo) + "/runs/" + strconv.Itoa(run.Number),
-				SHA: run.SHA, Ref: runRefName(run.Ref), SourceError: h.Services.WorkflowRun.OnlySourcesFailed(&run)}
+				SHA: run.SHA, Ref: runRefName(&run, h.Services.WorkflowRun.LoadRunRefs(ctx, []model.WorkflowRun{run})), SourceError: h.Services.WorkflowRun.OnlySourcesFailed(&run)}
 		}
 	}
 	return nil
@@ -372,7 +380,7 @@ func (h *Handler) fillRunRows(ctx context.Context, seen service.RefView, repo *m
 		}
 		row := view.RunRow{
 			Number: run.Number, URL: actionsBase(repo) + "/runs/" + strconv.Itoa(run.Number), Title: subjects[run.SHA],
-			WorkflowName: run.WorkflowName, Status: runDisplay(run, held), Ref: runRefName(run.Ref), SHA: shortSHA(run.SHA),
+			WorkflowName: run.WorkflowName, Status: runDisplay(run, held), Ref: runRefName(run, refs), SHA: shortSHA(run.SHA),
 			SHAURL: codeurl.Path(repo.OwnerName, repo.Name, "commit", run.SHA, ""), Duration: runDuration(run),
 			CanApprove: data.CanWrite && run.AwaitsApproval(),
 		}
@@ -380,6 +388,7 @@ func (h *Handler) fillRunRows(ctx context.Context, seen service.RefView, repo *m
 			row.Title = run.WorkflowName
 		}
 		row.Trigger, row.PullNumber, row.PullBy = runTrigger(run, refs)
+		row.Queue = run.Event == model.RunEventQueue
 		if row.PullNumber > 0 {
 			row.PullURL = "/" + repo.OwnerName + "/" + repo.Name + "/pulls/" + strconv.Itoa(row.PullNumber)
 		}
@@ -487,7 +496,7 @@ func (h *Handler) PageActionsRun(w http.ResponseWriter, r *http.Request) {
 		BasePage: h.withRepoSubnav(ctx, basePage(r, h.Services), repo, "actions", canManage),
 		Owner:    repo.OwnerName, RepoName: repo.Name, Number: run.Number, Title: subjects[run.SHA], WorkflowName: run.WorkflowName,
 		WorkflowPath: run.WorkflowPath, Attempt: run.Attempt,
-		Ref: runRefName(run.Ref), SHA: shortSHA(run.SHA), SHAURL: codeurl.Path(repo.OwnerName, repo.Name, "commit", run.SHA, ""),
+		Ref: runRefName(run, refs), SHA: shortSHA(run.SHA), SHAURL: codeurl.Path(repo.OwnerName, repo.Name, "commit", run.SHA, ""),
 		CanWrite: canWrite, ListURL: base, ParseError: run.Error != "", Flash: actionsErrorText(r),
 		WorkflowURL: codeurl.Path(repo.OwnerName, repo.Name, "blob", run.SHA, run.WorkflowPath),
 		CancelURL:   runURL + "/cancel", RerunURL: runURL + "/rerun", ApproveURL: runURL + "/approve", ReviewURL: runURL + "/review",
@@ -499,6 +508,7 @@ func (h *Handler) PageActionsRun(w http.ResponseWriter, r *http.Request) {
 		d.Inputs = append(d.Inputs, view.RunInput{Name: name, Value: workflow.FormatInput(run.Inputs[name])})
 	}
 	d.Trigger, d.PullNumber, d.PullBy = runTrigger(run, refs)
+	d.Queue = run.Event == model.RunEventQueue
 	if d.PullNumber > 0 {
 		d.PullURL = "/" + repo.OwnerName + "/" + repo.Name + "/pulls/" + strconv.Itoa(d.PullNumber)
 	}

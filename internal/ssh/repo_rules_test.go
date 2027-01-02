@@ -100,3 +100,11 @@ func TestRepoRules_SSH_ThroughAFormerUsername(t *testing.T) {
 		t.Errorf("allowed push = %q", got)
 	}
 }
+
+func TestQueueRef_SSH(t *testing.T) {
+	e := newSSHPushEnv(t, false)
+	const name = plumbing.ReferenceName("refs/queue/1")
+	if got := e.push(t, testutil.NewPushClient(t, e.repo), &packp.Command{Name: name, New: e.base})[name]; got != "refs/queue/ is reserved for merge queues" {
+		t.Errorf("push = %q", got)
+	}
+}

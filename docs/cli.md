@@ -219,6 +219,9 @@ cz tag list [-R alice/site]
 - `pr merge` needs `repo:write`. A `pulls:write` token is told so. Conflicts, requested changes, branch protection and
   required checks come back as the server's reason with a non-zero exit. Merging a [stacked](#stacks) pull request
   merges the ones below it too, and the output names each one.
+- On a branch with a [merge queue](./merge-queue.md), `pr merge` adds the pull request to the queue and says so. It
+  doesn't wait for the merge, and it never uses an admin bypass. `--ff` is refused there. A pull request from a fork
+  needs an approved Run of its head first.
 - `pr close` refuses a pull request that is no longer open.
 - `pr review --request-changes` and `--comment` need a body.
 - A repository can limit who opens issues and pull requests and who comments ([contributions](./contributions.md)). `cz`

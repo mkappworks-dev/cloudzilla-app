@@ -150,6 +150,17 @@ func TestBackfill_OldCommitOnSideBranchGetsOneAlertAndASecondRunAddsNothing(t *t
 	}
 }
 
+func TestBackfill_LeavesOutQueueCommits(t *testing.T) {
+	f := newScanFixture(t, defaultScanCfg)
+	st := memory.NewStorage()
+	setRef(t, st, "refs/queue/1", commitFiles(t, st, map[string]string{".env": "AWS_KEY=" + awsKey + "\n"}))
+
+	w, err := f.svc.scanHistory(context.Background(), f.repo, st, model.SecretScanProgress{}, nil)
+	if err != nil || len(w.opened) != 0 {
+		t.Fatalf("opened %d alerts, err=%v", len(w.opened), err)
+	}
+}
+
 func TestBackfill_FileUnchangedAcross10000CommitsIsReadOnce(t *testing.T) {
 	f := newScanFixture(t, config.SecretScanningConfig{BackfillTimeout: time.Minute, BackfillMaxBlobs: 1000})
 	st := memory.NewStorage()

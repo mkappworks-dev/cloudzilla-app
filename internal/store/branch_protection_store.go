@@ -20,13 +20,15 @@ func NewBranchProtectionStore(db *sql.DB) *BranchProtectionStore {
 
 const branchProtectionColumns = `id, repo_id, pattern, require_review_count, require_status_checks, block_force_push,
 	require_pull_request, ignore_stale_approvals, require_resolved_threads, require_signed_commits,
-	require_code_owner_review, allow_admin_bypass, restrict_pushes, restrict_merges, created_at, updated_at`
+	require_code_owner_review, allow_admin_bypass, restrict_pushes, restrict_merges, created_at, updated_at,
+	merge_queue, merge_queue_builds, merge_queue_timeout_minutes`
 
 func scanBranchProtection(row rowScanner, bp *model.BranchProtection) error {
 	return row.Scan(
 		&bp.ID, &bp.RepoID, &bp.Pattern, &bp.RequireReviewCount, &bp.RequireStatusChecks, &bp.BlockForcePush,
 		&bp.RequirePullRequest, &bp.IgnoreStaleApprovals, &bp.RequireResolvedThreads, &bp.RequireSignedCommits,
 		&bp.RequireCodeOwnerReview, &bp.AllowAdminBypass, &bp.RestrictPushes, &bp.RestrictMerges, &bp.CreatedAt, &bp.UpdatedAt,
+		&bp.MergeQueue, &bp.MergeQueueBuilds, &bp.MergeQueueTimeoutMinutes,
 	)
 }
 
@@ -51,12 +53,12 @@ func createBranchProtection(ctx context.Context, q querier, bp *model.BranchProt
 		`INSERT INTO branch_protections
 		 (repo_id, pattern, require_review_count, require_status_checks, block_force_push, require_pull_request,
 		  ignore_stale_approvals, require_resolved_threads, require_signed_commits, require_code_owner_review,
-		  allow_admin_bypass)
-		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+		  allow_admin_bypass, merge_queue, merge_queue_builds, merge_queue_timeout_minutes)
+		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
 		 RETURNING id, created_at, updated_at`,
 		bp.RepoID, bp.Pattern, bp.RequireReviewCount, bp.RequireStatusChecks, bp.BlockForcePush, bp.RequirePullRequest,
 		bp.IgnoreStaleApprovals, bp.RequireResolvedThreads, bp.RequireSignedCommits, bp.RequireCodeOwnerReview,
-		bp.AllowAdminBypass,
+		bp.AllowAdminBypass, bp.MergeQueue, bp.MergeQueueBuilds, bp.MergeQueueTimeoutMinutes,
 	).Scan(&bp.ID, &bp.CreatedAt, &bp.UpdatedAt)
 	if err != nil {
 		return fmt.Errorf("branch protection create: %w", err)
@@ -139,11 +141,12 @@ func updateBranchProtection(ctx context.Context, q querier, bp *model.BranchProt
 		`UPDATE branch_protections
 		 SET require_review_count=$2, require_status_checks=$3, block_force_push=$4, require_pull_request=$5,
 		     ignore_stale_approvals=$6, require_resolved_threads=$7, require_signed_commits=$8,
-		     require_code_owner_review=$9, allow_admin_bypass=$10, updated_at=NOW()
+		     require_code_owner_review=$9, allow_admin_bypass=$10, merge_queue=$11, merge_queue_builds=$12,
+		     merge_queue_timeout_minutes=$13, pattern=$14, updated_at=NOW()
 		 WHERE id=$1`,
 		bp.ID, bp.RequireReviewCount, bp.RequireStatusChecks, bp.BlockForcePush, bp.RequirePullRequest,
 		bp.IgnoreStaleApprovals, bp.RequireResolvedThreads, bp.RequireSignedCommits, bp.RequireCodeOwnerReview,
-		bp.AllowAdminBypass,
+		bp.AllowAdminBypass, bp.MergeQueue, bp.MergeQueueBuilds, bp.MergeQueueTimeoutMinutes, bp.Pattern,
 	)
 	if err != nil {
 		return fmt.Errorf("branch protection update: %w", err)

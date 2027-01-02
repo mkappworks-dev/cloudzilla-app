@@ -5,34 +5,35 @@ watch, with optional email delivery (see [Email](#email)).
 
 ## Notification Types
 
-| Type                   | Triggered when                                                                                                            |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `issue_comment`        | Someone comments on an issue you opened                                                                                   |
-| `pr_comment`           | Someone comments or replies on a PR you opened, on its Conversation or in a review thread                                 |
-| `issue_closed`         | Someone closes an issue you opened, by hand or with a closing keyword in a merged PR or pushed commit                     |
-| `issue_reopened`       | Someone reopens an issue you opened                                                                                       |
-| `pr_merged`            | Someone merges a PR you opened                                                                                            |
-| `pr_closed`            | Someone closes a PR you opened                                                                                            |
-| `pr_review`            | Someone submits a review on a PR you opened; one per submit, whatever its comments                                        |
-| `mention`              | Someone @-mentions you, or a team you're on, in a comment                                                                 |
-| `discussion_reply`     | Someone replies to a discussion you started                                                                               |
-| `repo_transfer`        | Someone wants to transfer a repository to you; links to `/repos/transfers`                                                |
-| `secret_alert`         | A secret scan recorded findings in a repo you manage; a history scan sends one digest per run                             |
-| `secret_allowed`       | Another manager allowed a flagged secret to be pushed                                                                     |
-| `token_revoked`        | The instance auto-revoked your access token after it appeared in a repo; every active superadmin gets it for a SCIM token |
-| `review_requested`     | Someone requests your review on a PR, or your team's, from the sidebar or the new-PR form                                 |
-| `assigned`             | Someone assigns you to an issue or PR, including CODEOWNERS auto-assignment on API-created PRs                            |
-| `run_failed`           | A CI Run you triggered fails, or one fails in a repo you watch with `notify_run_failures` on                              |
-| `deployment_review`    | A deployment waits for your decision, as a reviewer of its environment or a member of a reviewing team                    |
-| `mirror_failed`        | A mirror you manage fails to sync after its last sync succeeded                                                           |
-| `auto_merge_disabled`  | Someone's merge-method settings change turned off the auto-merge you armed on a PR                                        |
-| `followed`             | Someone starts following you; links to their profile                                                                      |
-| `branch_invite`        | Someone puts you on the invite list of a private branch; links to the branch                                              |
-| `contributor_approved` | Someone puts you on a repository's approved list, you can't write there and a level uses the list                         |
-| `deletion_requested`   | An author asks for their issue, PR or discussion to be deleted in a repo you manage                                       |
-| `deletion_approved`    | An administrator deleted what you asked them to delete                                                                    |
-| `deletion_declined`    | An administrator declined your request                                                                                    |
-| `pr_opened`            | (type reserved; not currently auto-fired)                                                                                 |
+| Type                   | Triggered when                                                                                                                  |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `issue_comment`        | Someone comments on an issue you opened                                                                                         |
+| `pr_comment`           | Someone comments or replies on a PR you opened, on its Conversation or in a review thread                                       |
+| `issue_closed`         | Someone closes an issue you opened, by hand or with a closing keyword in a merged PR or pushed commit                           |
+| `issue_reopened`       | Someone reopens an issue you opened                                                                                             |
+| `pr_merged`            | Someone merges a PR you opened                                                                                                  |
+| `pr_closed`            | Someone closes a PR you opened                                                                                                  |
+| `pr_review`            | Someone submits a review on a PR you opened; one per submit, whatever its comments                                              |
+| `mention`              | Someone @-mentions you, or a team you're on, in a comment                                                                       |
+| `discussion_reply`     | Someone replies to a discussion you started                                                                                     |
+| `repo_transfer`        | Someone wants to transfer a repository to you; links to `/repos/transfers`                                                      |
+| `secret_alert`         | A secret scan recorded findings in a repo you manage; a history scan sends one digest per run                                   |
+| `secret_allowed`       | Another manager allowed a flagged secret to be pushed                                                                           |
+| `token_revoked`        | The instance auto-revoked your access token after it appeared in a repo; every active superadmin gets it for a SCIM token       |
+| `review_requested`     | Someone requests your review on a PR, or your team's, from the sidebar or the new-PR form                                       |
+| `assigned`             | Someone assigns you to an issue or PR, including CODEOWNERS auto-assignment on API-created PRs                                  |
+| `run_failed`           | A CI Run you triggered fails, or one fails in a repo you watch with `notify_run_failures` on                                    |
+| `deployment_review`    | A deployment waits for your decision, as a reviewer of its environment or a member of a reviewing team                          |
+| `mirror_failed`        | A mirror you manage fails to sync after its last sync succeeded                                                                 |
+| `auto_merge_disabled`  | Someone's merge-method settings change turned off the auto-merge you armed on a PR                                              |
+| `merge_queue_left`     | A PR you opened or added left the [merge queue](./merge-queue.md#why-an-entry-leaves) without merging, and you didn't remove it |
+| `followed`             | Someone starts following you; links to their profile                                                                            |
+| `branch_invite`        | Someone puts you on the invite list of a private branch; links to the branch                                                    |
+| `contributor_approved` | Someone puts you on a repository's approved list, you can't write there and a level uses the list                               |
+| `deletion_requested`   | An author asks for their issue, PR or discussion to be deleted in a repo you manage                                             |
+| `deletion_approved`    | An administrator deleted what you asked them to delete                                                                          |
+| `deletion_declined`    | An administrator declined your request                                                                                          |
+| `pr_opened`            | (type reserved; not currently auto-fired)                                                                                       |
 
 The three secret types go through `NotifySecretAlert`, `NotifySecretAllowed` and `NotifyTokenRevoked`
 (`notification_service_secret.go`). Managers come from `RepoService.ListManagers`: the owner (an org's owners for an org

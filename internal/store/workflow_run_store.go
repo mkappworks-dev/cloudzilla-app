@@ -271,7 +271,7 @@ func (q workflowQ) RunFacets(ctx context.Context, repoID int64, sight PullSight)
 		return out, fmt.Errorf("run facets: %w", err)
 	}
 	_ = rows.Close()
-	rows, err = q.q.QueryContext(ctx, `SELECT DISTINCT ref FROM workflow_runs WHERE repo_id = $1 AND `+runSeenBy("workflow_runs", "$2")+` ORDER BY ref`, repoID, sight.arg())
+	rows, err = q.q.QueryContext(ctx, `SELECT DISTINCT ref FROM workflow_runs WHERE repo_id = $1 AND event <> 'merge_group' AND `+runSeenBy("workflow_runs", "$2")+` ORDER BY ref`, repoID, sight.arg())
 	if err != nil {
 		return out, fmt.Errorf("run facets: %w", err)
 	}
@@ -320,8 +320,13 @@ func (q workflowQ) QueuedRunsFor(ctx context.Context, run *model.WorkflowRun) ([
 		run.RepoID, run.WorkflowPath, run.Ref, run.PullRequestID, run.ID, run.Event == model.RunEventSchedule)
 }
 
+// QueuedRuns leaves out a merge queue's: cancelling one to make room would fail its pull request.
 func (q workflowQ) QueuedRuns(ctx context.Context, repoID int64) ([]model.WorkflowRun, error) {
-	return q.queryRuns(ctx, `WHERE repo_id = $1 AND status = 'queued' ORDER BY id`, repoID)
+	return q.queryRuns(ctx, `WHERE repo_id = $1 AND status = 'queued' AND event <> 'merge_group' ORDER BY id`, repoID)
+}
+
+func (q workflowQ) OpenQueueRuns(ctx context.Context, repoID int64, ref string) ([]model.WorkflowRun, error) {
+	return q.queryRuns(ctx, `WHERE repo_id = $1 AND ref = $2 AND event = 'merge_group' AND status IN ('waiting', 'queued', 'running') ORDER BY id`, repoID, ref)
 }
 
 // InsertRun fills r.Lists. wasPrivate says that the branch was private when it moved, for one that is deleted by now.

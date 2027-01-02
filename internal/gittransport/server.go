@@ -47,7 +47,7 @@ type Hooks struct {
 // A refused ref is reported in the status with its reason, and the rest of the
 // push still applies.
 func NewServer(s storer.Storer, hooks Hooks) transport.Transport {
-	return casServer{Transport: server.NewServer(loader{HidePullRefs(s)}), s: s, hooks: hooks}
+	return casServer{Transport: server.NewServer(loader{HideServerRefs(s)}), s: s, hooks: hooks}
 }
 
 type loader struct{ s storer.Storer }
@@ -74,7 +74,7 @@ func (c casServer) NewReceivePackSession(ep *transport.Endpoint, auth transport.
 	if c.hooks.SeesCommit != nil {
 		st.conn.limit = newVisibility(s, c.hooks.SeesCommit)
 	}
-	sess, err := server.NewServer(loader{HidePullRefs(st)}).NewReceivePackSession(ep, auth)
+	sess, err := server.NewServer(loader{HideServerRefs(st)}).NewReceivePackSession(ep, auth)
 	if err != nil {
 		return nil, err
 	}

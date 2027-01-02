@@ -102,6 +102,12 @@ func newLeakWorld(t *testing.T) *leakWorld {
 	must(store.NewNotificationStore(p.db).Create(ctx, &model.Notification{UserID: p.strangerID, ActorID: p.invitedID, Type: model.NotifPRComment, RepoID: p.repo.ID, RepoName: name, OwnerName: owner,
 		SubjectID: hiddenPull, SubjectKind: model.ThreadKindPull, SubjectTitle: "PR of " + leakBranch, SubjectURL: fmt.Sprintf("%s/pulls/%d", p.path, hiddenPull), ActorName: "x"}))
 
+	testutil.Exec(t, p.db, `INSERT INTO branch_protections (repo_id, pattern, require_status_checks, merge_queue) VALUES ($1, 'main', '{ci}', TRUE)`, p.repo.ID)
+	testutil.Exec(t, p.db, `WITH q AS (INSERT INTO merge_queues (repo_id, branch) VALUES ($1, 'main') RETURNING id),
+		e AS (INSERT INTO merge_queue_entries (queue_id, added_by, strategy, message, state, base_sha, commit_sha, tested_sha, built_at)
+		      SELECT id, $2, 'squash', $5, 'testing', $4, $4, $4, NOW() FROM q RETURNING id)
+		INSERT INTO merge_queue_entry_pulls (pull_id, entry_id, position, head_sha) SELECT $3, id, 0, $4 FROM e`, p.repo.ID, p.invitedID, pull.ID, w.sha, hiddenMarker)
+
 	testutil.Exec(t, p.db, `UPDATE pull_requests SET body = '' WHERE repo_id = $1 AND number = $2`, p.repo.ID, w.below)
 	// Numbers that nothing else on a page has.
 	testutil.Exec(t, p.db, `UPDATE pull_requests SET number = $2 WHERE id = $1`, pull.ID, hiddenPull)

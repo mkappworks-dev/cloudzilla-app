@@ -13,6 +13,7 @@ import (
 	"time"
 
 	gogit "github.com/go-git/go-git/v5"
+	"github.com/go-git/go-git/v5/plumbing"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/config"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
@@ -1046,5 +1047,48 @@ func TestOrgService_Delete_RemovesDeletedRepoCopies(t *testing.T) {
 	}
 	for _, e := range entries {
 		t.Errorf("%s/%s survived the org", org.Name, e.Name())
+	}
+}
+
+func TestRepoService_ForkAndTemplate_LeaveOutQueueRefs(t *testing.T) {
+	env := newRepoDirsEnv(t)
+	ctx := context.Background()
+	ownerID, owner := env.seedUser(t)
+	userID, user := env.seedUser(t)
+	orig, err := env.repos.Create(ctx, ownerID, owner, "queued", "", false, service.RepoInitOptions{AddREADME: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := env.repos.SetTemplate(ctx, orig.ID, ownerID, true); err != nil {
+		t.Fatal(err)
+	}
+	dir, _ := env.dirs(owner, "queued")
+	git, err := gogit.PlainOpen(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	head, err := git.Head()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := git.Storer.SetReference(plumbing.NewHashReference(service.QueueRef(1), head.Hash())); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := env.repos.Fork(ctx, owner, "queued", userID, user, service.ForkOptions{Name: "forked"}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := env.repos.CreateFromTemplate(ctx, orig.ID, userID, user, "copied", ""); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"forked", "copied"} {
+		dir, _ := env.dirs(user, name)
+		copied, err := gogit.PlainOpen(dir)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if ref, err := copied.Reference(service.QueueRef(1), false); !errors.Is(err, plumbing.ErrReferenceNotFound) {
+			t.Errorf("%s: %v, %v, want no queue ref", name, ref, err)
+		}
 	}
 }

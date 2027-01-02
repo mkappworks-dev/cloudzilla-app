@@ -34,7 +34,8 @@
 - **Import** from another host, with issues, pull requests, wiki, releases and packages from GitHub and GitLab, and
   discussions from GitHub
 - **Mirrors**: pull and push mirrors with scheduled sync
-- **Pull requests**: fast-forward, merge, squash and rebase, drafts, auto-merge, conflict detection, and
+- **Pull requests**: fast-forward, merge, squash and rebase, drafts, auto-merge, conflict detection, a
+  [merge queue](./docs/merge-queue.md) that tests each one on top of those ahead of it, and
   [stacks](./docs/stacked-prs.md) that merge together and restack themselves
 - **Code review**: approve or request changes, inline comments, one-click suggestions, CODEOWNERS auto-assign
 - **Search**: a ⌘K palette to jump to pages, repositories, issues, pull requests, people and files; full-text and code

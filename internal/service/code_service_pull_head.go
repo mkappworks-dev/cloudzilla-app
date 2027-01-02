@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"path/filepath"
 	"slices"
+	"strconv"
 
 	gogit "github.com/go-git/go-git/v5"
 	"github.com/go-git/go-git/v5/plumbing"
@@ -17,6 +18,14 @@ import (
 // PullHeadRef is the ref in the base repository that holds a cross-repository pull request's head commit.
 func PullHeadRef(number int) plumbing.ReferenceName {
 	return plumbing.ReferenceName(fmt.Sprintf("refs/pull/%d/head", number))
+}
+
+const queueRefs = "refs/queue/"
+
+// QueueRef is the ref that holds the commit a merge queue tests for the entry of a pull request, which is the top one of a
+// Stack.
+func QueueRef(number int) plumbing.ReferenceName {
+	return plumbing.ReferenceName(queueRefs + strconv.Itoa(number))
 }
 
 // CopyPullHead writes no ref: the PR number is not known until the row exists.
@@ -95,6 +104,18 @@ func (s *CodeService) SetPullHeadRef(ctx context.Context, v RefView, number int,
 		return err
 	}
 	return setPullHeadRef(repo, number, commit)
+}
+
+// SetQueueRef removes the ref when commit is zero.
+func (s *CodeService) SetQueueRef(ctx context.Context, v RefView, number int, commit plumbing.Hash) error {
+	repo, err := s.openView(ctx, v)
+	if err != nil {
+		return err
+	}
+	if commit.IsZero() {
+		return repo.Storer.RemoveReference(QueueRef(number))
+	}
+	return repo.Storer.SetReference(plumbing.NewHashReference(QueueRef(number), commit))
 }
 
 func setPullHeadRef(repo *gogit.Repository, number int, commit plumbing.Hash) error {

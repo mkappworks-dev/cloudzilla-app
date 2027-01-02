@@ -100,6 +100,7 @@ func (h *Handler) PagePulls(w http.ResponseWriter, r *http.Request) {
 		ids[i] = sr.ID
 	}
 	places := h.stackPlaces(r.Context(), ids, viewerOf(r))
+	queued := h.queuePlaces(r.Context(), ids, viewerOf(r))
 	rows := make([]components.PullTableRowData, 0, len(serviceRows))
 	var avatarNames []string
 	for _, sr := range serviceRows {
@@ -141,6 +142,7 @@ func (h *Handler) PagePulls(w http.ResponseWriter, r *http.Request) {
 			Reviewers:    reviewers,
 			Query:        q.Text,
 			Stack:        places[sr.ID],
+			Queue:        queued[sr.ID],
 		}
 		row.AtVerb, row.At = pullRowTime(sr.PullRequest)
 		avatarNames = append(avatarNames, sr.AuthorName)
@@ -188,28 +190,32 @@ func (h *Handler) PagePulls(w http.ResponseWriter, r *http.Request) {
 		confirm = h.confirmFactors(r, *callerID)
 	}
 
+	queueURL, queueWaiting := h.queueButton(r.Context(), refs, repo)
+
 	h.render(w, h.withAvatars(r, avatarNames...), pages.Pulls(view.PullsData{
-		BasePage:    h.withRepoSubnav(r.Context(), basePage(r, h.Services), repo, "pull_requests", canManage),
-		Repo:        *repo,
-		Owner:       owner,
-		RepoName:    repoName,
-		StateFilter: stateFilter,
-		OpenURL:     tab("open"),
-		MergedURL:   tab("merged"),
-		ClosedURL:   tab("closed"),
-		Filter:      withPageNotice(withNotices(filter, foreign), asked, page),
-		ClearURL:    listURL(base, listquery.Query{State: q.State}, 1),
-		Page:        page,
-		TotalPages:  totalPages,
-		PrevURL:     prevURL,
-		NextURL:     nextURL,
-		RepoEmpty:   repoEmpty,
-		OpenCount:   counts.Open,
-		MergedCount: counts.Merged,
-		ClosedCount: counts.Closed,
-		Rows:        rows,
-		Bulk:        bulk,
-		Confirm:     confirm,
+		BasePage:     h.withRepoSubnav(r.Context(), basePage(r, h.Services), repo, "pull_requests", canManage),
+		Repo:         *repo,
+		Owner:        owner,
+		RepoName:     repoName,
+		StateFilter:  stateFilter,
+		OpenURL:      tab("open"),
+		MergedURL:    tab("merged"),
+		ClosedURL:    tab("closed"),
+		Filter:       withPageNotice(withNotices(filter, foreign), asked, page),
+		ClearURL:     listURL(base, listquery.Query{State: q.State}, 1),
+		Page:         page,
+		TotalPages:   totalPages,
+		PrevURL:      prevURL,
+		NextURL:      nextURL,
+		RepoEmpty:    repoEmpty,
+		OpenCount:    counts.Open,
+		MergedCount:  counts.Merged,
+		ClosedCount:  counts.Closed,
+		Rows:         rows,
+		QueueURL:     queueURL,
+		QueueWaiting: queueWaiting,
+		Bulk:         bulk,
+		Confirm:      confirm,
 	}))
 }
 

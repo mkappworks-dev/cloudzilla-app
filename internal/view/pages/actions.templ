@@ -117,12 +117,20 @@ templ actionsFilters(data view.ActionsData) {
 					<option value="">Any trigger</option>
 					<option value="push" { selectedIf(data.Filter.Event == "push")... }>Push</option>
 					<option value="pull_request" { selectedIf(data.Filter.Event == "pull_request")... }>Pull request</option>
+					<option value="merge_group" { selectedIf(data.Filter.Event == "merge_group")... }>Merge queue</option>
 					<option value="schedule" { selectedIf(data.Filter.Event == "schedule")... }>Schedule</option>
 					<option value="manual" { selectedIf(data.Filter.Event == "manual")... }>Manual</option>
 			}
 		}
 		<button type="submit" class="h-8 px-3 text-[13px] bg-accent text-accent-foreground border border-input rounded-md hover:bg-accent/80">Apply</button>
 	</form>
+}
+
+func pullRunLabel(queue bool) string {
+	if queue {
+		return "Merge queue for"
+	}
+	return "Pull request"
 }
 
 var statusOptions = [][2]string{
@@ -239,7 +247,7 @@ templ actionsRunRow(row view.RunRow) {
 					<span class="font-mono">#{ strconv.Itoa(row.Number) }</span>
 					<span class="opacity-50" aria-hidden="true">·</span>
 					if row.PullNumber > 0 {
-						<span>Pull request <a href={ templ.SafeURL(row.PullURL) } class="relative z-10 underline underline-offset-2 hover:text-foreground">#{ strconv.Itoa(row.PullNumber) }</a> by { row.PullBy }</span>
+						<span>{ pullRunLabel(row.Queue) } <a href={ templ.SafeURL(row.PullURL) } class="relative z-10 underline underline-offset-2 hover:text-foreground">#{ strconv.Itoa(row.PullNumber) }</a> by { row.PullBy }</span>
 					} else {
 						<span>{ row.Trigger }</span>
 					}

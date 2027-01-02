@@ -29,6 +29,7 @@ type DeletionService struct {
 	webhooks      *WebhookService
 	contributions *ContributionService
 	notif         *NotificationService
+	queue         *MergeQueueService
 }
 
 func NewDeletionService(deletions *store.DeletionStore, repos *RepoService) *DeletionService {
@@ -48,6 +49,11 @@ func (s *DeletionService) WithPulls(code *CodeService, pulls *store.PullStore, s
 
 func (s *DeletionService) WithWebhooks(webhooks *WebhookService) *DeletionService {
 	s.webhooks = webhooks
+	return s
+}
+
+func (s *DeletionService) WithMergeQueue(q *MergeQueueService) *DeletionService {
+	s.queue = q
 	return s
 }
 

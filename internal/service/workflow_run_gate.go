@@ -180,6 +180,9 @@ func refLabel(run *model.WorkflowRun) string {
 	if t, ok := strings.CutPrefix(run.Ref, "refs/tags/"); ok {
 		return "tag " + t
 	}
+	if run.Event == model.RunEventQueue {
+		return "a merge queue"
+	}
 	return "a pull request"
 }
 

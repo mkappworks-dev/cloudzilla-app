@@ -18,8 +18,11 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
 )
 
-// The server writes refs/pull/*, and a client moving one would change what a fork pull request merges.
-var ErrPullRefPush = errors.New("refs/pull/ is reserved for pull requests")
+// The server writes these refs, and a client moving one would change what a fork pull request merges or a queue tests.
+var (
+	ErrPullRefPush  = errors.New("refs/pull/ is reserved for pull requests")
+	ErrQueueRefPush = errors.New("refs/queue/ is reserved for merge queues")
+)
 
 // Both transports serve pushes from PushVet.Server, so HTTP and SSH cannot drift.
 type PushVetService struct {
@@ -151,7 +154,10 @@ func (v *PushVet) checkGrant(cmd *packp.Command) error {
 func (v *PushVet) Grants() map[plumbing.ReferenceName]*HeadGrant { return v.grants }
 
 func (v *PushVet) Check(cmd *packp.Command) error {
-	if strings.HasPrefix(cmd.Name.String(), "refs/pull/") {
+	if gittransport.IsServerRef(cmd.Name) {
+		if strings.HasPrefix(strings.ToLower(cmd.Name.String()), queueRefs) {
+			return ErrQueueRefPush
+		}
 		return ErrPullRefPush
 	}
 	if err := v.checkGrant(cmd); err != nil {

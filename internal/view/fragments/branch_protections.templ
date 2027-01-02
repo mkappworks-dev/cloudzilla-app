@@ -21,7 +21,7 @@ templ BranchProtections(data view.BranchProtectionsFragData) {
 	<div id="branch-protections" class="space-y-2">
 		if len(data.Rules) > 0 {
 			for _, rule := range data.Rules {
-				<div class="flex items-center justify-between rounded-md border border-border bg-card p-3 gap-3">
+				<div class="flex flex-col gap-3 rounded-md border border-border bg-card p-3 sm:flex-row sm:items-center sm:justify-between">
 					<div class="min-w-0 flex-1">
 						<div class="flex items-center gap-2 flex-wrap">
 							<span class="font-mono text-sm font-medium text-foreground">{ rule.Pattern }</span>
@@ -55,6 +55,13 @@ templ BranchProtections(data view.BranchProtectionsFragData) {
 									Admins bypass
 								}
 							}
+							if rule.MergeQueue && rule.OneBranch() {
+								<a href={ templ.SafeURL(components.MergeQueueURL("/"+data.Owner+"/"+data.RepoName, rule.Pattern)) } class={ "underline underline-offset-2 decoration-muted-foreground/50 hover:bg-accent hover:decoration-foreground", components.BadgeClass(components.BadgeOutline) }>Merge queue</a>
+							} else if rule.MergeQueue {
+								@components.Badge(components.BadgeOutline) {
+									Merge queue
+								}
+							}
 						</div>
 						<p class="text-xs text-muted-foreground mt-1">
 							{ strconv.Itoa(rule.RequireReviewCount) } required { components.Pluralize(rule.RequireReviewCount, "review", "reviews") }
@@ -69,27 +76,51 @@ templ BranchProtections(data view.BranchProtectionsFragData) {
 							if len(rule.PushAllowances) > 0 {
 								<span aria-hidden="true"> · </span>
 								Push: { allowanceNames(rule.PushAllowances) }
+							} else if rule.RestrictPushes {
+								<span aria-hidden="true"> · </span>
+								Push: nobody
 							}
 							if len(rule.MergeAllowances) > 0 {
 								<span aria-hidden="true"> · </span>
 								Merge: { allowanceNames(rule.MergeAllowances) }
+							} else if rule.RestrictMerges {
+								<span aria-hidden="true"> · </span>
+								Merge: nobody
+							}
+							if rule.MergeQueue {
+								<span aria-hidden="true"> · </span>
+								Queue: { strconv.Itoa(rule.MergeQueueBuilds) } at once, { components.Count(rule.MergeQueueTimeoutMinutes, "minute", "minutes") }
 							}
 						</p>
+						if data.Untested[rule.ID] {
+							<p class="mt-2 text-xs text-warning">No Workflow on { rule.Pattern } has <code class="font-mono">on: merge_group</code>, so only external CI can report these checks to the queue.</p>
+						}
 					</div>
 					if data.CanManage {
-						@components.Button(components.ButtonDestructiveOutline, components.ButtonSizeSM, templ.Attributes{
-							"hx-delete":           "/api/v1/repos/" + data.Owner + "/" + data.RepoName + "/branches/protections/" + strconv.FormatInt(rule.ID, 10),
-							"hx-target":           "#branch-protections",
-							"hx-swap":             "outerHTML",
-							"hx-confirm":          "The " + rule.Pattern + " branch will no longer require pull requests or reviews, or block force pushes.",
-							"data-confirm-title":  "Remove this protection rule?",
-							"data-confirm-label":  "Remove",
-							"data-confirm-danger": "true",
-							"data-toast":          "Branch protection removed",
-							"type":                "button",
-						}) {
-							Remove
-						}
+						<div class="flex shrink-0 gap-2">
+							@components.Button(components.ButtonOutline, components.ButtonSizeSM, templ.Attributes{
+								"type":       "button",
+								"aria-label": "Edit " + rule.Pattern,
+								"onclick":    openDialog(view.BranchRuleDialogID(rule.ID)),
+							}) {
+								Edit
+							}
+							@components.Button(components.ButtonDestructiveOutline, components.ButtonSizeSM, templ.Attributes{
+								"hx-delete":           "/api/v1/repos/" + data.Owner + "/" + data.RepoName + "/branches/protections/" + strconv.FormatInt(rule.ID, 10),
+								"hx-target":           "#branch-protections",
+								"hx-swap":             "outerHTML",
+								"hx-confirm":          "The " + rule.Pattern + " branch will no longer require pull requests or reviews, or block force pushes.",
+								"data-confirm-title":  "Remove this protection rule?",
+								"data-confirm-label":  "Remove",
+								"data-confirm-danger": "true",
+								"data-toast":          "Branch protection removed",
+								"type":                "button",
+								"aria-label":          "Remove " + rule.Pattern,
+							}) {
+								Remove
+							}
+						</div>
+						@branchRuleDialog(data.Owner, data.RepoName, rule)
 					}
 				</div>
 			}
@@ -101,3 +132,181 @@ templ BranchProtections(data view.BranchProtectionsFragData) {
 	</div>
 }
 
+
+templ BranchRuleAddDialog(owner, repoName string) {
+	@branchRuleDialog(owner, repoName, &model.BranchProtection{
+		BlockForcePush: true, IgnoreStaleApprovals: true,
+		MergeQueueBuilds: model.DefaultMergeQueueBuilds, MergeQueueTimeoutMinutes: model.DefaultMergeQueueTimeoutMinutes,
+	})
+}
+
+func branchRuleRequest(owner, repoName string, rule *model.BranchProtection) templ.Attributes {
+	url := "/api/v1/repos/" + owner + "/" + repoName + "/branches/protections"
+	if rule.ID == 0 {
+		return templ.Attributes{"hx-post": url, "data-toast": "Protection rule added"}
+	}
+	return templ.Attributes{"hx-patch": url + "/" + strconv.FormatInt(rule.ID, 10), "data-toast": "Protection rule saved"}
+}
+
+templ branchRuleDialog(owner, repoName string, rule *model.BranchProtection) {
+	{{
+	id := view.BranchRuleDialogID(rule.ID)
+	queue := "{ queue: " + strconv.FormatBool(rule.MergeQueue) + " }"
+	}}
+	@components.Dialog(id) {
+		@components.DialogHeader() {
+			@components.DialogTitle(id) {
+				if rule.ID == 0 {
+					Add rule
+				} else {
+					Edit rule
+				}
+			}
+		}
+		@components.DialogBody() {
+			<form
+				id={ id + "-form" }
+				{ branchRuleRequest(owner, repoName, rule)... }
+				hx-target="#branch-protections"
+				hx-swap="outerHTML"
+				hx-on::after:request="if(event.target===this&&ctx.response.status<400&&!ctx.hx.retarget){this.closest('dialog').close();this.reset();}"
+				x-data={ queue }
+				x-on:reset={ "Object.assign($data, " + queue + ")" }
+				class="space-y-4"
+			>
+				<div class="space-y-1.5">
+					<label for={ id + "-pattern" } class="block text-xs font-medium">Branch pattern</label>
+					@components.Input(templ.Attributes{
+						"id":          id + "-pattern",
+						"type":        "text",
+						"name":        "pattern",
+						"value":       rule.Pattern,
+						"placeholder": "e.g., main or release/*",
+						"required":    "required",
+					})
+				</div>
+				<div class="space-y-1.5">
+					<label for={ id + "-review-count" } class="block text-xs font-medium">Required approvals</label>
+					@components.Input(templ.Attributes{
+						"id":    id + "-review-count",
+						"type":  "number",
+						"name":  "require_review_count",
+						"value": strconv.Itoa(rule.RequireReviewCount),
+						"min":   "0",
+					})
+				</div>
+				<div class="space-y-1.5">
+					<label for={ id + "-status-checks" } class="block text-xs font-medium">Required status checks (comma-separated)</label>
+					@components.Input(templ.Attributes{
+						"id":          id + "-status-checks",
+						"type":        "text",
+						"name":        "require_status_checks",
+						"value":       strings.Join(rule.RequireStatusChecks, ","),
+						"placeholder": "e.g., ci/build,ci/test",
+					})
+				</div>
+				@branchRuleFlag("ignore_stale_approvals", rule.IgnoreStaleApprovals, "Ignore approvals of older commits", "An approval counts only for the commit it was given on, so a push needs a fresh approval.")
+				@branchRuleFlag("block_force_push", rule.BlockForcePush, "Block force pushes", "")
+				@branchRuleFlag("require_pull_request", rule.RequirePullRequest, "Require a pull request", "Refuses pushes, branch deletes and edits made in the browser; changes land only by merging a pull request.")
+				@branchRuleFlag("require_resolved_threads", rule.RequireResolvedThreads, "Require resolved conversations", "A pull request can't merge while a review conversation is open.")
+				@branchRuleFlag("require_signed_commits", rule.RequireSignedCommits, "Require signed commits", "Every new commit must carry a verified signature. Merge and squash commits are signed by the server, so they need an instance signing key.")
+				@branchRuleFlag("require_code_owner_review", rule.RequireCodeOwnerReview, "Require code owner approval", "Each changed file needs an approval from an owner named in CODEOWNERS on the base branch.")
+				<div>
+					<label class="flex items-start gap-2 text-sm text-foreground cursor-pointer">
+						<input type="hidden" name="merge_queue" value="false"/>
+						<input type="checkbox" name="merge_queue" value="true" checked?={ rule.MergeQueue } x-on:change="queue = $el.checked" class="mt-0.5 rounded-sm border-input accent-foreground"/>
+						<span>
+							Use a merge queue
+							<span class="block text-xs text-muted-foreground">Pull requests merge one after another, each tested on top of those ahead of it. Needs a required status check.</span>
+						</span>
+					</label>
+					<div x-show="queue" x-cloak class="mt-3 ml-6 flex flex-col gap-4">
+						<div class="space-y-1.5">
+							<label for={ id + "-queue-builds" } class="block text-xs font-medium">Tested at once</label>
+							@components.Input(templ.Attributes{
+								"id":               id + "-queue-builds",
+								"type":             "number",
+								"name":             "merge_queue_builds",
+								"value":            strconv.Itoa(rule.MergeQueueBuilds),
+								"min":              "1",
+								"max":              strconv.Itoa(model.MaxMergeQueueBuilds),
+								"aria-describedby": id + "-queue-builds-help",
+								"x-bind:disabled":  "!queue",
+								"class":            "max-w-32",
+							})
+							<p id={ id + "-queue-builds-help" } class="text-xs text-muted-foreground">More is faster, and costs more Runs when a pull request fails.</p>
+						</div>
+						<div class="space-y-1.5">
+							<label for={ id + "-queue-timeout" } class="block text-xs font-medium">Time limit</label>
+							<div class="flex items-center gap-2">
+								@components.Input(templ.Attributes{
+									"id":               id + "-queue-timeout",
+									"type":             "number",
+									"name":             "merge_queue_timeout_minutes",
+									"value":            strconv.Itoa(rule.MergeQueueTimeoutMinutes),
+									"min":              strconv.Itoa(model.MinMergeQueueTimeoutMinutes),
+									"max":              strconv.Itoa(model.MaxMergeQueueTimeoutMinutes),
+									"aria-describedby": id + "-queue-timeout-help",
+									"x-bind:disabled":  "!queue",
+									"class":            "max-w-32",
+								})
+								<span class="text-sm text-muted-foreground">minutes</span>
+							</div>
+							<p id={ id + "-queue-timeout-help" } class="text-xs text-muted-foreground">A pull request leaves the queue when a required check hasn't reported by then.</p>
+						</div>
+					</div>
+				</div>
+				@branchRulePeople(id+"-push-allowlist", "push_allowlist", "Who can push", owner, repoName, rule.RestrictPushes, rule.PushAllowances)
+				@branchRulePeople(id+"-merge-allowlist", "merge_allowlist", "Who can merge", owner, repoName, rule.RestrictMerges, rule.MergeAllowances)
+				@branchRuleFlag("allow_admin_bypass", rule.AllowAdminBypass, "Let repository admins bypass these rules", "An admin can push and merge past every rule on this branch. Each bypass is written to the audit log. Off, the rules bind admins too.")
+			</form>
+		}
+		@components.DialogFooter() {
+			@components.DialogClose() {
+				Cancel
+			}
+			@components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{"type": "submit", "form": id + "-form"}) {
+				if rule.ID == 0 {
+					Add rule
+				} else {
+					Save rule
+				}
+			}
+		}
+	}
+}
+
+templ branchRuleFlag(name string, on bool, label, help string) {
+	<label class="flex items-start gap-2 text-sm text-foreground cursor-pointer">
+		<input type="hidden" name={ name } value="false"/>
+		<input type="checkbox" name={ name } value="true" checked?={ on } class="mt-0.5 rounded-sm border-input accent-foreground"/>
+		<span>
+			{ label }
+			if help != "" {
+				<span class="block text-xs text-muted-foreground">{ help }</span>
+			}
+		</span>
+	</label>
+}
+
+// A list whose people are all gone lets nobody in. An empty field would be sent as everyone, so it is sent only once it
+// has names.
+templ branchRulePeople(id, name, label, owner, repoName string, restricted bool, list []model.BranchAllowance) {
+	{{ nobody := restricted && len(list) == 0 }}
+	<div class="space-y-1.5">
+		<label for={ id } class="block text-xs font-medium">{ label }</label>
+		<textarea
+			id={ id }
+			if nobody {
+				x-on:input={ "$el.name = $el.value.trim() ? '" + name + "' : ''" }
+				placeholder={ "Nobody: the people on the list are gone. List usernames and " + owner + "/team-name, one per line." }
+			} else {
+				name={ name }
+				placeholder={ "Everyone with write access. Or list usernames and " + owner + "/team-name, one per line." }
+			}
+			data-suggest={ components.SuggestContributors(owner, repoName) }
+			rows="2"
+			class="flex min-h-[80px] w-full rounded-md border border-input bg-field px-3 py-2 text-sm shadow-xs placeholder:text-muted-foreground disabled:cursor-not-allowed"
+		>{ AllowanceLines(list) }</textarea>
+	</div>
+}

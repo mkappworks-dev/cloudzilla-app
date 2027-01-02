@@ -67,7 +67,7 @@ func writeCacheError(w http.ResponseWriter, tok *service.JobToken, err error) {
 	switch {
 	case errors.Is(err, service.ErrCacheKey), errors.Is(err, service.ErrCacheVersion):
 		writeError(w, http.StatusBadRequest, err.Error())
-	case errors.Is(err, service.ErrCacheFork):
+	case errors.Is(err, service.ErrCacheFork), errors.Is(err, service.ErrCacheReadOnly):
 		writeError(w, http.StatusForbidden, err.Error())
 	case errors.Is(err, service.ErrCacheOff):
 		writeError(w, http.StatusNotFound, err.Error())

@@ -173,6 +173,7 @@ func main() {
 	concurrency.Go("account_export.run", func() { services.Export.Run(workerCtx) })
 	concurrency.Go("ldap.sync", func() { services.SSO.RunLDAPSync(workerCtx) })
 	concurrency.Go("symbols.run", func() { services.Symbol.Run(workerCtx) })
+	concurrency.Go("merge_queue.run", func() { services.MergeQueue.Run(workerCtx) })
 	concurrency.Go("deletion.sweep", func() { services.Deletion.Run(workerCtx) })
 	concurrency.Go("retention.sweep", func() { services.Retention.Run(workerCtx) })
 

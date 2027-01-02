@@ -28,6 +28,10 @@ const (
 	PullEventReverted = "reverted"
 	// The detail of PullEventAutoMergeDisabled is one of the AutoMergeOff* reasons.
 	PullEventAutoMergeDisabled = "auto_merge_disabled"
+	// The detail of PullEventQueued is the branch of the queue, and that of PullEventUnqueued why the pull request left it
+	// without merging, empty when a person took it out.
+	PullEventQueued   = "queued"
+	PullEventUnqueued = "unqueued"
 	// The Stack events are also pull_request webhook actions. Their detail is a StackEventDetail as JSON.
 	PullEventStacked      = "stacked"
 	PullEventUnstacked    = "unstacked"

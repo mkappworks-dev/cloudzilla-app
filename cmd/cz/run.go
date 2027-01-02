@@ -116,7 +116,7 @@ func runListCmd(a *app) *cobra.Command {
 	fl.StringVarP(&f.Workflow, "workflow", "w", "", "only this Workflow file, e.g. ci.yml")
 	fl.StringVarP(&f.Branch, "branch", "b", "", "only Runs of this branch")
 	fl.StringVarP(&f.Status, "status", "s", "", "waiting, queued, running, success, failure or cancelled")
-	fl.StringVarP(&f.Event, "event", "e", "", "push, pull_request, schedule or manual")
+	fl.StringVarP(&f.Event, "event", "e", "", "push, pull_request, merge_group, schedule or manual")
 	fl.IntVarP(&limit, "limit", "L", 20, "how many to list at most")
 	return cmd
 }

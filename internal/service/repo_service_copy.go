@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"fmt"
+	"strings"
 
 	gogit "github.com/go-git/go-git/v5"
 	"github.com/go-git/go-git/v5/plumbing"
@@ -49,6 +50,9 @@ func (s *RepoService) copyGitDir(ctx context.Context, src *model.Repository, dst
 		if err := copyDir(srcPath, dst); err != nil {
 			return err
 		}
+		if err := dropQueueRefs(dst); err != nil {
+			return err
+		}
 		if defaultBranchOnly {
 			return pruneToDefaultBranch(dst, src.DefaultBranch)
 		}
@@ -59,6 +63,32 @@ func (s *RepoService) copyGitDir(ctx context.Context, src *model.Repository, dst
 	}
 	lfs, err = copyPublicRefs(public, from, names, dst, defaultBranchOnly)
 	return false, lfs, err
+}
+
+func dropQueueRefs(gitDir string) error {
+	repo, err := gogit.PlainOpen(gitDir)
+	if err != nil {
+		return err
+	}
+	refs, err := repo.References()
+	if err != nil {
+		return err
+	}
+	var drop []plumbing.ReferenceName
+	if err := refs.ForEach(func(r *plumbing.Reference) error {
+		if strings.HasPrefix(r.Name().String(), queueRefs) {
+			drop = append(drop, r.Name())
+		}
+		return nil
+	}); err != nil {
+		return err
+	}
+	for _, name := range drop {
+		if err := repo.Storer.RemoveReference(name); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func copyPublicRefs(public RefView, from *gogit.Repository, refs map[plumbing.ReferenceName]plumbing.Hash, dst string, defaultBranchOnly bool) ([]string, error) {

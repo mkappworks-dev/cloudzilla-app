@@ -127,7 +127,7 @@ func onlyHashDiffers(current, to string) bool {
 	return from.EscapedPath() == dest.EscapedPath() && from.RawQuery == dest.RawQuery
 }
 
-const branchMovedMsg = "branch was updated while saving; reload and try again"
+const branchMovedMsg = service.MergeRacedMessage
 
 // Must be called before the response body — sets an HTTP header.
 func toast(w http.ResponseWriter, toastType, message string) {

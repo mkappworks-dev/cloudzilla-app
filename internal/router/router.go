@@ -361,6 +361,7 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 	r.With(authMW).Post("/{owner}/-/packages/relink", h.RelinkOwnerPackage)
 	r.With(optAuthMW).Get("/{owner}/{repo}/packages/generic/{name}/{version}/{filename}", h.DownloadGenericFile)
 	r.With(optAuthMW).Head("/{owner}/{repo}/packages/generic/{name}/{version}/{filename}", h.DownloadGenericFile)
+	r.With(optAuthMW).Get("/{owner}/{repo}/queue", h.PageMergeQueue)
 	if cfg.CI.Enabled {
 		r.With(optAuthMW).Get("/{owner}/{repo}/actions", h.PageActions)
 		r.With(optAuthMW).Get("/{owner}/{repo}/actions/environments", h.PageActionsEnvironments)
@@ -700,6 +701,8 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 				r.With(authMW).Delete("/{number}/reviews/pending", h.DiscardPendingReview)
 				r.With(authMW).Post("/{number}/reviews/{reviewID}/dismiss", h.DismissReview)
 				r.With(authMW).Post("/{number}/update-branch", h.UpdatePullBranch)
+				r.With(authMW).Post("/{number}/queue", h.AddToMergeQueue)
+				r.With(authMW).Delete("/{number}/queue", h.RemoveFromMergeQueue)
 				r.With(authMW).Post("/{number}/restack", h.RestackPull)
 				r.With(authMW).Post("/{number}/restack/resolve", h.ResolveRestack)
 				r.With(authMW).Post("/{number}/resolve-conflicts", h.ResolvePullConflicts)
@@ -730,6 +733,7 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 			})
 		})
 
+		r.Get("/{owner}/{repo}/queue", h.GetMergeQueue)
 		r.With(authMW).Post("/{owner}/{repo}/stacks", h.SubmitStack)
 
 		r.Route("/{owner}/{repo}/hooks", func(r chi.Router) {

@@ -22,7 +22,7 @@ func (e *actionsEnv) seedSettings(t *testing.T) {
 	testutil.Exec(t, e.db, `UPDATE repositories SET allow_wiki = FALSE, allow_merge_commit = FALSE, allow_rebase_merge = TRUE, delete_branch_on_merge = TRUE WHERE id = $1`, e.r.id)
 	testutil.Exec(t, e.db, `INSERT INTO labels (repo_id, name, color, description) VALUES ($1, 'zeta', '#ABCDEF', ''), ($1, 'Bug', '#d73a4a', 'A <b>bug</b>'), ($1, 'bug', '#fff', '')`, e.r.id)
 	for _, form := range []url.Values{
-		{"pattern": {"main"}, "require_review_count": {"2"}, "require_status_checks": {"ci/unit tests,ci/build"}, "require_signed_commits": {"true"}, "push_allowlist": {e.writer.name + "," + e.r.owner.name}},
+		{"pattern": {"main"}, "require_review_count": {"2"}, "require_status_checks": {"ci/unit tests,ci/build"}, "require_signed_commits": {"true"}, "merge_queue": {"true"}, "merge_queue_builds": {"5"}, "merge_queue_timeout_minutes": {"90"}, "push_allowlist": {e.writer.name + "," + e.r.owner.name}},
 		{"pattern": {"*"}, "block_force_push": {"true"}, "ignore_stale_approvals": {"false"}, "allow_admin_bypass": {"true"}, "merge_allowlist": {e.writer.name}},
 	} {
 		if rr := e.req(http.MethodPost, "/api/v1/repos"+e.r.path+"/branches/protections/", e.r.owner.token, form); rr.Code != http.StatusCreated {
@@ -71,8 +71,9 @@ func TestExportSettings_WritesEveryFieldInAStableOrder(t *testing.T) {
 		Labels:       []model.LabelSettings{{Name: "Bug", Color: "#d73a4a", Description: "A <b>bug</b>"}, {Name: "bug", Color: "#fff"}, {Name: "zeta", Color: "#ABCDEF"}},
 		BranchRules: []model.BranchRuleSettings{
 			{Pattern: "main", RequireReviewCount: 2, RequireStatusChecks: []string{"ci/build", "ci/unit tests"}, IgnoreStaleApprovals: true,
+				MergeQueue: true, MergeQueueBuilds: 5, MergeQueueTimeout: 90,
 				RequireSignedCommits: true, RestrictPushes: true, PushAllowlist: f.BranchRules[0].PushAllowlist, MergeAllowlist: []string{}},
-			{Pattern: "*", RequireStatusChecks: []string{}, BlockForcePush: true, AllowAdminBypass: true, PushAllowlist: []string{},
+			{Pattern: "*", RequireStatusChecks: []string{}, BlockForcePush: true, AllowAdminBypass: true, MergeQueueBuilds: 3, MergeQueueTimeout: 60, PushAllowlist: []string{},
 				RestrictMerges: true, MergeAllowlist: []string{e.writer.name}},
 		},
 		TagRules: []model.TagRuleSettings{

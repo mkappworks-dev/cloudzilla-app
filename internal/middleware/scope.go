@@ -45,6 +45,7 @@ var repoContentResources = map[string]bool{
 	"issues":       true,
 	"pulls":        true,
 	"stacks":       true,
+	"queue":        true,
 	"labels":       true,
 	"milestones":   true,
 	"releases":     true,
@@ -186,7 +187,7 @@ func repoAPIScopes(rest []string, read bool) []string {
 		return issueScopes
 	case sub[0] == "pulls" && len(sub) == 5 && sub[2] == "line_comments" && sub[4] == "apply":
 		return writeScopes // applying a suggestion commits to the head branch
-	case sub[0] == "pulls" && len(sub) == 3 && (sub[2] == "update-branch" || sub[2] == "resolve-conflicts" || sub[2] == "restack" || sub[2] == "reveal" || sub[2] == "revert"),
+	case sub[0] == "pulls" && len(sub) == 3 && (sub[2] == "update-branch" || sub[2] == "resolve-conflicts" || sub[2] == "restack" || sub[2] == "reveal" || sub[2] == "revert" || sub[2] == "queue"),
 		sub[0] == "pulls" && len(sub) == 4 && (sub[2] == "restack" && sub[3] == "resolve" || sub[2] == "suggestions" && sub[3] == "apply"):
 		return writeScopes // writes a branch, or publishes
 	case sub[0] == "pulls" || sub[0] == "stacks":

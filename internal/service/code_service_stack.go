@@ -427,22 +427,73 @@ func (s *CodeService) StackBases(ctx context.Context, v RefView, baseTip plumbin
 // MergeStack merges members, Bottom first, into base, each on the result of the one below, and then moves base once
 // from baseTip. Nothing moves when any of them can't merge, or when base or a member's branch moved.
 func (s *CodeService) MergeStack(ctx context.Context, v RefView, base string, baseTip plumbing.Hash, strategy string, author GitAuthor, members []StackMergeMember) ([]StackMerged, error) {
-	bases, err := s.StackBases(ctx, v, baseTip, members)
+	out, err := s.BuildStack(ctx, v, base, baseTip, strategy, author, members)
 	if err != nil {
 		return nil, err
 	}
+	return out, s.LandBuilt(ctx, v, base, baseTip, out)
+}
+
+func (s *CodeService) SameFiles(ctx context.Context, v RefView, a, b plumbing.Hash) (bool, error) {
+	repo, err := s.openView(ctx, v)
+	if err != nil {
+		return false, err
+	}
+	first, err := repo.CommitObject(a)
+	if err != nil {
+		return false, err
+	}
+	second, err := repo.CommitObject(b)
+	if err != nil {
+		return false, err
+	}
+	return first.TreeHash == second.TreeHash, nil
+}
+
+// LandBuilt moves base from baseTip to the last commit of built, or returns ErrRefMoved.
+func (s *CodeService) LandBuilt(ctx context.Context, v RefView, base string, baseTip plumbing.Hash, built []StackMerged) error {
+	repo, err := s.openView(ctx, v)
+	if err != nil {
+		return err
+	}
+	heads := make([]plumbing.Hash, len(built))
+	for i, m := range built {
+		heads[i] = m.Head
+	}
+	_, err = s.moveBase(ctx, v, repo, base, heads, baseTip, built[len(built)-1].Result)
+	return err
+}
+
+// BuildStack makes the commits of MergeStack on tip, which need not be base's, without moving a ref.
+func (s *CodeService) BuildStack(ctx context.Context, v RefView, base string, tip plumbing.Hash, strategy string, author GitAuthor, members []StackMergeMember) ([]StackMerged, error) {
 	repo, err := s.openView(ctx, v)
 	if err != nil {
 		return nil, err
 	}
-	tip, err := repo.CommitObject(baseTip)
+	return s.buildStack(ctx, v, repo, base, tip, strategy, author, members)
+}
+
+// TryStack returns the error that BuildStack would, writing to memory only.
+func (s *CodeService) TryStack(ctx context.Context, v RefView, base string, tip plumbing.Hash, strategy string, author GitAuthor, members []StackMergeMember) error {
+	repo, err := s.openScratch(ctx, v)
+	if err != nil {
+		return err
+	}
+	_, err = s.buildStack(ctx, v, repo, base, tip, strategy, author, members)
+	return err
+}
+
+func (s *CodeService) buildStack(ctx context.Context, v RefView, repo *gogit.Repository, base string, onto plumbing.Hash, strategy string, author GitAuthor, members []StackMergeMember) ([]StackMerged, error) {
+	bases, err := s.StackBases(ctx, v, onto, members)
+	if err != nil {
+		return nil, err
+	}
+	tip, err := repo.CommitObject(onto)
 	if err != nil {
 		return nil, err
 	}
 	out := make([]StackMerged, len(members))
-	heads := make([]plumbing.Hash, len(members))
 	for i, m := range members {
-		heads[i] = m.Head
 		spec := mergeSpec{strategy: strategy, author: author}
 		if spec.head, err = resolveHead(repo, m.Branch, m.Head); err != nil {
 			return nil, &StackMergeError{Index: i, Err: err}
@@ -464,9 +515,6 @@ func (s *CodeService) MergeStack(ctx context.Context, v RefView, base string, ba
 			return nil, err
 		}
 		out[i] = StackMerged{Base: bases[i], Head: m.Head, Result: result}
-	}
-	if _, err := s.moveBase(ctx, v, repo, base, heads, baseTip, tip.Hash); err != nil {
-		return nil, err
 	}
 	return out, nil
 }

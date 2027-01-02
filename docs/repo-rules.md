@@ -60,36 +60,38 @@ A tag of a tree or a blob has no commit, so only its file sizes are judged.
 
 ### Every server-side path
 
-| Path                                                   | Tag rules       | Size and paths                       | Message pattern                  |
-| ------------------------------------------------------ | --------------- | ------------------------------------ | -------------------------------- |
-| `git push` over HTTP and SSH, deploy keys included     | Yes             | Yes                                  | Yes, except merge commits        |
-| Workflow token, git and API                            | Yes, as the bot | Yes                                  | Yes, except merge commits        |
-| New, edit, rename, delete and upload on the web        | —               | Yes, to the branch or a new one      | Yes                              |
-| Profile README editor                                  | —               | Yes                                  | Only a message the user typed    |
-| Applied suggestions                                    | —               | Yes                                  | No                               |
-| Update branch, resolving conflicts in the browser      | —               | Yes, as a merge commit               | No                               |
-| Merging a pull request from this repository            | —               | Only commits no branch or tag has    | The same, and a squash title     |
-| Merging a pull request from a fork                     | —               | Yes, against whoever merges          | Incoming commits or squash title |
-| Merging a Stack                                        | —               | No, judged when pushed               | Each squash title                |
-| Automatic restack                                      | —               | No, it replays judged commits        | No                               |
-| Restack with answers from the browser                  | —               | The answered files                   | No                               |
-| Reverting a pull request or a commit                   | —               | Yes, to the new branch               | No                               |
-| Cherry-picking a commit                                | —               | Yes, to the new branch               | Yes                              |
-| Sync fork                                              | —               | Yes, by the fork's own rules         | Yes, except merge commits        |
-| Creating a branch on the web or API                    | —               | Yes, on commits no branch or tag has | Yes, the same commits            |
-| Creating a tag on the web or API, or with a Release    | Create          | Yes, the same                        | Yes, the same                    |
-| Restoring a merged pull request's branch               | —               | Only a head that was no branch       | The same                         |
-| Deleting a tag on the web or API                       | Delete          | —                                    | —                                |
-| Import, mirror sync, fork and template copies, seeding | No              | No                                   | No                               |
-| Wiki, gists                                            | No              | No                                   | No                               |
+| Path                                                   | Tag rules       | Size and paths                                                 | Message pattern                  |
+| ------------------------------------------------------ | --------------- | -------------------------------------------------------------- | -------------------------------- |
+| `git push` over HTTP and SSH, deploy keys included     | Yes             | Yes                                                            | Yes, except merge commits        |
+| Workflow token, git and API                            | Yes, as the bot | Yes                                                            | Yes, except merge commits        |
+| New, edit, rename, delete and upload on the web        | —               | Yes, to the branch or a new one                                | Yes                              |
+| Profile README editor                                  | —               | Yes                                                            | Only a message the user typed    |
+| Applied suggestions                                    | —               | Yes                                                            | No                               |
+| Update branch, resolving conflicts in the browser      | —               | Yes, as a merge commit                                         | No                               |
+| Merging a pull request from this repository            | —               | Only commits no branch or tag has                              | The same, and a squash title     |
+| Merging a pull request from a fork                     | —               | Yes, against whoever merges                                    | Incoming commits or squash title |
+| Merging a Stack                                        | —               | No, judged when pushed                                         | Each squash title                |
+| Landing from a [merge queue](./merge-queue.md)         | —               | As the merge of the same pull request, when it joins and lands | The same                         |
+| Automatic restack                                      | —               | No, it replays judged commits                                  | No                               |
+| Restack with answers from the browser                  | —               | The answered files                                             | No                               |
+| Reverting a pull request or a commit                   | —               | Yes, to the new branch                                         | No                               |
+| Cherry-picking a commit                                | —               | Yes, to the new branch                                         | Yes                              |
+| Sync fork                                              | —               | Yes, by the fork's own rules                                   | Yes, except merge commits        |
+| Creating a branch on the web or API                    | —               | Yes, on commits no branch or tag has                           | Yes, the same commits            |
+| Creating a tag on the web or API, or with a Release    | Create          | Yes, the same                                                  | Yes, the same                    |
+| Restoring a merged pull request's branch               | —               | Only a head that was no branch                                 | The same                         |
+| Deleting a tag on the web or API                       | Delete          | —                                                              | —                                |
+| Import, mirror sync, fork and template copies, seeding | No              | No                                                             | No                               |
+| Wiki, gists                                            | No              | No                                                             | No                               |
 
 A fork and a template copy start with no rules.
 
 **[Edits by maintainers](./pr-merge.md#edits-by-maintainers) follow the fork's rules.** The maintainer is judged as a
 writer who is on no list. The base's rules judge the commits when the pull request is merged.
 
-**Auto-merge is judged as nobody.** The head can change after someone turned it on, so it uses neither the list nor the
-admin bypass. A pull request that needs either is merged by hand; turning auto-merge on for it answers `422`.
+**Auto-merge is judged as nobody,** also when it adds to a merge queue. The head can change after someone turned it on,
+so it uses neither the list nor the admin bypass. A pull request that needs either is merged by hand; turning auto-merge
+on for it answers `422`.
 
 **A pull request's head need not be a branch.** A client can name a commit, or `refs/pull/N/head`. So a merge judges
 whatever no branch or tag holds, a commit left behind by a refused push included.

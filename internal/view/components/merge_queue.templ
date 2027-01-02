@@ -1,0 +1,262 @@
+package components
+
+import (
+	"fmt"
+	"net/url"
+	"strconv"
+	"time"
+
+	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/timefmt"
+)
+
+func MergeQueueURL(repoPath, branch string) string {
+	return repoPath + "/queue?branch=" + url.QueryEscape(branch)
+}
+
+func Ordinal(n int) string {
+	suffix := "th"
+	if n%100 < 11 || n%100 > 13 {
+		switch n % 10 {
+		case 1:
+			suffix = "st"
+		case 2:
+			suffix = "nd"
+		case 3:
+			suffix = "rd"
+		}
+	}
+	return strconv.Itoa(n) + suffix
+}
+
+// QueueSpot is one entry of a merge queue as its page and the merge box tell of it.
+type QueueSpot struct {
+	RepoPath, Branch string
+	// Place counts from 1. It is 0, with nothing else set, when the entry also holds a pull request the viewer can't see.
+	Place int
+	State model.MergeQueueState
+	// Ahead is the number of the entry just ahead, or 0.
+	Ahead int
+	// Commit is what Branch moves to, and OwnCommit the pull request's own commit when that was tested instead.
+	Commit, OwnCommit string
+	// Note is why a waiting entry isn't tested, with the number of the pull request it is about.
+	Note       string
+	NoteNumber int
+	AtOnce     int
+	Checks     CheckTally
+	// HeldChecks are the failing ones first.
+	HeldChecks []HeldCheck
+	ChecksURL  string
+	Strategy   string
+	AddedBy    string
+	AddedAt    time.Time
+}
+
+func (q QueueSpot) Failed() bool { return q.State == model.MergeQueueTesting && q.Checks.Failed > 0 }
+
+// MergeQueueBox is what the merge box says of the queue that its base branch has.
+type MergeQueueBox struct {
+	URL string
+	// Waiting is how many are in the queue.
+	Waiting int
+	// Spot is set while the pull request is in the queue.
+	Spot *QueueSpot
+	Left *LeftQueue
+	// CanSkip is whether the viewer may merge past the queue.
+	CanSkip bool
+	// HeadSHA is the head that the page shows, which adding names so that nobody adds a commit they haven't seen.
+	HeadSHA string
+	// ForkCommit is the commit from a fork that adding the pull request approves a Run of.
+	ForkCommit string
+}
+
+type LeftQueue struct {
+	Reason string
+	At     time.Time
+}
+
+templ queueIcon() {
+	<svg class="text-muted-foreground shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h6"></path><path d="M17 14v6M14 17l3 3 3-3"></path></svg>
+}
+
+templ mergeClockIcon() {
+	<svg class="text-muted-foreground shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>
+}
+
+templ mergeQueueRows(d MergeabilityBoxData) {
+	if left := d.Queue.Left; left != nil {
+		<li class="px-5 py-3 flex items-start gap-3 [&>svg]:mt-0.5" data-merge-note="left-queue">
+			@mergeRowIcon(false)
+			<span class="min-w-0 flex-1 wrap-anywhere"><span class="font-medium">Left the merge queue</span> <time datetime={ timefmt.ISO(left.At) }>{ timefmt.Relative(left.At) }</time>: { left.Reason }</span>
+		</li>
+	}
+	<li class="px-5 py-3 flex items-start gap-3 [&>svg]:mt-0.5" data-merge-note="queue">
+		@queueIcon()
+		<span class="min-w-0 flex-1">
+			if d.Queue.Waiting == 0 {
+				The <a href={ templ.SafeURL(d.Queue.URL) } class={ mergeRowLink }>merge queue</a>{ " for " }<span class="font-mono">{ mergeBase(d) }</span>{ " is empty" }
+			} else {
+				<a href={ templ.SafeURL(d.Queue.URL) } class={ mergeRowLink }>{ strconv.Itoa(d.Queue.Waiting) } ahead</a>{ " in the merge queue for " }<span class="font-mono">{ mergeBase(d) }</span>
+			}
+		</span>
+	</li>
+}
+
+templ queuedRows(q QueueSpot) {
+	<ul class="divide-y divide-border text-[13px]">
+		if q.Checks.Total > 0 {
+			@queuedChecksRow(q)
+		}
+		<li class="px-5 py-3 flex items-start gap-3 [&>svg]:mt-0.5">
+			if q.State == model.MergeQueueWaiting || q.Failed() {
+				@mergeClockIcon()
+			} else {
+				@queueIcon()
+			}
+			<span class="min-w-0 flex-1">
+				switch {
+					case q.State == model.MergeQueueWaiting && q.Note == "":
+						Not tested yet. { atOnce(q.AtOnce) }{ queueNext(q) }.
+					case q.Failed() && q.Place == 2 && q.Ahead != 0:
+						Waiting for <a href={ templ.SafeURL(pullPath(q.RepoPath, q.Ahead)) } class="font-mono hover:underline">#{ strconv.Itoa(q.Ahead) }</a>{ fmt.Sprintf(" ahead of it, which may be the cause. If #%d leaves the queue, this one is tested again. If it merges, this one leaves.", q.Ahead) }
+					case q.Failed() && q.Place > 1:
+						{ fmt.Sprintf("Waiting for the %d ahead of it, which may be the cause. If one of them leaves the queue, this one is tested again. If they all merge, this one leaves.", q.Place-1) }
+					default:
+						@QueueLine(q, "font-mono hover:underline")
+						if q.State != model.MergeQueueWaiting && !q.Failed() {
+							if q.OwnCommit != "" {
+								{ " Merging moves " }<span class="font-mono">{ q.Branch }</span>{ " to " }<span class="font-mono">{ shortCommit(q.Commit) }</span>.
+							} else {
+								{ " Merging moves " }<span class="font-mono">{ q.Branch }</span>{ " to that commit." }
+							}
+						}
+				}
+			</span>
+		</li>
+	</ul>
+}
+
+templ queuedChecksRow(q QueueSpot) {
+	<li class="px-5 py-3 flex items-start gap-3 [&>svg]:mt-0.5">
+		if q.Failed() {
+			@mergeBlockIcon()
+		} else {
+			@mergeRowIcon(q.Checks.Passed == q.Checks.Total)
+		}
+		<div class="min-w-0 flex-1">
+			if q.ChecksURL != "" {
+				<a href={ templ.URL(q.ChecksURL) } class={ mergeRowLink }>{ queuedChecksLabel(q) }</a>
+			} else {
+				{ queuedChecksLabel(q) }
+			}
+			{ " in the queue" }
+			if len(q.HeldChecks) > 0 {
+				@heldCheckList(q.HeldChecks, q.ChecksURL, queuedChecksList(q))
+			}
+		</div>
+	</li>
+}
+
+func queuedChecksLabel(q QueueSpot) string {
+	if q.Failed() {
+		return fmt.Sprintf("%d of %s failed", q.Checks.Failed, Count(q.Checks.Total, "required check", "required checks"))
+	}
+	return checksDescription(q.Checks.Passed, q.Checks.Total)
+}
+
+func queuedChecksList(q QueueSpot) string {
+	if q.Failed() {
+		return "Failed checks"
+	}
+	return "Checks still to pass"
+}
+
+func atOnce(n int) string {
+	return Count(n, "pull request is", "pull requests are") + " tested at once"
+}
+
+func queueNext(q QueueSpot) string {
+	if q.Place == q.AtOnce+1 {
+		return ", and this one is next"
+	}
+	return ""
+}
+
+func shortCommit(sha string) string { return sha[:min(7, len(sha))] }
+
+// QueueLine is the sentence under an entry. linkClass is for the pull requests it names.
+templ QueueLine(q QueueSpot, linkClass string) {
+	switch {
+		case q.State == model.MergeQueueWaiting && q.Note == model.MergeQueueNotePrivate:
+			Tested once the private pull request ahead of it has merged or left.
+		case q.State == model.MergeQueueWaiting && q.Note == model.MergeQueueNoteFork:
+			Tested once <a href={ templ.SafeURL(pullPath(q.RepoPath, q.NoteNumber)) } class={ linkClass }>#{ strconv.Itoa(q.NoteNumber) }</a>{ " from a fork has merged or left." }
+		case q.State == model.MergeQueueWaiting && q.Note == model.MergeQueueNoteConflict:
+			Conflicts with a pull request ahead of it. Tried again once one of those merges or leaves.
+		case q.State == model.MergeQueueWaiting:
+			Not tested yet.
+		case q.Failed() && q.Place == 2 && q.Ahead != 0:
+			Waiting for <a href={ templ.SafeURL(pullPath(q.RepoPath, q.Ahead)) } class={ linkClass }>#{ strconv.Itoa(q.Ahead) }</a>{ fmt.Sprintf(", which may be the cause. Tested again if #%d leaves, removed if it merges.", q.Ahead) }
+		case q.Failed() && q.Place > 1:
+			{ fmt.Sprintf("Waiting for the %d ahead of it, which may be the cause. Tested again if one of them leaves, removed if they all merge.", q.Place-1) }
+		case q.OwnCommit != "":
+			Holds the same files as its own commit <span class="font-mono">{ shortCommit(q.OwnCommit) }</span>, whose checks passed.
+		case q.Ahead != 0:
+			Tested on top of <a href={ templ.SafeURL(pullPath(q.RepoPath, q.Ahead)) } class={ linkClass }>#{ strconv.Itoa(q.Ahead) }</a>{ " as " }<span class="font-mono">{ shortCommit(q.Commit) }</span>.
+		default:
+			Tested on <span class="font-mono">{ q.Branch }</span> as <span class="font-mono">{ shortCommit(q.Commit) }</span>.
+	}
+}
+
+func queuedTitle(q QueueSpot) string {
+	if q.Place == 0 {
+		return "In the merge queue"
+	}
+	title := Ordinal(q.Place) + " in the merge queue"
+	switch {
+	case q.Failed():
+		title += ", a check failed"
+	case q.State == model.MergeQueueTesting:
+		title += ", being tested"
+	case q.State == model.MergeQueueLanding:
+		title += ", merging now"
+	}
+	return title
+}
+
+func queuedSubtitle(q QueueSpot) string {
+	if q.Place == 0 {
+		return "It merges once its checks pass there."
+	}
+	return fmt.Sprintf("%s, added by %s %s.", StrategyTitle(q.Strategy), model.PersonName(q.AddedBy), timefmt.Relative(q.AddedAt))
+}
+
+// StrategyTitle is the strategy as the buttons name it.
+func StrategyTitle(key string) string {
+	switch key {
+	case "squash":
+		return "Squash and merge"
+	case "merge":
+		return "Merge commit"
+	case "rebase":
+		return "Rebase and merge"
+	}
+	return "Fast-forward"
+}
+
+templ queuedFooter(d MergeabilityBoxData) {
+	<button
+		type="button"
+		hx-delete={ d.PatchURL + "/queue" }
+		hx-swap="none"
+		hx-on::after:request="if(event.target===this&&ctx.response&&ctx.response.status<400){sessionStorage.setItem('cz-toast',JSON.stringify({type:'success',message:'Removed from the merge queue'}));location.reload();}"
+		class="h-9 px-3 text-[13px] rounded-md border border-input bg-card hover:bg-accent"
+	>
+		Remove from queue
+	</button>
+	<a href={ templ.SafeURL(d.Queue.URL) } class="h-9 px-3 text-[13px] rounded-md border border-input bg-card hover:bg-accent hover:text-accent-foreground inline-flex items-center justify-center">View queue</a>
+}
+
+templ mergeForkNote(commit string) {
+	<p class="not-first:mt-4 rounded-md border border-warning/40 bg-warning/10 p-3 text-[13px] text-muted-foreground"><span class="block font-medium text-foreground">This runs code from a fork</span>Adding it approves Runs of commit <span class="font-mono text-foreground">{ shortCommit(commit) }</span> in the queue. They get no secrets and a token that only reads.</p>
+}

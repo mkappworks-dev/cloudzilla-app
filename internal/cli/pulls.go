@@ -235,14 +235,56 @@ func (c *Client) MergePull(ctx context.Context, r Repo, number int, strategy str
 		fields["publish_private"] = true
 	}
 	p, err := c.patchPull(ctx, r, number, fields)
+	return p, mergeError(err)
+}
+
+func mergeError(err error) error {
 	var e *Error
 	if errors.As(err, &e) && e.Status == http.StatusConflict && strings.Contains(e.Msg, "publish_private") {
-		return Pull{}, ErrPublishUnconfirmed
+		return ErrPublishUnconfirmed
 	}
 	if errors.As(err, &e) && e.Status == http.StatusForbidden && strings.Contains(e.Msg, `"repo:write"`) {
-		return Pull{}, &Error{Status: e.Status, Msg: `forbidden: merging needs a token with the repo:write scope; pulls:write is not enough`}
+		return &Error{Status: e.Status, Msg: `forbidden: merging needs a token with the repo:write scope; pulls:write is not enough`}
 	}
-	return p, err
+	return err
+}
+
+// ErrNoMergeQueue is for a pull request that merges directly.
+var ErrNoMergeQueue = errors.New("the base branch has no merge queue")
+
+type QueueEntry struct {
+	Branch        string `json:"branch"`
+	MergeStrategy string `json:"merge_strategy"`
+	Pulls         []struct {
+		Number int `json:"number"`
+	} `json:"pulls"`
+
+	Raw json.RawMessage `json:"-"`
+}
+
+// QueuePull adds a pull request to the merge queue of its base branch. An empty strategy leaves the choice to the server.
+func (c *Client) QueuePull(ctx context.Context, r Repo, number int, strategy string, publish bool) (QueueEntry, error) {
+	data, err := json.Marshal(map[string]any{"merge_strategy": strategy, "publish_private": publish})
+	if err != nil {
+		return QueueEntry{}, err
+	}
+	resp, err := c.Do(ctx, "POST", pullPath(r, number)+"/queue", bytes.NewReader(data), jsonHeader)
+	var e *Error
+	// A server from before the merge queue has no such route, and a workflow token may not use it. For a missing pull
+	// request the merge says so, and it refuses a branch that has a queue.
+	if errors.As(err, &e) && (e.Status == http.StatusNotFound || strings.Contains(e.Msg, "has no merge queue") ||
+		strings.Contains(e.Msg, "workflow token can't use this route")) {
+		return QueueEntry{}, ErrNoMergeQueue
+	}
+	if err != nil {
+		return QueueEntry{}, mergeError(err)
+	}
+	var out QueueEntry
+	if err := json.Unmarshal(resp.Body, &out); err != nil {
+		return QueueEntry{}, fmt.Errorf("decode merge queue entry: %w", err)
+	}
+	out.Raw = resp.Body
+	return out, nil
 }
 
 // Refuses a pull request that is no longer open: the server would rewrite a merged one as closed.

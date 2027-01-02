@@ -348,6 +348,8 @@ func TestSettingsPlan_RefusesWhatTheFormsRefuse(t *testing.T) {
 	for file, want := range map[string]string{
 		`{"version": 1, "pull_requests": {"allow_fast_forward": false, "allow_merge_commit": false, "allow_squash_merge": false, "allow_rebase_merge": false}}`: "pull_requests: ",
 		`{"version": 1, "labels": [{"name": "x", "color": "red"}]}`:                                                 "labels[0].color",
+		`{"version": 1, "branch_rules": [{"pattern": "dev", "merge_queue": true}]}`:                                 "at least one required status check",
+		`{"version": 1, "branch_rules": [{"pattern": "dev", "merge_queue_builds": 11}]}`:                            "merge_queue_builds",
 		`{"version": 1, "branch_rules": [{"pattern": "main", "require_review_count": -1}]}`:                         "branch_rules[0].require_review_count",
 		`{"version": 1, "branch_rules": [{"pattern": "[a"}]}`:                                                       "branch_rules[0].pattern",
 		`{"version": 1, "tag_rules": [{"pattern": "[a"}]}`:                                                          "Line 1: tag_rules[0].pattern",

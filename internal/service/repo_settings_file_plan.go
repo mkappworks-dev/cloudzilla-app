@@ -274,7 +274,10 @@ func (p *settingsPlanner) branchRules(ctx context.Context, sec *settingsFileSect
 
 func (p *settingsPlanner) branchRule(ctx context.Context, it settingsFileItem, stored *model.BranchProtection) (model.SettingsPlanItem, *model.BranchProtection, error) {
 	var none model.SettingsPlanItem
-	old := model.BranchRuleSettings{BlockForcePush: true, IgnoreStaleApprovals: true}
+	old := model.BranchRuleSettings{
+		BlockForcePush: true, IgnoreStaleApprovals: true,
+		MergeQueueBuilds: model.DefaultMergeQueueBuilds, MergeQueueTimeout: model.DefaultMergeQueueTimeoutMinutes,
+	}
 	rule := &model.BranchProtection{RepoID: p.repo.ID, Pattern: it.key}
 	if stored != nil {
 		old = branchRuleSettings(stored)
@@ -308,6 +311,10 @@ func (p *settingsPlanner) branchRule(ctx context.Context, it settingsFileItem, s
 	rule.BlockForcePush, rule.RequirePullRequest, rule.IgnoreStaleApprovals = want.BlockForcePush, want.RequirePullRequest, want.IgnoreStaleApprovals
 	rule.RequireResolvedThreads, rule.RequireSignedCommits = want.RequireResolvedThreads, want.RequireSignedCommits
 	rule.RequireCodeOwnerReview, rule.AllowAdminBypass = want.RequireCodeOwnerReview, want.AllowAdminBypass
+	rule.MergeQueue, rule.MergeQueueBuilds, rule.MergeQueueTimeoutMinutes = want.MergeQueue, want.MergeQueueBuilds, want.MergeQueueTimeout
+	if err := checkMergeQueue(rule); err != nil {
+		return none, nil, it.node.errf("%s: %s", it.path, err)
+	}
 	rule.RestrictPushes, rule.PushAllowances = push.limited, push.list
 	rule.RestrictMerges, rule.MergeAllowances = merge.limited, merge.list
 	want = branchRuleSettings(rule)
@@ -322,6 +329,9 @@ func (p *settingsPlanner) branchRule(ctx context.Context, it settingsFileItem, s
 	diff.add("Signed commits", old.RequireSignedCommits, want.RequireSignedCommits)
 	diff.add("Code owner approval", old.RequireCodeOwnerReview, want.RequireCodeOwnerReview)
 	diff.add("Admins bypass", old.AllowAdminBypass, want.AllowAdminBypass)
+	diff.add("Merge queue", old.MergeQueue, want.MergeQueue)
+	diff.add("Merge queue: tested at once", old.MergeQueueBuilds, want.MergeQueueBuilds)
+	diff.add("Merge queue: time limit in minutes", old.MergeQueueTimeout, want.MergeQueueTimeout)
 	diff.add("Push", settingAccess{old.RestrictPushes, old.PushAllowlist}, settingAccess{want.RestrictPushes, want.PushAllowlist})
 	diff.add("Merge", settingAccess{old.RestrictMerges, old.MergeAllowlist}, settingAccess{want.RestrictMerges, want.MergeAllowlist})
 
@@ -432,6 +442,7 @@ func branchRuleSummary(r model.BranchRuleSettings) []string {
 		{r.RequireSignedCommits, "Signed commits"},
 		{r.RequireCodeOwnerReview, "Code owner approval"},
 		{r.AllowAdminBypass, "Admins bypass"},
+		{r.MergeQueue, fmt.Sprintf("Merge queue: tests %d at once, %d minutes each", r.MergeQueueBuilds, r.MergeQueueTimeout)},
 		{r.RestrictPushes, "Push: " + settingText(settingAccess{true, r.PushAllowlist})},
 		{r.RestrictMerges, "Merge: " + settingText(settingAccess{true, r.MergeAllowlist})},
 	} {

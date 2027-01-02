@@ -36,6 +36,9 @@ type PullsData struct {
 	ClosedCount int
 	Rows        []components.PullTableRowData
 
+	QueueURL     string // "" when no branch has a merge queue
+	QueueWaiting int
+
 	Bulk    *components.BulkSelectData
 	Confirm components.ConfirmFactors // For Bulk.DeleteURL.
 }

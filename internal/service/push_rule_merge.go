@@ -65,6 +65,8 @@ type Merge struct {
 	Message  string
 	// Auto-merge lands whatever the head has become since someone turned it on, so it carries nobody's permission.
 	Auto bool
+	// Queued is a merge by the queue, which goes past no rule.
+	Queued bool
 }
 
 func (m Merge) judgedAs(userID int64) int64 {
@@ -84,6 +86,9 @@ func (s *PushRuleService) CheckMerge(ctx context.Context, repo *model.Repository
 		return err
 	}
 	refusal := s.mergeRefusal(ctx, repo, userID, rules, m)
+	if m.Queued {
+		return refusal
+	}
 	return s.unlessBypassed(ctx, repo.ID, userID, rules, refusal, map[string]any{"action": "merge", "branch": m.Pull.BaseBranch, "pull": m.Pull.Number})
 }
 

@@ -385,6 +385,10 @@ func formatNotifEmail(n *model.Notification, base string) (subject, body string)
 		subject = fmt.Sprintf("[%s/%s] Auto-merge turned off on pull request #%d: %s", n.OwnerName, n.RepoName, n.SubjectID, n.SubjectTitle)
 		body = fmt.Sprintf("<p><strong>%s</strong> changed the allowed merge methods, so the auto-merge you turned on for pull request <a href=\"%s\">#%d %s</a> in %s/%s will not run. Turn it on again with an allowed method.</p>",
 			actor, n.SubjectURL, n.SubjectID, html.EscapeString(n.SubjectTitle), owner, repo)
+	case model.NotifLeftMergeQueue:
+		subject = fmt.Sprintf("[%s/%s] Pull request #%d left the merge queue: %s", n.OwnerName, n.RepoName, n.SubjectID, n.SubjectTitle)
+		body = fmt.Sprintf("<p>Pull request <a href=\"%s\">#%d %s</a> in %s/%s left the merge queue without merging. Its activity says why.</p>",
+			n.SubjectURL, n.SubjectID, html.EscapeString(n.SubjectTitle), owner, repo)
 	case model.NotifMirrorFailed:
 		subject = fmt.Sprintf("[%s/%s] Mirror sync is failing", n.OwnerName, n.RepoName)
 		body = fmt.Sprintf("<p>The mirror %s/%s stopped syncing: %s</p><p>It retries with backoff. <a href=\"%s\">Check the mirror settings</a>.</p>",

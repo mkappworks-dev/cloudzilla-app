@@ -1,6 +1,7 @@
 package service
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -28,6 +29,8 @@ var (
 	ErrUnsignedCommit        = errors.New("signed commits required by branch protection")
 	ErrUnresolvedThreads     = errors.New("unresolved review conversations")
 	ErrCodeOwnerReview       = errors.New("code owner approval required")
+	ErrMergeQueue            = errors.New("this branch has a merge queue, so add the pull request to it")
+	ErrMergeQueueSettings    = errors.New("invalid merge queue")
 )
 
 // bypassableRefusal is the rule err refuses by, without the commit, path or name it was refused for. Nil when it is
@@ -35,7 +38,7 @@ var (
 func bypassableRefusal(err error) error {
 	for _, target := range []error{
 		ErrForcePushBlocked, ErrPushRequiresPR, ErrPushNotAllowed, ErrMergeNotAllowed, ErrUnsignedCommit,
-		ErrUnresolvedThreads, ErrCodeOwnerReview, ErrInsufficientReviews, ErrStatusCheckFailed,
+		ErrUnresolvedThreads, ErrCodeOwnerReview, ErrInsufficientReviews, ErrStatusCheckFailed, ErrMergeQueue,
 		ErrWorkflowFilePush, ErrTagProtected, ErrFileTooLarge, ErrProtectedPath, ErrCommitMessage, ErrMalformedTree,
 		ErrTooMuchToCheck,
 	} {
@@ -83,7 +86,45 @@ func (s *BranchProtectionService) Create(ctx context.Context, bp *model.BranchPr
 	if err := checkReviewCount(bp.RequireReviewCount); err != nil {
 		return err
 	}
+	if err := checkMergeQueue(bp); err != nil {
+		return err
+	}
 	return s.protections.Create(ctx, bp)
+}
+
+// checkMergeQueue fills in the numbers of a rule that was made without them and has no queue.
+func checkMergeQueue(bp *model.BranchProtection) error {
+	if !bp.MergeQueue && bp.MergeQueueBuilds == 0 && bp.MergeQueueTimeoutMinutes == 0 {
+		bp.MergeQueueBuilds, bp.MergeQueueTimeoutMinutes = model.DefaultMergeQueueBuilds, model.DefaultMergeQueueTimeoutMinutes
+	}
+	switch {
+	case bp.MergeQueue && len(bp.RequireStatusChecks) == 0:
+		return fmt.Errorf("%w: it needs at least one required status check, or it would test nothing", ErrMergeQueueSettings)
+	case bp.MergeQueueBuilds < 1 || bp.MergeQueueBuilds > model.MaxMergeQueueBuilds:
+		return fmt.Errorf("%w: merge_queue_builds must be from 1 to %d", ErrMergeQueueSettings, model.MaxMergeQueueBuilds)
+	case bp.MergeQueueTimeoutMinutes < model.MinMergeQueueTimeoutMinutes || bp.MergeQueueTimeoutMinutes > model.MaxMergeQueueTimeoutMinutes:
+		return fmt.Errorf("%w: merge_queue_timeout_minutes must be from %d to %d", ErrMergeQueueSettings, model.MinMergeQueueTimeoutMinutes, model.MaxMergeQueueTimeoutMinutes)
+	}
+	return nil
+}
+
+// QueueRule is the rule that sends merges into branch through its queue, nil when none does.
+func (s *BranchProtectionService) QueueRule(ctx context.Context, repoID int64, branch string) (*model.BranchProtection, error) {
+	rule, err := s.protections.MatchForBranch(ctx, repoID, branch)
+	if err != nil || rule == nil || !rule.MergeQueue {
+		return nil, err
+	}
+	return rule, nil
+}
+
+// CheckDirectMerge refuses a merge that goes past the queue of branch with ErrMergeQueue. userID is 0 for auto-merge, which
+// never does.
+func (s *BranchProtectionService) CheckDirectMerge(ctx context.Context, repoID, userID int64, branch string) error {
+	rule, err := s.QueueRule(ctx, repoID, branch)
+	if err != nil || rule == nil {
+		return err
+	}
+	return s.bypassed(ctx, repoID, rule, userID, "merge without the queue", branch, ErrMergeQueue)
 }
 
 func checkBranchPattern(pattern string) error {
@@ -124,7 +165,13 @@ func (s *BranchProtectionService) Update(ctx context.Context, repoID int64, bp *
 	if existing.RepoID != repoID {
 		return errors.New("branch protection rule not found")
 	}
+	if err := checkBranchPattern(bp.Pattern); err != nil {
+		return err
+	}
 	if err := checkReviewCount(bp.RequireReviewCount); err != nil {
+		return err
+	}
+	if err := checkMergeQueue(bp); err != nil {
 		return err
 	}
 	return s.protections.Update(ctx, bp)
@@ -293,6 +340,14 @@ type MergeBy struct {
 	UserID int64
 	// Strategy is "merge", "squash", "rebase" or anything else for a fast-forward.
 	Strategy string
+	// Queued is a merge by the queue, which goes past no rule, whoever added the pull request.
+	Queued bool
+	// Auto is a merge that nobody asks for now, so nobody chooses to go past a rule either.
+	Auto bool
+	// TestedAt is the commit whose checks count, empty for the head.
+	TestedAt string
+	// Untested leaves the checks out.
+	Untested bool
 }
 
 func (s *BranchProtectionService) CheckMerge(ctx context.Context, repoID int64, pr *model.PullRequest, headSHA string, by MergeBy) error {
@@ -303,6 +358,9 @@ func (s *BranchProtectionService) CheckMerge(ctx context.Context, repoID int64, 
 	refusal, err := s.mergeRefusal(ctx, repoID, rule, pr, headSHA, by)
 	if err != nil {
 		return err
+	}
+	if by.Queued || by.Auto {
+		return refusal
 	}
 	return s.bypassed(ctx, repoID, rule, by.UserID, "merge", pr.BaseBranch, refusal)
 }
@@ -327,20 +385,13 @@ func (s *BranchProtectionService) mergeRefusal(ctx context.Context, repoID int64
 		}
 	}
 
-	if len(rule.RequireStatusChecks) > 0 && headSHA != "" {
-		statuses, err := s.commitStatuses.ListBySHA(ctx, repoID, headSHA)
+	if tested := cmp.Or(by.TestedAt, headSHA); tested != "" && !by.Untested {
+		checks, err := s.RequiredChecks(ctx, repoID, rule, tested)
 		if err != nil {
 			return nil, err
 		}
-		statusMap := make(map[string]model.CommitStatusState, len(statuses))
-		for _, cs := range statuses {
-			statusMap[cs.Context] = cs.State
-		}
-		for _, required := range rule.RequireStatusChecks {
-			state, ok := statusMap[required]
-			if !ok || state != model.CommitStatusSuccess {
-				return ErrStatusCheckFailed, nil
-			}
+		if !checks.AllPassed() {
+			return ErrStatusCheckFailed, nil
 		}
 	}
 
@@ -349,6 +400,45 @@ func (s *BranchProtectionService) mergeRefusal(ctx context.Context, repoID int64
 		return nil, err
 	}
 	return blocks[0].Err, nil
+}
+
+// RequiredChecks is how the checks that a rule requires stand on one commit.
+type RequiredChecks struct {
+	Total, Passed int
+	// The names, in the rule's order.
+	Failed, Missing []string
+}
+
+func (c RequiredChecks) AllPassed() bool { return c.Passed == c.Total }
+
+func (s *BranchProtectionService) RequiredChecks(ctx context.Context, repoID int64, rule *model.BranchProtection, sha string) (RequiredChecks, error) {
+	if len(rule.RequireStatusChecks) == 0 {
+		return RequiredChecks{}, nil
+	}
+	statuses, err := s.commitStatuses.ListBySHA(ctx, repoID, sha)
+	if err != nil {
+		return RequiredChecks{Total: len(rule.RequireStatusChecks)}, err
+	}
+	return requiredChecks(rule, statuses), nil
+}
+
+func requiredChecks(rule *model.BranchProtection, statuses []model.CommitStatus) RequiredChecks {
+	out := RequiredChecks{Total: len(rule.RequireStatusChecks)}
+	states := make(map[string]model.CommitStatusState, len(statuses))
+	for _, cs := range statuses {
+		states[cs.Context] = cs.State
+	}
+	for _, name := range rule.RequireStatusChecks {
+		switch states[name] {
+		case model.CommitStatusSuccess:
+			out.Passed++
+		case model.CommitStatusFailure, model.CommitStatusError:
+			out.Failed = append(out.Failed, name)
+		default:
+			out.Missing = append(out.Missing, name)
+		}
+	}
+	return out
 }
 
 // approvalCommit is the commit an approval must name to count under rule: any ("") unless the rule ignores stale

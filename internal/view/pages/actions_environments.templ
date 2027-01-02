@@ -111,7 +111,7 @@ templ deploymentFacts(r view.DeploymentRow) {
 		<span class="font-mono break-all">{ r.Job }</span>
 		<span class="opacity-50" aria-hidden="true">·</span>
 		if r.PullNumber > 0 {
-			<span>Pull request <a href={ templ.SafeURL(r.PullURL) } class="relative z-10 underline underline-offset-2 hover:text-foreground">#{ strconv.Itoa(r.PullNumber) }</a> by { r.PullBy }</span>
+			<span>{ pullRunLabel(r.Queue) } <a href={ templ.SafeURL(r.PullURL) } class="relative z-10 underline underline-offset-2 hover:text-foreground">#{ strconv.Itoa(r.PullNumber) }</a> by { r.PullBy }</span>
 		} else {
 			<span>{ r.Trigger }</span>
 		}

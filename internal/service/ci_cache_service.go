@@ -10,6 +10,7 @@ import (
 	"log/slog"
 	"os"
 	"regexp"
+	"slices"
 	"time"
 	"unicode"
 	"unicode/utf8"
@@ -25,6 +26,7 @@ import (
 var (
 	ErrCacheOff      = errors.New("caching is off on this server (ci.max_cache_bytes_per_repo is 0)")
 	ErrCacheFork     = errors.New("a fork pull request's Run has no cache")
+	ErrCacheReadOnly = errors.New("a merge queue's Run saves no cache")
 	ErrCacheKey      = errors.New("cache key must be 1 to 512 bytes of printable text")
 	ErrCacheVersion  = errors.New("cache version must be a SHA-256 in hex")
 	ErrCacheTooLarge = errors.New("cache is too large")
@@ -84,6 +86,7 @@ func privateScope(ref string, list *int64) string {
 	return fmt.Sprintf("%s (invite list %d)", ref, *list)
 }
 
+// An empty save scope is a Run that only reads: nothing restores what a merge queue's Run would save.
 func (s *CICacheService) scopes(ctx context.Context, tok *JobToken) (string, []string, error) {
 	if !s.Enabled() {
 		return "", nil, ErrCacheOff
@@ -117,15 +120,20 @@ func (s *CICacheService) scopes(ctx context.Context, tok *JobToken) (string, []s
 		also = append(also, privateScope("refs/heads/"+pr.BaseBranch, pr.Lists.Base))
 	}
 	restore := []string{save}
+	if run.Event == model.RunEventQueue {
+		save, restore = "", nil
+	}
 	for _, sc := range append(also, def) {
-		if sc != restore[len(restore)-1] {
+		if !slices.Contains(restore, sc) {
 			restore = append(restore, sc)
 		}
 	}
 	// Otherwise a Workflow of another owner, in a Job without secrets, could save what a Job with secrets restores.
 	if tok.CacheNamespace != "" {
 		prefix := model.CacheNamespacePrefix + tok.CacheNamespace + ":"
-		save = prefix + save
+		if save != "" {
+			save = prefix + save
+		}
 		for i := range restore {
 			restore[i] = prefix + restore[i]
 		}
@@ -212,6 +220,9 @@ func (s *CICacheService) Save(ctx context.Context, tok *JobToken, key, version s
 	scope, _, err := s.scopes(ctx, tok)
 	if err != nil {
 		return nil, false, err
+	}
+	if scope == "" {
+		return nil, false, ErrCacheReadOnly
 	}
 	if c, err := s.caches.Exact(ctx, tok.RepoID, scope, version, key); err != nil || c != nil {
 		return c, false, err

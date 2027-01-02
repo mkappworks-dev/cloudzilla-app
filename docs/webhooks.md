@@ -17,6 +17,7 @@ them for every repository the organization owns.
   - `synchronize`, when a push moves its head branch (see [below](#pull_request-synchronize));
   - delete (see [below](#deleted-issues-and-pull-requests));
   - the stack actions (see [below](#pull_request-stack-actions));
+  - `enqueued` and `dequeued` (see [below](#pull_request-merge-queue-actions));
   - `review_requested` or `review_request_removed` (see
     [below](#pull_request-review_requested-and-review_request_removed)).
 
@@ -144,6 +145,17 @@ Sent when a pull request's place in a Stack changes ([stacked-prs](./stacked-prs
   "repository": { "id": 12, "full_name": "alice/app", "…": "…" }
 }
 ```
+
+## pull_request merge queue actions
+
+Sent for each pull request that joins or leaves a [merge queue](./merge-queue.md). Nothing is sent for a private one.
+
+| `action`   | Sent when                         | Adds                                                            |
+| ---------- | --------------------------------- | --------------------------------------------------------------- |
+| `enqueued` | It joined the queue               |                                                                 |
+| `dequeued` | It left the queue without merging | `reason`, unless somebody took it out, such as `ci/test failed` |
+
+A landing sends the same `pull_request` event as any other merge.
 
 ## pull_request review_requested and review_request_removed
 

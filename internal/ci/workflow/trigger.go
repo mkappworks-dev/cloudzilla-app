@@ -33,6 +33,8 @@ func (t Triggers) Matches(e Event) bool {
 				return t.PullRequest.matchesPaths(e)
 			}
 		}
+	case "merge_group":
+		return t.MergeGroup
 	case "workflow_dispatch":
 		return t.Dispatch
 	case "schedule":

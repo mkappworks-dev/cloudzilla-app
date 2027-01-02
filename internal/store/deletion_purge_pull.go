@@ -37,6 +37,11 @@ func purgePull(ctx context.Context, tx *sql.Tx, item *model.DeletableConversatio
 		item.RepoID, fmt.Sprintf("refs/pull/%d/head", item.Number)); err != nil {
 		return fmt.Errorf("secret events: %w", err)
 	}
+	// An entry of a Stack is tested and lands whole, so it goes with any of its pull requests.
+	if _, err := tx.ExecContext(ctx,
+		`DELETE FROM merge_queue_entries WHERE id IN (SELECT entry_id FROM merge_queue_entry_pulls WHERE pull_id = $1)`, item.ID); err != nil {
+		return fmt.Errorf("merge queue: %w", err)
+	}
 	return purgeRuns(ctx, tx, item, left)
 }
 

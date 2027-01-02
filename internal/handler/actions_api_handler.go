@@ -55,7 +55,7 @@ type apiRun struct {
 func (h *Handler) apiRunOf(repo *model.Repository, run *model.WorkflowRun, jobs []model.WorkflowJob) apiRun {
 	out := apiRun{
 		ID: run.ID, Number: run.Number, WorkflowPath: run.WorkflowPath, WorkflowName: run.WorkflowName, Event: run.Event,
-		Ref: runRefName(run.Ref), SHA: run.SHA, Status: string(run.Status), WaitingFor: runWaitingFor(run), Attempt: run.Attempt, Error: run.Error,
+		Ref: shortRef(run.Ref), SHA: run.SHA, Status: string(run.Status), WaitingFor: runWaitingFor(run), Attempt: run.Attempt, Error: run.Error,
 		HTMLURL:   h.Cfg.Server.BaseURL + actionsBase(repo) + "/runs/" + strconv.Itoa(run.Number),
 		CreatedAt: run.CreatedAt, StartedAt: run.StartedAt, FinishedAt: run.FinishedAt,
 	}
@@ -108,7 +108,7 @@ func (h *Handler) ListWorkflowRuns(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if filter.Event != "" && !slicesContains(runFilterEvents, filter.Event) {
-		writeError(w, http.StatusBadRequest, "event must be one of push, pull_request, schedule, manual")
+		writeError(w, http.StatusBadRequest, "event must be one of push, pull_request, merge_group, schedule, manual")
 		return
 	}
 	page, err := queryInt(r, "page", 1)

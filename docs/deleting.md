@@ -66,6 +66,8 @@ The item's routes under `/api/v1` answer `410` with `{"error":"issue was deleted
 
 ## Pull requests
 
+- **Merge queue.** Its entry leaves the [queue](./merge-queue.md) first. While the entry is merging, the answer is
+  `409`.
 - **Stacks.** A member leaves [as when it is closed](./stacked-prs.md#closing): the one above moves to its base and is
   restacked. In a read-only repository it is marked Needs restack instead. Several members go from the top down, so a
   whole Stack goes without a branch being rewritten.

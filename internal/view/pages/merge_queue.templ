@@ -1,0 +1,216 @@
+package pages
+
+import (
+	"fmt"
+	"slices"
+	"strconv"
+	"strings"
+
+	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/layout"
+)
+
+templ MergeQueue(data view.MergeQueueData) {
+	{{ repoPath := "/" + data.Owner + "/" + data.RepoName }}
+	@layout.Base(data.BasePage, "Merge queue · "+data.Owner+"/"+data.RepoName) {
+		<div class="flex flex-col gap-6">
+			<section class="flex flex-wrap items-start justify-between gap-4" aria-labelledby="queue-title">
+				<div class="min-w-0">
+					<p class="font-mono text-xs text-muted-foreground uppercase tracking-wider mb-2">
+						<a href={ templ.SafeURL(repoPath + "/pulls") } class="hover:underline">Pull requests</a>
+						<span aria-hidden="true">›</span>
+						<span aria-current="page">Merge queue</span>
+					</p>
+					<h1 id="queue-title" class="text-2xl font-semibold tracking-tight">Merge queue</h1>
+					<p class="mt-1 text-[13px] text-muted-foreground">Pull requests merge in this order, each after its checks pass on top of those ahead of it.</p>
+				</div>
+				<div class="flex flex-wrap items-center gap-2">
+					if len(data.Branches) > 1 || len(data.Branches) == 1 && !data.HasQueue {
+						<form method="GET" action={ templ.SafeURL(repoPath + "/queue") } class="flex items-center gap-2">
+							@components.Select(templ.Attributes{"name": "branch", "aria-label": "Branch", "wrapper": "w-fit", "class": "h-8 text-[13px]", "onchange": templ.JSUnsafeFuncCall("this.form.requestSubmit()")}) {
+								if !slices.Contains(data.Branches, data.Branch) {
+									<option value={ data.Branch } selected>{ data.Branch }</option>
+								}
+								for _, b := range data.Branches {
+									<option value={ b } selected?={ b == data.Branch }>{ b }</option>
+								}
+							}
+							<noscript>
+								@components.Button(components.ButtonOutline, components.ButtonSizeSM, templ.Attributes{"type": "submit"}) {
+									Show
+								}
+							</noscript>
+						</form>
+					}
+					if data.CanManage {
+						@components.LinkButton(repoPath+"/settings#branches", components.ButtonOutline, components.ButtonSizeSM, nil) {
+							Queue settings
+						}
+					}
+				</div>
+			</section>
+			if data.Untested {
+				<div role="status" class="rounded-md border border-warning/40 bg-warning/10 p-4 text-[13px]">
+					<p class="font-medium text-foreground">No Workflow on <span class="font-mono">{ data.Branch }</span> tests the queue</p>
+					<p class="mt-1 text-muted-foreground">Add <span class="font-mono text-foreground">merge_group:</span> under <span class="font-mono text-foreground">on:</span> in the Workflow that reports the required checks. Until then, only external CI can report them, and a pull request leaves the queue after { components.Count(data.TimeoutMinutes, "minute", "minutes") } without them.</p>
+				</div>
+			}
+			if len(data.Rows) > 0 {
+				<section aria-labelledby="queue-list-title" class="rounded-md border border-border bg-card">
+					<div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-border px-4 py-3">
+						<h2 id="queue-list-title" class="text-[13px] font-medium">{ strconv.Itoa(len(data.Rows)) + " in the queue for " }<span class="font-mono">{ data.Branch }</span></h2>
+						<p class="text-[12px] text-muted-foreground">{ strconv.Itoa(data.AtOnce) } tested at once <span aria-hidden="true">·</span> { components.Count(data.TimeoutMinutes, "minute", "minutes") } at most</p>
+					</div>
+					<ol class="divide-y divide-border">
+						for i, row := range data.Rows {
+							if row.Title == "" {
+								<li class="flex gap-3 px-4 py-3">
+									@queuePlace(i + 1)
+									<p class="flex min-h-6 items-center gap-2 text-[13.5px] text-muted-foreground">
+										@components.LockIcon("14")
+										A private pull request
+									</p>
+								</li>
+							} else {
+								@mergeQueueRow(data, row)
+							}
+						}
+					</ol>
+				</section>
+			} else {
+				<section class="bg-card border border-border rounded-lg p-5 sm:p-8 text-center" aria-labelledby="queue-empty-title">
+					if data.HasQueue {
+						<h2 id="queue-empty-title" class="text-base font-semibold">The queue is empty</h2>
+						<p class="mt-2 text-sm text-muted-foreground">Pull requests into <span class="font-mono">{ data.Branch }</span> merge through this queue. Add one from its page.</p>
+					} else {
+						<h2 id="queue-empty-title" class="text-base font-semibold">No merge queue</h2>
+						<p class="mt-2 text-sm text-muted-foreground">Pull requests into <span class="font-mono">{ data.Branch }</span> merge straight away. A branch protection rule can give it a queue.</p>
+					}
+					@components.LinkButton(repoPath+"/pulls", components.ButtonOutline, components.ButtonSizeSM, templ.Attributes{"class": "mt-4"}) {
+						Open pull requests
+					}
+				</section>
+			}
+		</div>
+	}
+}
+
+templ queuePlace(n int) {
+	<span class="grid h-6 w-6 shrink-0 place-items-center rounded-full border border-border bg-card font-mono text-xs text-muted-foreground"><span class="sr-only">Place </span>{ strconv.Itoa(n) }</span>
+}
+
+templ mergeQueueRow(data view.MergeQueueData, row view.MergeQueueRow) {
+	{{ q := row.Spot }}
+	<li class="group relative flex gap-3 px-4 py-3 hover:bg-accent has-[a:focus-visible]:bg-accent">
+		@queuePlace(q.Place)
+		<div class="min-w-0 flex-1 lg:grid lg:grid-cols-[minmax(0,1fr)_110px_120px_90px] lg:items-center lg:gap-x-4">
+			<div class="min-w-0">
+				<div class="flex flex-wrap items-center gap-2">
+					<a href={ templ.SafeURL(fmt.Sprintf("%s/pulls/%d", q.RepoPath, row.Top())) } class={ components.RowTitleLink }>{ row.Title }</a>
+					if n := len(row.Numbers); n > 1 {
+						@queueChip("Stack of " + strconv.Itoa(n))
+					}
+					if row.Fork {
+						@queueChip("Fork")
+					}
+				</div>
+				<p class="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-[12px] text-muted-foreground">
+					<span class="font-mono">{ queueNumbers(row) }</span>
+					<span class="opacity-50" aria-hidden="true">·</span>
+					<span>Added by { model.PersonName(q.AddedBy) }</span>
+					<span class="opacity-50" aria-hidden="true">·</span>
+					<span>{ components.StrategyTitle(q.Strategy) }</span>
+				</p>
+				<p class="mt-1 text-[12px] text-muted-foreground">
+					@components.QueueLine(q, "relative z-10 font-mono hover:text-foreground hover:underline")
+				</p>
+			</div>
+			<div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 lg:contents">
+				<span>
+					@queueStateBadge(q)
+				</span>
+				<span class="text-[12px]">
+					if q.Checks.Total == 0 {
+						<span class="max-lg:hidden text-muted-foreground" aria-hidden="true">–</span>
+					} else if q.ChecksURL != "" {
+						<a href={ templ.URL(q.ChecksURL) } class="relative z-10 inline-flex items-center gap-1.5 font-mono hover:underline">
+							@queueChecks(q)
+						</a>
+					} else {
+						<span class="inline-flex items-center gap-1.5 font-mono">
+							@queueChecks(q)
+						</span>
+					}
+				</span>
+				if data.CanWrite {
+					<span class="max-lg:ml-auto lg:text-right">
+						<button
+							type="button"
+							aria-label={ "Remove " + queueNumbers(row) }
+							hx-delete={ fmt.Sprintf("/api/v1/repos/%s/%s/pulls/%d/queue", data.Owner, data.RepoName, row.Top()) }
+							hx-swap="none"
+							hx-confirm={ removeFromQueueNote(row) }
+							data-confirm-title={ "Remove " + queueNumbers(row) + " from the queue?" }
+							data-confirm-label="Remove"
+							hx-on::after:request="if(event.target===this&&ctx.response&&ctx.response.status<400){sessionStorage.setItem('cz-toast',JSON.stringify({type:'success',message:'Removed from the merge queue'}));location.reload();}"
+							class="relative z-10 h-8 px-3 rounded-md text-[13px] font-medium text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+						>
+							Remove
+						</button>
+					</span>
+				}
+			</div>
+		</div>
+	</li>
+}
+
+templ queueChip(label string) {
+	<span class="inline-flex items-center h-[18px] px-1.5 rounded-sm border border-border text-[11px] font-medium text-muted-foreground">{ label }</span>
+}
+
+templ queueStateBadge(q components.QueueSpot) {
+	if q.Failed() {
+		@components.Badge(components.BadgeWarning) {
+			Check failed
+		}
+	} else {
+		@components.Badge(components.BadgeNeutral) {
+			{ queueStateLabel(q.State) }
+		}
+	}
+}
+
+func queueStateLabel(s model.MergeQueueState) string {
+	switch s {
+	case model.MergeQueueTesting:
+		return "Testing"
+	case model.MergeQueueLanding:
+		return "Merging"
+	}
+	return "Waiting"
+}
+
+templ queueChecks(q components.QueueSpot) {
+	@components.RunStatusIconSized(q.Checks.State(), 13)
+	if q.Failed() {
+		{ fmt.Sprintf("%d/%d", q.Checks.Failed, q.Checks.Total) }
+		<span class="sr-only">{ " checks failed" }</span>
+	} else {
+		{ fmt.Sprintf("%d/%d", q.Checks.Passed, q.Checks.Total) }
+		<span class="sr-only">{ " checks passed" }</span>
+	}
+}
+
+func queueNumbers(row view.MergeQueueRow) string {
+	out := make([]string, len(row.Numbers))
+	for i, n := range row.Numbers {
+		out[i] = "#" + strconv.Itoa(n)
+	}
+	return strings.Join(out, ", ")
+}
+
+func removeFromQueueNote(row view.MergeQueueRow) string {
+	return components.Pluralize(len(row.Numbers), "It stays", "They stay") + " open. The pull requests behind " + components.Pluralize(len(row.Numbers), "it", "them") + " are tested again without " + components.Pluralize(len(row.Numbers), "it", "them") + "."
+}

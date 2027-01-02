@@ -14,6 +14,8 @@ A **Run** is one execution of one Workflow for one commit, numbered per Reposito
 - a pull request that is opened, reopened or has new commits (`opened`, `reopened`, `synchronize`), run for the head
   commit;
 - a time in a Workflow's `on.schedule`, on the default branch ([Schedule](#schedule));
+- a [merge queue](./merge-queue.md#ci) that built the commit a pull request would leave on its base branch
+  (`merge_group`);
 - **Run workflow** on the Actions tab, or `POST /api/v1/repos/{owner}/{repo}/actions/dispatch`, for a Workflow with
   `workflow_dispatch`. It takes the name of a branch or a tag only, whoever asks. A commit SHA and `refs/pull/<n>/head`
   are refused. The reason is that either may hold a fork's code, and the Run gets the repository's secrets with no
@@ -59,25 +61,26 @@ it with the same 404 as a repository that does not exist.
 Scheduling limits (`ci.*`) are in [configuration](./configuration.md) (the `ci.*` rows). `/admin/runners` lists the five
 scheduling limits read-only, with a link to that reference for changing one. Each has a plain label with its unit
 (**Longest job, minutes** for `ci.max_job_minutes`) and the key beneath it. A new Run past `ci.max_queued_runs_per_repo`
-cancels the repository's oldest `queued` Run. A new push cancels the older queued Runs of the same Workflow and ref.
-`concurrency` with `cancel-in-progress` also stops running ones in the same group. A Job queued for more than 24 hours
-is cancelled as "no runner".
+cancels the repository's oldest `queued` Run, but never one of a [merge queue](./merge-queue.md#ci). A new push cancels
+the older queued Runs of the same Workflow and ref. `concurrency` with `cancel-in-progress` also stops running ones in
+the same group. Put `${{ github.ref }}` in the group when a merge queue runs the Workflow. Otherwise the Runs of its
+entries cancel each other. A Job queued for more than 24 hours is cancelled as "no runner".
 
 ## Supported keys
 
-| Level                                            | Keys                                                                                                                                                                                                                                                |
-| ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Workflow                                         | `name`, `on`, `env`, `concurrency` (`group`, `cancel-in-progress`), `defaults` (`run`), `permissions`, `jobs`                                                                                                                                       |
-| `on`                                             | `push` (`branches`, `tags`, `paths`, `paths-ignore`), `pull_request` (`types`: `opened`, `reopened`, `synchronize`; `paths`, `paths-ignore`), `schedule` (`cron`), `workflow_dispatch` (`inputs`), `workflow_call` (`inputs`, `secrets`, `outputs`) |
-| Job                                              | `name`, `runs-on`, `needs`, `if`, `env`, `container` (image string), `timeout-minutes`, `strategy`, `defaults` (`run`), `permissions`, `services`, `cache`, `steps`, `outputs`, `artifacts`, `environment` (`name`, `url`)                          |
-| Job that calls a [Workflow](#reusable-workflows) | `name`, `uses`, `with`, `secrets`, `needs`, `if`, `strategy`, `permissions`                                                                                                                                                                         |
-| `defaults.run`                                   | `shell`, `working-directory`                                                                                                                                                                                                                        |
-| `services.<name>`                                | `image`, `env`, `credentials` (`username`, `password`), `options` (health flags)                                                                                                                                                                    |
-| `strategy`                                       | `matrix` (axes, `include`, `exclude`), `fail-fast`                                                                                                                                                                                                  |
-| Step                                             | `id`, `name`, `run`, `env`, `if`, `timeout-minutes`, `working-directory`, `shell` (`sh` or `bash`)                                                                                                                                                  |
-| Step that calls an [action](#actions)            | `id`, `name`, `uses`, `with`, `env`, `if`, `timeout-minutes`                                                                                                                                                                                        |
-| `artifacts` (a Cloudzilla extension)             | a list of `{name, path}` on the Job                                                                                                                                                                                                                 |
-| `cache` (a Cloudzilla extension)                 | a list of `{key, path, restore-keys}` on the Job                                                                                                                                                                                                    |
+| Level                                            | Keys                                                                                                                                                                                                                                                                                             |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Workflow                                         | `name`, `on`, `env`, `concurrency` (`group`, `cancel-in-progress`), `defaults` (`run`), `permissions`, `jobs`                                                                                                                                                                                    |
+| `on`                                             | `push` (`branches`, `tags`, `paths`, `paths-ignore`), `pull_request` (`types`: `opened`, `reopened`, `synchronize`; `paths`, `paths-ignore`), `merge_group` (`types`: `checks_requested`), `schedule` (`cron`), `workflow_dispatch` (`inputs`), `workflow_call` (`inputs`, `secrets`, `outputs`) |
+| Job                                              | `name`, `runs-on`, `needs`, `if`, `env`, `container` (image string), `timeout-minutes`, `strategy`, `defaults` (`run`), `permissions`, `services`, `cache`, `steps`, `outputs`, `artifacts`, `environment` (`name`, `url`)                                                                       |
+| Job that calls a [Workflow](#reusable-workflows) | `name`, `uses`, `with`, `secrets`, `needs`, `if`, `strategy`, `permissions`                                                                                                                                                                                                                      |
+| `defaults.run`                                   | `shell`, `working-directory`                                                                                                                                                                                                                                                                     |
+| `services.<name>`                                | `image`, `env`, `credentials` (`username`, `password`), `options` (health flags)                                                                                                                                                                                                                 |
+| `strategy`                                       | `matrix` (axes, `include`, `exclude`), `fail-fast`                                                                                                                                                                                                                                               |
+| Step                                             | `id`, `name`, `run`, `env`, `if`, `timeout-minutes`, `working-directory`, `shell` (`sh` or `bash`)                                                                                                                                                                                               |
+| Step that calls an [action](#actions)            | `id`, `name`, `uses`, `with`, `env`, `if`, `timeout-minutes`                                                                                                                                                                                                                                     |
+| `artifacts` (a Cloudzilla extension)             | a list of `{name, path}` on the Job                                                                                                                                                                                                                                                              |
+| `cache` (a Cloudzilla extension)                 | a list of `{key, path, restore-keys}` on the Job                                                                                                                                                                                                                                                 |
 
 `on: push` alone, or a list of events, is accepted. `pull_request` defaults to all three types. `timeout-minutes`
 defaults to 60 and may not pass 360.
@@ -136,6 +139,7 @@ What counts as changed:
 | First push of a branch | The merge base with the default branch with the new tip                         |
 | Push of a tag          | Nothing: path filters are ignored                                               |
 | `pull_request`         | The merge base with the base branch with the head: every file the Files tab has |
+| `merge_group`          | Nothing: the event takes no path filters                                        |
 
 The filter matches, and the Workflow runs, when nothing is known to have changed:
 
@@ -414,12 +418,13 @@ A cache from an arm64 runner is a miss on an amd64 one, and so is one saved with
 
 **Who sees which cache:**
 
-| Run                                 | Saves to           | Restores from                                  |
-| ----------------------------------- | ------------------ | ---------------------------------------------- |
-| Push or dispatch on a branch or tag | that ref           | that ref, then the default branch              |
-| Schedule                            | the default branch | the default branch                             |
-| Pull request of the same repository | the pull request   | the pull request, its base, the default branch |
-| Fork pull request, approved or not  | nothing            | nothing                                        |
+| Run                                 | Saves to           | Restores from                                                                   |
+| ----------------------------------- | ------------------ | ------------------------------------------------------------------------------- |
+| Push or dispatch on a branch or tag | that ref           | that ref, then the default branch                                               |
+| Schedule                            | the default branch | the default branch                                                              |
+| Pull request of the same repository | the pull request   | the pull request, its base, the default branch                                  |
+| Fork pull request, approved or not  | nothing            | nothing                                                                         |
+| [Merge queue](./merge-queue.md#ci)  | nothing            | the base branch of the queue, the default branch; nothing with a fork's changes |
 
 A [private branch](#private-branches)'s caches stay with its invite list: a branch that takes the name later has its
 own.
@@ -709,8 +714,8 @@ A Job reaches its environment once its `needs` are finished and its `if` is true
 1. **A fork's Run is refused.** The Job fails with "a pull request from a fork can't deploy", even after the Run was
    approved.
 2. **Branches and tags.** Two lists of patterns, as in `on.push`. The Run's ref must match the list of its own kind. A
-   pull request's Run is neither, so it can only use an environment without this rule. A ref that isn't allowed fails
-   the Job. A new environment allows the default branch only.
+   pull request's Run and a merge queue's are neither, so they can only use an environment without this rule. A ref that
+   isn't allowed fails the Job. A new environment allows the default branch only.
 3. **Required reviewers.** Up to 6 users and teams. One approval is enough, and one rejection fails the Job. A reviewer
    needs read access, checked when they decide, and a team counts only in the organization that owns the repository. If
    deleting accounts empties the list, the environment stays closed until an administrator adds a reviewer.
@@ -1024,6 +1029,9 @@ another host before the approval, unless the fork's `.cloudzilla/workflows/` and
 the base branch's. An approved fork Run gets no secrets. Its [Workflow token](#the-workflow-token) only reads the base
 repository, for as long as the pull request's author can read it too. A reader never sees **Approve**, and being an
 [approved contributor](./contributions.md#approved-contributors) spares nobody the approval.
+
+A writer who adds a fork's pull request to a [merge queue](./merge-queue.md#pull-requests-from-a-fork) on its page
+approves the Runs of that commit there. They get no secrets and a token that only reads, too.
 
 A fork pull request is a [cross-repository pull request](./pr-merge.md#pull-requests-from-a-fork). Its Run belongs to
 the base repository, but the commit lives in the head repository. The Job's clone URL and its per-job token therefore

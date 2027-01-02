@@ -35,6 +35,7 @@ const (
 	RunEventPull     = "pull_request"
 	RunEventDispatch = "workflow_dispatch"
 	RunEventSchedule = "schedule"
+	RunEventQueue    = "merge_group"
 )
 
 type WorkflowSchedule struct {

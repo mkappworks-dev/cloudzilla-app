@@ -45,6 +45,8 @@ type runTrigger struct {
 	userID int64
 	// A pull request from another repository: its Run waits for approval and gets no secrets.
 	fork bool
+	// A commit that the base's writers didn't push themselves: its Run gets no secrets but waits for nobody.
+	untrusted bool
 	// The repository whose git holds sha; the head repository for a fork pull request.
 	source   *model.Repository
 	onlyPath string
@@ -201,6 +203,29 @@ func (s *WorkflowRunService) OnPullRequest(ctx context.Context, base, head *mode
 	s.logCreate(base, err)
 }
 
+// OnQueueCommit starts the Runs that test the commit a merge queue built for pr, in place of those of an older commit.
+// untrusted is a commit with changes that nobody who can write to repo pushed: its Runs get no secrets.
+func (s *WorkflowRunService) OnQueueCommit(ctx context.Context, repo *model.Repository, pr *model.PullRequest, sha string, userID int64, untrusted bool) error {
+	if err := s.CancelQueueRuns(ctx, repo, pr.Number); err != nil {
+		return err
+	}
+	_, err := s.createRuns(ctx, repo, runTrigger{
+		event: model.RunEventQueue, action: "checks_requested", ref: QueueRef(pr.Number).String(), sha: sha, pull: pr,
+		userID: userID, source: repo, untrusted: untrusted,
+	})
+	return err
+}
+
+func (s *WorkflowRunService) CancelQueueRuns(ctx context.Context, repo *model.Repository, number int) error {
+	return s.runs.InTx(ctx, func(ctx context.Context, tx *store.WorkflowRunTx) error {
+		open, err := tx.OpenQueueRuns(ctx, repo.ID, QueueRef(number).String())
+		if err != nil || len(open) == 0 {
+			return err
+		}
+		return s.cancelAll(ctx, tx, repo, open, "The merge queue no longer needs it")
+	})
+}
+
 func (s *WorkflowRunService) logCreate(repo *model.Repository, err error) {
 	if err != nil {
 		slog.Error("workflow runs: create failed", "repo_id", repo.ID, "owner", repo.OwnerName, "repo", repo.Name, "error", err)
@@ -321,7 +346,7 @@ func (s *WorkflowRunService) createRun(ctx context.Context, repo *model.Reposito
 	wf, uses, parseErr := s.parseHead(f.Path, f.Content, f.Err)
 	run := &model.WorkflowRun{
 		RepoID: repo.ID, WorkflowPath: f.Path, WorkflowName: workflowStem(f.Path), WorkflowContent: string(f.Content),
-		Event: t.event, Ref: t.ref, SHA: t.sha, Attempt: 1, Status: model.CIStatusQueued, NoSecrets: t.fork, Error: parseErr,
+		Event: t.event, Ref: t.ref, SHA: t.sha, Attempt: 1, Status: model.CIStatusQueued, NoSecrets: t.fork || t.untrusted, Error: parseErr,
 		Starters: t.starters,
 	}
 	if t.pull != nil {
@@ -431,6 +456,11 @@ func (s *WorkflowRunService) passSkippedChecks(ctx context.Context, repo *model.
 				return err
 			}
 		}
+		result := checksPassed
+		if run.NoSecrets {
+			result = checksUnread
+		}
+		s.checksChanged(tx, run, result)
 		return nil
 	})
 }

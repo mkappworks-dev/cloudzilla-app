@@ -36,6 +36,9 @@ Import shows every change first, and then applies all of them or none.
       "require_signed_commits": false,
       "require_code_owner_review": false,
       "allow_admin_bypass": false,
+      "merge_queue": true,
+      "merge_queue_builds": 3,
+      "merge_queue_timeout_minutes": 60,
       "restrict_pushes": true,
       "push_allowlist": ["ada", "acme/release-managers"],
       "restrict_merges": false,
@@ -89,12 +92,15 @@ sections it should touch:
 - **A missing section** is left alone.
 - **A field missing from an item that exists** keeps its value.
 - **A field missing from a new item** takes the form's default:
-  - A branch rule blocks force pushes and ignores approvals of older commits.
+  - A branch rule blocks force pushes and ignores approvals of older commits. It has no merge queue, and the queue's
+    numbers are 3 and 60.
   - A tag rule lets writers create the tags and nobody move or delete them.
   - A label is `#e5e5e5`.
   - An environment allows only the default branch.
 - **`restrict_pushes`, `restrict_merges` and `restrict_creation`** may be left out when the list next to them names
   somebody: the rule is then restricted. `false` beside a list with names is refused.
+- **`merge_queue`** needs at least one name in `require_status_checks`. `merge_queue_builds` is from 1 to 10, and
+  `merge_queue_timeout_minutes` from 5 to 1440.
 - **`max_file_bytes`** is in bytes, up to 2 GB, and 0 is no limit. An empty `commit_message_pattern` takes any message.
 
 - **`contributions`** takes `everyone`, `approved` or `writers` for each action. `approved_contributors` replaces the

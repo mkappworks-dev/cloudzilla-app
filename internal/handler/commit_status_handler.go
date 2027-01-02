@@ -1,7 +1,6 @@
 package handler
 
 import (
-	"context"
 	"encoding/json"
 	"errors"
 	"log/slog"
@@ -81,21 +80,8 @@ func (h *Handler) CreateStatus(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	go func(owner, repoName, sha string) {
-		ctx := context.Background()
-		openPRs, err := h.Services.Pull.ListOpen(ctx, owner, repoName)
-		if err != nil {
-			return
-		}
-		for _, pr := range openPRs {
-			if !pr.AutoMergeEnabled {
-				continue
-			}
-			if h.mergesHead(ctx, owner, repoName, &pr, sha) {
-				h.tryAutoMerge(owner, repoName, pr.ID)
-			}
-		}
-	}(owner, repoName, sha)
+	go h.Services.Merge.ChecksChanged(owner, repoName, sha, false)
+	h.Services.MergeQueue.Wake(repo.ID)
 
 	writeJSON(w, http.StatusCreated, cs)
 }

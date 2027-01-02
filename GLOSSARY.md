@@ -66,6 +66,15 @@ merged.
 **Needs restack** — a Child the server could not Restack (a conflict or a protected branch), waiting for someone to
 resolve the conflict or Restack it locally.
 
+**Merge queue** — the Pull requests waiting to merge into one branch, in order, each tested on top of those ahead of it.
+Not "merge train".
+
+**Entry** — one Pull request in a Merge queue, or a Stack member with those below it. It joins, leaves or **lands**: its
+branch moves to its Queue commit.
+
+**Queue commit** — the commit that an Entry would leave on the branch. The required checks run on it, and the branch
+gets exactly that commit.
+
 **Contribution level** — who can do one of four things in a Repository (open Pull requests, open issues, start
 discussions, comment and react): everyone who can read it, people with write access and Approved contributors, or people
 with write access.

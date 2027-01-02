@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"strconv"
@@ -66,7 +67,7 @@ func (h *Handler) CreateBranchProtection(w http.ResponseWriter, r *http.Request)
 	if requireReviewCount < 0 {
 		requireReviewCount = 0
 	}
-	blockForcePush := r.FormValue("block_force_push") == "true"
+	blockForcePush := formFlag(r, "block_force_push", false)
 
 	var statusChecks model.StringSlice
 	if raw := strings.TrimSpace(r.FormValue("require_status_checks")); raw != "" {
@@ -83,7 +84,7 @@ func (h *Handler) CreateBranchProtection(w http.ResponseWriter, r *http.Request)
 		RequireReviewCount:  requireReviewCount,
 		RequireStatusChecks: statusChecks,
 		BlockForcePush:      blockForcePush,
-		RequirePullRequest:  r.FormValue("require_pull_request") == "true",
+		RequirePullRequest:  formFlag(r, "require_pull_request", false),
 		// On unless the request turns it off, so a rule made without the field still protects reviews.
 		IgnoreStaleApprovals:   formFlag(r, "ignore_stale_approvals", true),
 		RequireResolvedThreads: formFlag(r, "require_resolved_threads", false),
@@ -91,11 +92,14 @@ func (h *Handler) CreateBranchProtection(w http.ResponseWriter, r *http.Request)
 		RequireCodeOwnerReview: formFlag(r, "require_code_owner_review", false),
 		AllowAdminBypass:       formFlag(r, "allow_admin_bypass", false),
 	}
+	if !formMergeQueue(w, r, bp) {
+		return
+	}
 	if !h.resolveAllowlists(w, r, repo, bp) {
 		return
 	}
 	if err := h.Services.BranchProtection.Create(r.Context(), bp); err != nil {
-		if errors.Is(err, service.ErrInvalidPattern) {
+		if errors.Is(err, service.ErrInvalidPattern) || errors.Is(err, service.ErrMergeQueueSettings) {
 			writeError(w, http.StatusUnprocessableEntity, err.Error())
 			return
 		}
@@ -105,13 +109,7 @@ func (h *Handler) CreateBranchProtection(w http.ResponseWriter, r *http.Request)
 
 	if r.Header.Get("HX-Request") == "true" {
 		rules, _ := h.Services.BranchProtection.List(r.Context(), repo.ID)
-		h.render(w, r, fragments.BranchProtections(view.BranchProtectionsFragData{
-			Owner:     owner,
-			RepoName:  repoName,
-			RepoID:    repo.ID,
-			Rules:     rules,
-			CanManage: true,
-		}))
+		h.render(w, r, fragments.BranchProtections(h.branchRules(r.Context(), repo, rules, true)))
 		return
 	}
 	writeJSON(w, http.StatusCreated, bp)
@@ -147,7 +145,7 @@ func (h *Handler) UpdateBranchProtection(w http.ResponseWriter, r *http.Request)
 	if requireReviewCount < 0 {
 		requireReviewCount = 0
 	}
-	blockForcePush := r.FormValue("block_force_push") == "true"
+	blockForcePush := formFlag(r, "block_force_push", false)
 
 	var statusChecks model.StringSlice
 	if raw := strings.TrimSpace(r.FormValue("require_status_checks")); raw != "" {
@@ -163,36 +161,52 @@ func (h *Handler) UpdateBranchProtection(w http.ResponseWriter, r *http.Request)
 		writeError(w, http.StatusUnprocessableEntity, "failed to update branch protection")
 		return
 	}
+	if pattern := strings.TrimSpace(r.FormValue("pattern")); pattern != "" {
+		existing.Pattern = pattern
+	}
 	existing.RequireReviewCount = requireReviewCount
 	existing.RequireStatusChecks = statusChecks
 	existing.BlockForcePush = blockForcePush
-	existing.RequirePullRequest = r.FormValue("require_pull_request") == "true"
+	existing.RequirePullRequest = formFlag(r, "require_pull_request", false)
 	existing.IgnoreStaleApprovals = formFlag(r, "ignore_stale_approvals", existing.IgnoreStaleApprovals)
 	existing.RequireResolvedThreads = formFlag(r, "require_resolved_threads", existing.RequireResolvedThreads)
 	existing.RequireSignedCommits = formFlag(r, "require_signed_commits", existing.RequireSignedCommits)
 	existing.RequireCodeOwnerReview = formFlag(r, "require_code_owner_review", existing.RequireCodeOwnerReview)
 	existing.AllowAdminBypass = formFlag(r, "allow_admin_bypass", existing.AllowAdminBypass)
+	if !formMergeQueue(w, r, existing) {
+		return
+	}
 	existing.PushAllowances, existing.MergeAllowances = nil, nil
 	if !h.resolveAllowlists(w, r, repo, existing) {
 		return
 	}
 	if err := h.Services.BranchProtection.Update(r.Context(), repo.ID, existing); err != nil {
+		if errors.Is(err, service.ErrInvalidPattern) || errors.Is(err, service.ErrMergeQueueSettings) {
+			writeError(w, http.StatusUnprocessableEntity, err.Error())
+			return
+		}
 		writeError(w, http.StatusUnprocessableEntity, "failed to update branch protection")
 		return
 	}
 
 	if r.Header.Get("HX-Request") == "true" {
 		rules, _ := h.Services.BranchProtection.List(r.Context(), repo.ID)
-		h.render(w, r, fragments.BranchProtections(view.BranchProtectionsFragData{
-			Owner:     owner,
-			RepoName:  repoName,
-			RepoID:    repo.ID,
-			Rules:     rules,
-			CanManage: true,
-		}))
+		h.render(w, r, fragments.BranchProtections(h.branchRules(r.Context(), repo, rules, true)))
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
+}
+
+func (h *Handler) branchRules(ctx context.Context, repo *model.Repository, rules []*model.BranchProtection, canManage bool) view.BranchProtectionsFragData {
+	out := view.BranchProtectionsFragData{
+		Owner: repo.OwnerName, RepoName: repo.Name, RepoID: repo.ID, Rules: rules, CanManage: canManage, Untested: map[int64]bool{},
+	}
+	for _, rule := range rules {
+		if rule.MergeQueue && rule.OneBranch() {
+			out.Untested[rule.ID] = h.queueUntested(ctx, repo, rule.Pattern)
+		}
+	}
+	return out
 }
 
 func (h *Handler) DeleteBranchProtection(w http.ResponseWriter, r *http.Request) {
@@ -223,16 +237,37 @@ func (h *Handler) DeleteBranchProtection(w http.ResponseWriter, r *http.Request)
 
 	if r.Header.Get("HX-Request") == "true" {
 		rules, _ := h.Services.BranchProtection.List(r.Context(), repo.ID)
-		h.render(w, r, fragments.BranchProtections(view.BranchProtectionsFragData{
-			Owner:     owner,
-			RepoName:  repoName,
-			RepoID:    repo.ID,
-			Rules:     rules,
-			CanManage: true,
-		}))
+		h.render(w, r, fragments.BranchProtections(h.branchRules(r.Context(), repo, rules, true)))
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
+}
+
+func formMergeQueue(w http.ResponseWriter, r *http.Request, bp *model.BranchProtection) bool {
+	bp.MergeQueue = formFlag(r, "merge_queue", bp.MergeQueue)
+	for _, f := range []struct {
+		field string
+		into  *int
+		def   int
+	}{
+		{"merge_queue_builds", &bp.MergeQueueBuilds, model.DefaultMergeQueueBuilds},
+		{"merge_queue_timeout_minutes", &bp.MergeQueueTimeoutMinutes, model.DefaultMergeQueueTimeoutMinutes},
+	} {
+		if bp.ID == 0 {
+			*f.into = f.def
+		}
+		raw := strings.TrimSpace(r.FormValue(f.field))
+		if raw == "" {
+			continue
+		}
+		n, err := strconv.Atoi(raw)
+		if err != nil {
+			writeFieldError(w, http.StatusUnprocessableEntity, f.field, f.field+" must be a whole number")
+			return false
+		}
+		*f.into = n
+	}
+	return true
 }
 
 // formFlag reads a checkbox that follows a hidden "false" input of the same name, so the last value wins; a request

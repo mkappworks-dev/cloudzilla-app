@@ -65,6 +65,7 @@ type Workflow struct {
 type Triggers struct {
 	Push        *PushTrigger
 	PullRequest *PullRequestTrigger
+	MergeGroup  bool
 	Dispatch    bool
 	Call        *CallTrigger
 	// In declaration order, which is the order the Run workflow form shows.
@@ -564,6 +565,9 @@ func (d *decoder) triggers(n *yaml.Node) Triggers {
 			t.Push = d.push(v)
 		case "pull_request":
 			t.PullRequest = d.pullRequest(v)
+		case "merge_group":
+			t.MergeGroup = true
+			d.mergeGroup(v)
 		case "schedule":
 			t.Schedule = d.schedule(at, v)
 		case "workflow_call":
@@ -671,6 +675,21 @@ func (d *decoder) pullRequest(v *yaml.Node) *PullRequestTrigger {
 	})
 	d.onePathFilter(seen, "pull_request")
 	return p
+}
+
+func (d *decoder) mergeGroup(v *yaml.Node) {
+	if v == nil || isNull(v) {
+		return
+	}
+	d.mapping(v, "merge_group", map[string]func(k, v *yaml.Node){
+		"types": func(_, v *yaml.Node) {
+			for _, ty := range d.strList(v, "types") {
+				if ty != "checks_requested" {
+					d.errAt(deref(v), "merge_group type %q is not supported (use checks_requested)", ty)
+				}
+			}
+		},
+	})
 }
 
 type rawJob struct {

@@ -31,6 +31,7 @@ const (
 	NotifDeletionRequested   NotificationType = "deletion_requested"
 	NotifDeletionApproved    NotificationType = "deletion_approved"
 	NotifDeletionDeclined    NotificationType = "deletion_declined"
+	NotifLeftMergeQueue      NotificationType = "merge_queue_left"
 )
 
 // Must list every NotificationType and stay in step with the notifications_type_check constraint.
@@ -61,6 +62,7 @@ var AllNotificationTypes = []NotificationType{
 	NotifDeletionRequested,
 	NotifDeletionApproved,
 	NotifDeletionDeclined,
+	NotifLeftMergeQueue,
 }
 
 type Notification struct {

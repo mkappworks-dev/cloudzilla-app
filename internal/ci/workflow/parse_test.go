@@ -197,6 +197,8 @@ func TestRejectedAndUnknownKeys(t *testing.T) {
 		{"unknown step key", "on: push\njobs:\n  a:\n    runs-on: x\n    steps:\n      - run: x\n        with: foo\n", 7, `unknown key "with"`},
 		{"unknown event", "on: release\njobs: {}\n", 1, `unknown key "release"`},
 		{"inputs on push", "on:\n  push:\n    inputs: {}\njobs: {}\n", 3, `unknown key "inputs"`},
+		{"bad merge_group type", "on:\n  merge_group:\n    types: [destroyed]\njobs: {}\n", 3, `merge_group type "destroyed" is not supported`},
+		{"merge_group paths", "on:\n  merge_group:\n    paths: ['a']\njobs: {}\n", 3, `unknown key "paths"`},
 		{"bad pull_request type", "on:\n  pull_request:\n    types: [closed]\njobs: {}\n", 3, `pull_request type "closed" is not supported`},
 		{"bad shell", "on: push\njobs:\n  a:\n    runs-on: x\n    steps:\n      - run: x\n        shell: pwsh\n", 7, `shell must be "sh" or "bash"`},
 		{"step without run", "on: push\njobs:\n  a:\n    runs-on: x\n    steps:\n      - name: only\n", 6, `step requires "run"`},

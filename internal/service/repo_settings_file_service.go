@@ -207,6 +207,7 @@ func branchRuleSettings(r *model.BranchProtection) model.BranchRuleSettings {
 		BlockForcePush: r.BlockForcePush, RequirePullRequest: r.RequirePullRequest, IgnoreStaleApprovals: r.IgnoreStaleApprovals,
 		RequireResolvedThreads: r.RequireResolvedThreads, RequireSignedCommits: r.RequireSignedCommits,
 		RequireCodeOwnerReview: r.RequireCodeOwnerReview, AllowAdminBypass: r.AllowAdminBypass,
+		MergeQueue: r.MergeQueue, MergeQueueBuilds: r.MergeQueueBuilds, MergeQueueTimeout: r.MergeQueueTimeoutMinutes,
 		RestrictPushes: r.RestrictPushes, PushAllowlist: []string{}, RestrictMerges: r.RestrictMerges, MergeAllowlist: []string{},
 	}
 	if r.RestrictPushes {

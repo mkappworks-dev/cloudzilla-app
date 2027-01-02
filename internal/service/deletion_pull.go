@@ -72,6 +72,12 @@ func (s *DeletionService) purgePull(ctx context.Context, repo *model.Repository,
 	if err != nil {
 		return nil, left, err
 	}
+	// The ref of an entry is named after its top pull request, which need not be this one.
+	if s.queue != nil {
+		if err := s.queue.Deleting(ctx, repo, pr.ID); err != nil {
+			return nil, left, fmt.Errorf("leave the merge queue: %w", err)
+		}
+	}
 	// Before the lock below, which the restack of the member above takes itself.
 	if err := s.stacks.Deleting(ctx, repo, actor, pr); err != nil {
 		return nil, left, fmt.Errorf("leave the stack: %w", err)
@@ -103,12 +109,14 @@ func (s *DeletionService) cleanUpPull(ctx context.Context, left model.DeletionCl
 	for _, sha := range left.Commits {
 		tips = append(tips, plumbing.NewHash(sha))
 	}
-	ref, err := git.Reference(name, true)
-	switch {
-	case err == nil:
-		tips = append(tips, ref.Hash())
-	case !errors.Is(err, plumbing.ErrReferenceNotFound):
-		return err
+	for _, n := range []plumbing.ReferenceName{name, QueueRef(left.Number)} {
+		ref, err := git.Reference(n, true)
+		switch {
+		case err == nil:
+			tips = append(tips, ref.Hash())
+		case !errors.Is(err, plumbing.ErrReferenceNotFound):
+			return err
+		}
 	}
 	commits, blobs, err := s.refs.unheld(ctx, repo, git, tips)
 	if err != nil {
@@ -119,6 +127,9 @@ func (s *DeletionService) cleanUpPull(ctx context.Context, left model.DeletionCl
 			return err
 		}
 		s.symbols.Reread(repo.ID)
+	}
+	if err := git.Storer.RemoveReference(QueueRef(left.Number)); err != nil {
+		return err
 	}
 	return git.Storer.RemoveReference(name)
 }
@@ -137,7 +148,7 @@ func (s *RefAccessService) unheld(ctx context.Context, repo *model.Repository, g
 	if err != nil {
 		return nil, nil, err
 	}
-	held := RefView{repo: repo, limits: &refLimits{svc: s, lists: lists}}.commitCheck(ctx, git)
+	held := RefView{repo: repo, limits: &refLimits{svc: s, lists: lists, unqueued: true}}.commitCheck(ctx, git)
 	lost := map[plumbing.Hash]bool{}
 	for _, c := range added {
 		if ok, err := held(c.Hash); err != nil {

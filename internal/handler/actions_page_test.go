@@ -542,3 +542,15 @@ func TestActionsList_ScheduleFilterAndWording(t *testing.T) {
 	page := e.get(t, e.base()+"?event=schedule", e.reader.token, http.StatusOK)
 	mustContain(t, page, `/runs/1"`, "<span>Scheduled</span>", `<option value="schedule" selected>`)
 }
+
+func TestActionsList_AMergeQueueRunNamesItsPullRequestAndBaseBranch(t *testing.T) {
+	e := newActionsEnv(t)
+	pull := seedOpenPull(t, e.db, seededRepo{id: e.r.id, owner: e.r.owner})
+	testutil.Exec(t, e.db, `UPDATE workflow_runs SET event = 'merge_group', ref = 'refs/queue/7', pull_request_id = $2 WHERE repo_id = $1`, e.r.id, pull)
+	for _, path := range []string{e.base() + "?event=merge_group", e.base() + "/runs/1"} {
+		page := e.get(t, path, e.reader.token, http.StatusOK)
+		mustContain(t, page, "Merge queue for", "/pulls/1", ">main<")
+		mustNotContain(t, page, "refs/queue/7")
+	}
+	mustContain(t, e.get(t, e.base()+"?event=push", e.reader.token, http.StatusOK), "No runs match these filters.")
+}

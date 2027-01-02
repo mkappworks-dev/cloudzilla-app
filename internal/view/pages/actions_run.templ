@@ -101,7 +101,7 @@ templ runHead(d view.ActionsRunData) {
 		<a href={ templ.SafeURL(d.WorkflowURL) } class="font-mono hover:text-foreground hover:underline">{ d.WorkflowPath }</a>
 		<span aria-hidden="true">·</span>
 		if d.PullNumber > 0 {
-			<span>Pull request <a href={ templ.SafeURL(d.PullURL) } class="hover:text-foreground hover:underline">#{ strconv.Itoa(d.PullNumber) }</a> by { d.PullBy }</span>
+			<span>{ pullRunLabel(d.Queue) } <a href={ templ.SafeURL(d.PullURL) } class="hover:text-foreground hover:underline">#{ strconv.Itoa(d.PullNumber) }</a> by { d.PullBy }</span>
 		} else {
 			<span>{ d.Trigger }</span>
 		}

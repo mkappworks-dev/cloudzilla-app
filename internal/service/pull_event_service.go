@@ -11,10 +11,17 @@ import (
 
 type PullEventService struct {
 	events *store.PullEventStore
+	queue  *MergeQueueService
 }
 
 func NewPullEventService(events *store.PullEventStore) *PullEventService {
 	return &PullEventService{events: events}
+}
+
+// WithMergeQueue wakes the queue for the events that take a pull request out of it.
+func (s *PullEventService) WithMergeQueue(q *MergeQueueService) *PullEventService {
+	s.queue = q
+	return s
 }
 
 // A failed write must not fail the action that triggered it: callers log the returned error and continue.
@@ -38,6 +45,10 @@ func (s *PullEventService) RecordBestEffort(ctx context.Context, pr *model.PullR
 	}
 	if err := s.Record(ctx, pr.ID, actorID, actorName, eventType, detail); err != nil {
 		slog.Warn("pull event not recorded; timeline will be incomplete", "pull_id", pr.ID, "pull_number", pr.Number, "type", eventType, "error", err)
+	}
+	switch eventType {
+	case model.PullEventClosed, model.PullEventDrafted, model.PullEventBaseChanged, model.PullEventRestacked, model.PullEventNeedsRestack, model.PullEventStacked:
+		s.queue.Wake(pr.RepoID)
 	}
 }
 

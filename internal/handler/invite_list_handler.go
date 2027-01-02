@@ -48,7 +48,10 @@ func inviteListAnswer(d *service.InviteListDetail) inviteListJSON {
 }
 
 func (h *Handler) inviteListError(w http.ResponseWriter, r *http.Request, err error) {
+	var refusal *service.MergeRefusal
 	switch {
+	case errors.As(err, &refusal):
+		writeError(w, http.StatusConflict, refusal.Msg)
 	case errors.Is(err, service.ErrInviteListNotFound), errors.Is(err, service.ErrRefNotFound):
 		writeError(w, http.StatusNotFound, "not found")
 	case errors.Is(err, service.ErrNotListManager), errors.Is(err, service.ErrNotYourBranch), errors.Is(err, service.ErrCommitsShared),

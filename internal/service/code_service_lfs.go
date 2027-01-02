@@ -10,14 +10,14 @@ import (
 	"github.com/go-git/go-git/v5/plumbing/revlist"
 )
 
-func (s *CodeService) LFSPointers(ctx context.Context, v RefView, branch string, head plumbing.Hash) ([]LFSObject, error) {
+func (s *CodeService) LFSPointers(ctx context.Context, v RefView, base, head plumbing.Hash) ([]LFSObject, error) {
 	repo, err := s.openView(ctx, v)
 	if err != nil {
 		return nil, err
 	}
 	var have []plumbing.Hash
-	if ref, err := repo.Reference(plumbing.NewBranchReferenceName(branch), true); err == nil {
-		have = append(have, ref.Hash())
+	if !base.IsZero() {
+		have = append(have, base)
 	}
 	hashes, err := revlist.Objects(repo.Storer, []plumbing.Hash{head}, have)
 	if err != nil {
