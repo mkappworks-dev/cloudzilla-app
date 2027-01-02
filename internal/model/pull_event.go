@@ -83,7 +83,7 @@ const (
 	AutoMergeOffStacked          = "stacked"
 	// AutoMergeOffNewCommits is for a push to a fork by somebody who can't write to the base.
 	AutoMergeOffNewCommits = "new_commits"
-	// AutoMergeOffUpgraded is written by migration 227 only.
+	// AutoMergeOffUpgraded is written by migration 226 only.
 	AutoMergeOffUpgraded = "upgraded"
 )
 

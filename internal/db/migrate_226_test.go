@@ -19,7 +19,7 @@ func TestAutoMergeHeadMigration_TurnsOffOnlyThoseFromForks(t *testing.T) {
 			VALUES ($1, $2, $3, 'T', $5, 'fix', 'main', $4, TRUE, 'squash', $3)`, repo, number, owner, pull[0], pull[1])
 	}
 	testutil.Exec(t, d, `ALTER TABLE pull_requests DROP COLUMN auto_merge_head_sha`)
-	testutil.Exec(t, d, `DELETE FROM schema_migrations WHERE version = '227_auto_merge_head'`)
+	testutil.Exec(t, d, `DELETE FROM schema_migrations WHERE version = '226_auto_merge_head'`)
 	if err := db.Migrate(d); err != nil {
 		t.Fatal(err)
 	}

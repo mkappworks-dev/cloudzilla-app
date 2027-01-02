@@ -205,7 +205,7 @@ it (`pull_requests.auto_merge_by`, set by `EnableAutoMerge`). The git author of 
 #### Auto-merge from a fork
 
 On a pull request from a fork, auto-merge merges only the commit that somebody turned it on for
-(`pull_requests.auto_merge_head_sha`, migration 227). A push to the head branch then does one of two things:
+(`pull_requests.auto_merge_head_sha`, migration 226). A push to the head branch then does one of two things:
 
 | Who pushed                                                                                     | Auto-merge                                                       |
 | ---------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
