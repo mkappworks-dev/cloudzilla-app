@@ -35,7 +35,7 @@ func highlightDiffsIn(repo *gogit.Repository, files []FileDiff) {
 }
 
 func highlightWithin(budget *highlight.Budget, repo *gogit.Repository, files []FileDiff) {
-	for i := range files {
+	for _, i := range UnmarkedFirst(files) {
 		if budget.Over() {
 			return
 		}
@@ -43,11 +43,11 @@ func highlightWithin(budget *highlight.Budget, repo *gogit.Repository, files []F
 		if f.IsBinary || len(f.Hunks) == 0 {
 			continue
 		}
-		oldSide := highlightText(budget, f.OldPath, f.oldText)
+		oldSide := highlightText(budget, f.Language, f.OldPath, f.oldText)
 		if f.oldText == "" {
-			oldSide = highlightBlob(repo, budget, f.OldPath, f.OldBlob)
+			oldSide = highlightBlob(repo, budget, f.Language, f.OldPath, f.OldBlob)
 		}
-		newSide := highlightBlob(repo, budget, f.NewPath, f.NewBlob)
+		newSide := highlightBlob(repo, budget, f.Language, f.NewPath, f.NewBlob)
 		for h := range f.Hunks {
 			for l := range f.Hunks[h].Lines {
 				line := &f.Hunks[h].Lines[l]
@@ -75,7 +75,7 @@ func (b highlightedBlob) at(num int, text string) template.HTML {
 	return b.html[num-1]
 }
 
-func highlightBlob(repo *gogit.Repository, budget *highlight.Budget, path string, hash plumbing.Hash) highlightedBlob {
+func highlightBlob(repo *gogit.Repository, budget *highlight.Budget, lang, path string, hash plumbing.Hash) highlightedBlob {
 	if hash.IsZero() {
 		return highlightedBlob{}
 	}
@@ -98,14 +98,14 @@ func highlightBlob(repo *gogit.Repository, budget *highlight.Budget, path string
 		slog.Warn("highlight diffs: read blob failed", "path", path, "blob", hash, "error", err)
 		return highlightedBlob{}
 	}
-	return highlightText(budget, path, string(data))
+	return highlightText(budget, lang, path, string(data))
 }
 
-func highlightText(budget *highlight.Budget, path, src string) highlightedBlob {
+func highlightText(budget *highlight.Budget, lang, path, src string) highlightedBlob {
 	if src == "" || len(src) > highlight.MaxBytes {
 		return highlightedBlob{}
 	}
-	html := highlight.LinesWithin(budget, path, src)
+	html := highlight.LinesWithin(budget, lang, path, src)
 	if html == nil {
 		return highlightedBlob{}
 	}

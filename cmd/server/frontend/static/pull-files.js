@@ -1,164 +1,22 @@
+// What a pull request adds to diff-view.js: conversations, the changes since a review, ranges of commits and marks kept on
+// the server.
 (function () {
-  if (window.czPullFiles) { window.czPullFiles.start(); return; }
+  if (window.czPullFiles) return;
+  window.czPullFiles = true;
   var narrow = matchMedia('(width < 64rem)');
-  var spy = null;
+  var view = null;
 
   function el(id) { return document.getElementById(id); }
-  function root() { return el('diff-files-outline') && el('diff-root'); }
+  function root() { return el('outline-comments') && el('diff-root'); }
   function all(selector, scope) { return Array.from((scope || root()).querySelectorAll(selector)); }
-  function store(key, value) { try { localStorage.setItem(key, value); } catch (e) {} }
-  function load(key) { try { return localStorage.getItem(key); } catch (e) { return null; } }
   function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
-
-  function files() { return all('.diff-file'); }
-  function active() { return root().querySelector('.diff-file[data-active]'); }
-  function single() { return 'single' in root().dataset; }
   function onlySince() { return 'only' in root().dataset; }
-  function shown() { return onlySince() ? files().filter(function (s) { return 'since' in s.dataset; }) : files(); }
-  function rowsOf(section) { return all('#outline-files a[href="#' + section.id + '"]'); }
 
-  function setCollapsed(section, collapsed) {
-    section.querySelector('.diff-file-body').classList.toggle('hidden', collapsed);
-    section.querySelector('.diff-file-caret').style.transform = collapsed ? 'rotate(-90deg)' : '';
-    section.querySelector('.diff-file-toggle').setAttribute('aria-expanded', !collapsed);
+  function foldComments(on) {
+    try { localStorage.setItem('cz:pr-files:fold', on ? 'on' : 'off'); } catch (e) {}
+    el('diff-comments-toggle').setAttribute('aria-checked', on);
+    window.czThreadFold.setAll(on);
   }
-
-  function setActive(section) {
-    files().forEach(function (s) { s.toggleAttribute('data-active', s === section); });
-    all('#outline-files [data-path] a').forEach(function (a) {
-      if (a.hash === '#' + section.id) a.setAttribute('aria-current', 'true');
-      else a.removeAttribute('aria-current');
-    });
-    showNav();
-  }
-
-  function showNav() {
-    var list = shown(), at = list.indexOf(active()), nav = el('diff-file-nav');
-    nav.hidden = !single();
-    el('diff-file-position').textContent = 'File ' + (at + 1) + ' of ' + list.length;
-    all('[data-file-step]', nav).forEach(function (b) {
-      var to = list[at + +b.dataset.fileStep];
-      b.disabled = !to;
-      b.title = to ? to.dataset.path : '';
-    });
-    var detached = el('diff-detached');
-    if (detached) detached.hidden = single() && at > 0;
-  }
-
-  function toTop() {
-    if (root().getBoundingClientRect().top < 0) root().scrollIntoView();
-  }
-
-  function reveal(section) {
-    if (shown().indexOf(section) < 0) setOnly(false);
-    if (section !== active()) setActive(section);
-    if (section.querySelector('.diff-file-body').classList.contains('hidden')) setCollapsed(section, false);
-  }
-
-  function followHash() {
-    if (!root() || location.hash.length < 2) return;
-    var target = el(location.hash.slice(1));
-    if (!target) try { target = el(decodeURIComponent(location.hash.slice(1))); } catch (e) {}
-    if (!target) return;
-    var section = target.closest('.diff-file');
-    if (section) reveal(section);
-    else if (target.closest('#diff-detached')) {
-      if (onlySince()) setOnly(false);
-      setActive(files()[0]);
-    }
-    else return;
-    if (!target.matches('tr[data-thread]')) return target.scrollIntoView();
-    stepAt = target.id;
-    showStep();
-  }
-
-  function watchScroll() {
-    if (spy) spy.disconnect();
-    spy = new IntersectionObserver(function (entries) {
-      if (!root() || single()) return;
-      entries.forEach(function (e) { if (e.isIntersecting) setActive(e.target); });
-    }, { rootMargin: '-8% 0px -82% 0px' });
-    files().forEach(function (s) { spy.observe(s); });
-  }
-
-  function setViewState(section, state) {
-    section.dataset.viewState = state;
-    section.querySelector('.diff-viewed-box').checked = state === 'viewed';
-    var pill = section.querySelector('.diff-changed-pill');
-    pill.classList.toggle('hidden', state !== 'changed');
-    pill.classList.toggle('inline-flex', state === 'changed');
-    section.querySelector('.diff-file-toggle > span').classList.toggle('text-muted-foreground', state === 'viewed');
-    rowsOf(section).forEach(function (a) { a.dataset.view = state; });
-    setCollapsed(section, state === 'viewed');
-    var total = all('.diff-viewed-box').length, done = all('.diff-viewed-box:checked').length;
-    el('diff-viewed-count').textContent = done + ' of ' + total + ' viewed';
-    el('diff-viewed-bar').style.width = Math.floor(done * 100 / total) + '%';
-    el('diff-viewed-bar').parentNode.setAttribute('aria-valuenow', done);
-  }
-
-  function stateOf(id) { return el(id).hasAttribute('aria-checked') ? 'aria-checked' : 'aria-pressed'; }
-  function press(id, on) { el(id).setAttribute(stateOf(id), on); }
-  function pressed(id) { return el(id).getAttribute(stateOf(id)) === 'true'; }
-
-  function setView(view) {
-    root().dataset.view = view;
-    press('diff-view-unified', view === 'unified');
-    press('diff-view-split', view === 'split');
-  }
-  function setSingle(on) {
-    root().toggleAttribute('data-single', on);
-    press('diff-single-file', on);
-    showNav();
-  }
-  function setWrap(on) {
-    root().classList.toggle('wrap-lines', on);
-    if (window.czDiffWrap) window.czDiffWrap();
-    press('diff-wrap-toggle', on);
-  }
-  function setWide(on) {
-    document.documentElement.toggleAttribute('data-wide', on);
-    press('diff-wide-toggle', on);
-  }
-  function setFileLayout(tree) {
-    el('diff-files-list').classList.toggle('hidden', tree);
-    el('diff-files-tree').classList.toggle('hidden', !tree);
-    press('diff-files-list-btn', !tree);
-    press('diff-files-tree-btn', tree);
-  }
-
-  var toggles = {
-    // The layout is shared with commit pages (commit-diff.js) under one key.
-    'diff-view-unified': function () { store('cz:diff-view', 'unified'); setView('unified'); },
-    'diff-view-split': function () { store('cz:diff-view', 'split'); setView('split'); },
-    'diff-ws-toggle': function (on) { root().classList.toggle('hide-ws', on); press('diff-ws-toggle', on); },
-    'diff-wrap-toggle': function (on) { store('cz:pr-files:wrap', on ? 'on' : 'off'); setWrap(on); },
-    'diff-wide-toggle': function (on) { store('cz:pr-files:wide', on ? 'on' : 'off'); setWide(on); },
-    'diff-comments-toggle': function (on) {
-      store('cz:pr-files:fold', on ? 'on' : 'off');
-      press('diff-comments-toggle', on);
-      window.czThreadFold.setAll(on);
-    },
-    'diff-single-file': function (on) {
-      store('cz:pr-files:single', on ? 'on' : 'off');
-      var section = active(), card = root().querySelector('[data-float]');
-      if (on && card) setActive(card.closest('.diff-file'));
-      setSingle(on);
-      if (on) toTop(); else section.scrollIntoView();
-    },
-    'diff-files-list-btn': function () { store('cz:pr-files:layout', 'list'); setFileLayout(false); },
-    'diff-files-tree-btn': function () { store('cz:pr-files:layout', 'tree'); setFileLayout(true); },
-  };
-
-  // Below lg the panel sits above the diff, so it starts folded and folds again after a jump. Phones drop the folded box
-  // too, leaving its toggle in the toolbar, so the first diff line makes the first screen.
-  function setPanelOpen(open) {
-    el('diff-files-body').classList.toggle('max-lg:hidden', !open);
-    el('diff-files-outline').classList.toggle('max-sm:hidden', !open);
-    el('diff-files-toggle').setAttribute('aria-expanded', open);
-    el('diff-files-phone-toggle').setAttribute('aria-expanded', open);
-    el('diff-files-caret').classList.toggle('-rotate-90', !open);
-  }
-  function panelOpen() { return el('diff-files-toggle').getAttribute('aria-expanded') === 'true'; }
 
   function selectTab(tab) {
     all('#diff-files-outline [role=tab]').forEach(function (t) {
@@ -167,7 +25,7 @@
       el(t.getAttribute('aria-controls')).hidden = t !== tab;
     });
     el('diff-files-layout').classList.toggle('invisible', tab.id !== 'outline-tab-files');
-    if (narrow.matches && !panelOpen()) setPanelOpen(true);
+    if (narrow.matches && !view.panelOpen()) view.setPanelOpen(true);
   }
 
   function setOnly(on) {
@@ -177,18 +35,8 @@
       if (el('diff-since-gone')) el('diff-since-gone').hidden = true;
       history.replaceState(history.state, '', location.pathname + location.hash);
     }
-    filterFiles();
-    if (shown().indexOf(active()) < 0) setActive(shown()[0]); else showNav();
-  }
-
-  function filterFiles() {
-    var q = el('diff-files-search').value.trim().toLowerCase(), left = 0;
-    all('#outline-files li[data-path]').forEach(function (li) {
-      li.hidden = (onlySince() && !('since' in li.dataset)) || li.dataset.path.toLowerCase().indexOf(q) < 0;
-      if (!li.hidden) left++;
-    });
-    all('#diff-files-tree li[data-folder]').forEach(function (li) { li.hidden = !li.querySelector('li[data-path]:not([hidden])'); });
-    el('diff-files-none').textContent = left ? '' : 'No files match.';
+    view.filterFiles();
+    if (view.shown().indexOf(view.active()) < 0) view.setActive(view.shown()[0]); else view.showNav();
   }
 
   function limitRange() {
@@ -263,11 +111,11 @@
   }
 
   function syncThreads() {
-    if (!root()) return;
+    if (!root() || !view) return;
     var rows = threads(), open = rows.filter(isOpen).length;
-    files().forEach(function (section) {
+    view.files().forEach(function (section) {
       var mine = threads(section);
-      rowsOf(section).forEach(function (a) { badge(a, mine); });
+      view.rowsOf(section).forEach(function (a) { badge(a, mine); });
     });
     folderBadges();
     var total = root().querySelector('[data-comment-total]');
@@ -303,39 +151,16 @@
   }
 
   document.addEventListener('click', function (e) {
-    if (!root()) return;
-    var at = e.target.closest('#diff-root button, #diff-root a, #diff-root .diff-file-header');
+    if (!root() || !view) return;
+    var at = e.target.closest('#diff-root button, #diff-root a');
     if (!at) return;
-    if (toggles[at.id]) return toggles[at.id](!pressed(at.id));
-    if (at.id === 'diff-files-toggle' || at.id === 'diff-files-phone-toggle') return setPanelOpen(!panelOpen());
+    if (at.id === 'diff-comments-toggle') return foldComments(at.getAttribute('aria-checked') !== 'true');
     if (at.matches('#diff-files-outline [role=tab]')) return selectTab(at);
-    if (at.matches('.diff-tree-folder')) {
-      var folded = at.getAttribute('aria-expanded') === 'true';
-      at.setAttribute('aria-expanded', !folded);
-      at.nextElementSibling.classList.toggle('hidden', folded);
-      return folderBadges();
-    }
     if (at.dataset.threadStep) return step(+at.dataset.threadStep);
-    if (at.dataset.fileStep) {
-      var list = shown();
-      setActive(list[list.indexOf(active()) + +at.dataset.fileStep]);
-      return toTop();
-    }
-    if (at.matches('.diff-file-toggle, .diff-file-header')) {
-      if (e.target.closest('label')) return;
-      var section = at.closest('.diff-file');
-      return setCollapsed(section, !section.querySelector('.diff-file-body').classList.contains('hidden'));
-    }
-    if (at.matches('#diff-files-body a[href^="#"]')) {
-      if (at.closest('#outline-comments')) {
-        e.preventDefault();
-        jump(el(at.hash.slice(1)));
-      } else {
-        if (single()) e.preventDefault();
-        setActive(el(at.hash.slice(1)));
-        if (single()) toTop();
-      }
-      if (narrow.matches) setPanelOpen(false);
+    if (at.matches('#outline-comments a[href^="#"]')) {
+      e.preventDefault();
+      jump(el(at.hash.slice(1)));
+      if (narrow.matches) view.setPanelOpen(false);
     }
   });
 
@@ -347,38 +172,48 @@
     other.focus();
   });
 
-  document.addEventListener('input', function (e) { if (e.target.id === 'diff-files-search') filterFiles(); });
-
   document.addEventListener('change', function (e) {
     if (e.target.id === 'diff-range-from') return limitRange();
     if (!e.target.matches('.diff-viewed-box') || !root()) return;
-    var section = e.target.closest('.diff-file'), viewed = e.target.checked;
-    section.dataset.viewBefore = section.dataset.viewState;
-    setViewState(section, viewed ? 'viewed' : '');
-    section.querySelector(viewed ? '.diff-viewed-put' : '.diff-viewed-delete').click();
+    e.target.closest('.diff-file').querySelector(e.target.checked ? '.diff-viewed-put' : '.diff-viewed-delete').click();
   });
-  document.addEventListener('viewed-failed', function (e) { setViewState(e.target, e.target.dataset.viewBefore); });
-
-  addEventListener('hashchange', followHash);
+  document.addEventListener('viewed-failed', function (e) { view.setViewState(e.target, e.target.dataset.viewBefore); });
   document.addEventListener('htmx:after:swap', syncThreads);
 
+  function on(name, run) { document.addEventListener('diff-view:' + name, function (e) { if (root()) run(e); }); }
+  on('show-all', function () { setOnly(false); });
+  on('folder', folderBadges);
+  on('before-single', function () {
+    var card = root().querySelector('[data-float]');
+    if (card) view.setActive(card.closest('.diff-file'));
+  });
+  on('arrive', function (e) {
+    var target = e.detail, detached = target.closest('#diff-detached');
+    if (detached) {
+      if (onlySince()) setOnly(false);
+      view.setActive(view.files()[0]);
+    }
+    if (target.matches('tr[data-thread]') && (detached || target.closest('.diff-file'))) {
+      e.preventDefault();
+      stepAt = target.id;
+      showStep();
+    } else if (detached) target.scrollIntoView();
+  });
+  on('start', start);
+
   function start() {
-    if (!root()) return;
-    setView(root().dataset.view);
-    setSingle(single());
-    var wrap = load('cz:pr-files:wrap');
-    setWrap(wrap ? wrap === 'on' : matchMedia('(width < 40rem)').matches);
-    setWide('wide' in document.documentElement.dataset);
-    setFileLayout(load('cz:pr-files:layout') === 'tree');
+    view = window.czDiffView;
     limitRange();
-    press('diff-comments-toggle', load('cz:pr-files:fold') === 'on');
-    setActive(active());
+    var folded = null;
+    try { folded = localStorage.getItem('cz:pr-files:fold'); } catch (e) {}
+    el('diff-comments-toggle').setAttribute('aria-checked', folded === 'on');
     syncThreads();
     if (onlySince()) setOnly(true);
-    followHash();
-    watchScroll();
   }
 
-  window.czPullFiles = { start: start, reveal: reveal };
-  start();
+  // htmx runs swapped scripts in no set order, so the shared script may have started already.
+  if (window.czDiffView && root()) {
+    start();
+    view.followHash();
+  }
 })();

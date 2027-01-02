@@ -4,9 +4,9 @@
   "description": "Local accessibility checks: axe-core over the desktop routes of a seeded server, plus keyboard checks. See docs/testing.md.",
   "type": "module",
   "devDependencies": {
-    "@axe-core/playwright": "4.14.0",
-    "@playwright/test": "1.64.1",
-    "axe-core": "4.14.0"
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.66.1",
+    "axe-core": "4.14.1"
   },
   "scripts": {
     "test": "playwright test",

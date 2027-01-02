@@ -19,6 +19,12 @@ func objectSize(st storer.EncodedObjectStorer, h plumbing.Hash) (size int64, err
 	case fallbackStorer:
 		// Not the head, whose objects the viewer may not be allowed to see.
 		return objectSize(wrapped.Storer, h)
+	case forkHeadStorer:
+		size, err := objectSize(wrapped.Storer, h)
+		if errors.Is(err, plumbing.ErrObjectNotFound) {
+			return objectSize(wrapped.head, h)
+		}
+		return size, err
 	}
 	disk, ok := st.(*filesystem.Storage)
 	if !ok {

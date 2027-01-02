@@ -32,6 +32,12 @@ type PushService struct {
 	runs    *WorkflowRunService
 	pushes  *PushMirrorService
 	stacks  *StackService
+	grants  *HeadGrantService
+}
+
+func (s *PushService) WithHeadGrants(g *HeadGrantService) *PushService {
+	s.grants = g
+	return s
 }
 
 // WithStacks makes a push to a stacked pull request's branch update its Stack record.
@@ -63,9 +69,19 @@ func (s *PushService) WithSecretScan(scan *PushScanService) *PushService {
 // no issues. private names the branches whose moves no webhook, mirror or feed may hear of. The caller must not use
 // gitRepo afterwards: scan may read it in the background, and go-git isn't safe for concurrent use.
 func (s *PushService) AfterPush(repo *model.Repository, gitRepo *gogit.Repository, actor CloseActor, commands []*packp.Command, scan *PushScan, private map[plumbing.ReferenceName]bool) {
+	s.afterPush(repo, gitRepo, actor, commands, scan, private, 0)
+}
+
+// opened is the pull request that was opened at the commit this push brings, or 0. The push is no news to it.
+func (s *PushService) afterPush(repo *model.Repository, gitRepo *gogit.Repository, actor CloseActor, commands []*packp.Command, scan *PushScan, private map[plumbing.ReferenceName]bool, opened int64) {
 	for _, c := range commands {
 		if c != nil && c.Name.IsBranch() {
 			s.code.refAccess.branchMoved(context.Background(), repo.ID, actor.UserID, c.Name.Short(), c.Old, c.New)
+		}
+	}
+	for _, c := range commands {
+		if c != nil {
+			s.grants.Pushed(context.Background(), repo, actor, c)
 		}
 	}
 	announced := slices.DeleteFunc(slices.Clone(commands), func(c *packp.Command) bool { return c == nil || private[c.Name] })
@@ -109,7 +125,11 @@ func (s *PushService) AfterPush(repo *model.Repository, gitRepo *gogit.Repositor
 		concurrency.Go("workflow_run.on_push", func() {
 			ctx, cancel := context.WithTimeout(context.Background(), afterPushTimeout)
 			defer cancel()
-			s.runs.onPush(ctx, repo, actor.UserID, commands, private)
+			if len(actor.Grants) > 0 {
+				s.runs.onMaintainerPush(ctx, repo, actor.UserID, commands)
+				return
+			}
+			s.runs.onPush(ctx, repo, actor.UserID, commands, private, opened)
 		})
 	}
 
@@ -123,7 +143,7 @@ func (s *PushService) AfterPush(repo *model.Repository, gitRepo *gogit.Repositor
 		}
 		s.syncStacks(ctx, repo, commands)
 		// After OnPostReceive, so a fork PR's base already holds the new head when its hooks hear of it.
-		s.dispatchSynchronize(ctx, repo, actor.UserID, commands)
+		s.dispatchSynchronize(ctx, repo, actor.UserID, commands, opened)
 	})
 
 	concurrency.Go("index.index_repo", func() {
@@ -190,15 +210,20 @@ func (s *PushService) syncStacks(ctx context.Context, repo *model.Repository, co
 }
 
 func (s *PushService) AfterWebCommit(ctx context.Context, repo *model.Repository, actor CloseActor, upd RefUpdate) {
-	s.afterWebCommit(ctx, repo, actor, upd, nil)
+	s.afterWebCommit(ctx, repo, actor, upd, nil, 0)
 }
 
 // AfterScannedCommit is AfterWebCommit for a branch whose move scan checked.
 func (s *PushService) AfterScannedCommit(ctx context.Context, repo *model.Repository, actor CloseActor, upd RefUpdate, scan *RefScan) {
-	s.afterWebCommit(ctx, repo, actor, upd, scan.scan)
+	s.afterWebCommit(ctx, repo, actor, upd, scan.scan, 0)
 }
 
-func (s *PushService) afterWebCommit(ctx context.Context, repo *model.Repository, actor CloseActor, upd RefUpdate, scan *PushScan) {
+// AfterOpenedCommit is AfterScannedCommit for a new branch that the pull request opened was made from already.
+func (s *PushService) AfterOpenedCommit(ctx context.Context, repo *model.Repository, actor CloseActor, upd RefUpdate, scan *RefScan, opened int64) {
+	s.afterWebCommit(ctx, repo, actor, upd, scan.scan, opened)
+}
+
+func (s *PushService) afterWebCommit(ctx context.Context, repo *model.Repository, actor CloseActor, upd RefUpdate, scan *PushScan, opened int64) {
 	gitRepo, err := s.code.openRepo(ctx, repo.OwnerName, repo.Name)
 	if err != nil {
 		slog.Error("web commit: open repo for push side effects failed",
@@ -210,7 +235,7 @@ func (s *PushService) afterWebCommit(ctx context.Context, repo *model.Repository
 	}
 	name := plumbing.NewBranchReferenceName(upd.Branch)
 	private := map[plumbing.ReferenceName]bool{name: s.code.refAccess.isPrivate(ctx, repo.ID, upd.Branch)}
-	s.AfterPush(repo, gitRepo, actor, []*packp.Command{{Name: name, Old: upd.Old, New: upd.New}}, scan, private)
+	s.afterPush(repo, gitRepo, actor, []*packp.Command{{Name: name, Old: upd.Old, New: upd.New}}, scan, private, opened)
 }
 
 const (
@@ -291,7 +316,7 @@ func (s *PushService) DispatchPrivateMerge(ctx context.Context, repo *model.Repo
 	s.dispatchRefWebhooks(*repo, gitRepo, pusher, []*packp.Command{{Name: plumbing.NewBranchReferenceName(base), Old: from, New: to}})
 }
 
-func (s *PushService) dispatchSynchronize(ctx context.Context, repo *model.Repository, pusherID int64, commands []*packp.Command) {
+func (s *PushService) dispatchSynchronize(ctx context.Context, repo *model.Repository, pusherID int64, commands []*packp.Command, opened int64) {
 	for _, cmd := range commands {
 		if !cmd.Name.IsBranch() || cmd.Action() == packp.Delete {
 			continue
@@ -302,6 +327,9 @@ func (s *PushService) dispatchSynchronize(ctx context.Context, repo *model.Repos
 			continue
 		}
 		for _, p := range pulls {
+			if p.Pull.ID == opened {
+				continue
+			}
 			if p.Pull.CrossRepo && !s.repos.follows(ctx, p.Pull, pusherID) {
 				continue
 			}

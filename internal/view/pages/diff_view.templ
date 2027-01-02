@@ -1,0 +1,713 @@
+package pages
+
+import (
+	"path"
+	"sort"
+	"strconv"
+	"strings"
+
+	"github.com/mkappworks-dev/cloudzilla-app/internal/assets"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/codeurl"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/fragments"
+)
+
+const (
+	findFileThreshold = 10
+	fileStepButton    = "h-8 px-3 rounded-md border border-input bg-card text-[13px] hover:bg-accent disabled:pointer-events-none disabled:opacity-50"
+	fileRow           = "group/file flex gap-2 rounded-md px-2 hover:bg-accent aria-[current=true]:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring data-[view=viewed]:[&_[data-name]]:text-foreground/65"
+)
+
+templ diffView(d view.DiffPage) {
+	<noscript><style>#diff-files-outline, #diff-files-body, .diff-file-body { display: block !important; }</style></noscript>
+	<div id="diff-root" data-view="unified" data-only?={ diffOnlySince(d) } data-narrow?={ d.Pull != nil && d.Pull.Show == view.NewChanges } data-old?={ d.Pull != nil && d.Pull.Range.Old() } { diffRootAttrs(d)... } class="in-data-wide:mx-[calc(50%-50vw+1.5rem)] grid lg:grid-cols-[280px_minmax(0,1fr)] lg:grid-rows-[auto_1fr] gap-4 max-sm:gap-3">
+		if d.Pull != nil {
+			<script>
+				(function (root) {
+					function stored(key) { try { return localStorage.getItem(key); } catch (e) { return null; } }
+					document.documentElement.toggleAttribute('data-wide', stored('cz:pr-files:wide') === 'on');
+					if (stored('cz:diff-view') !== 'unified') root.dataset.view = 'split';
+					if (stored('cz:pr-files:single') !== 'off') root.dataset.single = '';
+					if (stored('cz:pr-files:fold') === 'on') root.dataset.folding = '';
+				})(document.currentScript.parentElement);
+			</script>
+			@prToolbar(*d.Pull)
+		} else {
+			<script>
+				(function (root) {
+					function stored(key) { try { return localStorage.getItem(key); } catch (e) { return null; } }
+					document.documentElement.toggleAttribute('data-wide', stored('cz:pr-files:wide') === 'on');
+					if (stored('cz:diff-view') !== 'unified') root.dataset.view = 'split';
+					if (stored('cz:diff-files:single') === 'on') root.dataset.single = '';
+				})(document.currentScript.parentElement);
+			</script>
+			@diffToolbar(d)
+		}
+		@diffFilePanel(d)
+		<div class="@container flex flex-col gap-6 min-w-0 lg:col-start-2 lg:row-start-2">
+			if d.Pull != nil && len(d.Pull.DetachedThreads) > 0 {
+				<div id="diff-detached">
+					@prFileThreads(*d.Pull, d.Pull.DetachedThreads)
+				</div>
+			}
+			for i, f := range d.Files {
+				@diffCard(d, i, f)
+			}
+			<nav id="diff-file-nav" aria-label="Files" hidden class="flex items-center justify-between gap-2">
+				<button type="button" data-file-step="-1" class={ fileStepButton }>Previous<span class="max-sm:hidden">{ " file" }</span></button>
+				<span id="diff-file-position" aria-live="polite" class="text-[12.5px] text-muted-foreground"></span>
+				<button type="button" data-file-step="1" class={ fileStepButton }>Next<span class="max-sm:hidden">{ " file" }</span></button>
+			</nav>
+		</div>
+	</div>
+}
+
+// diffFiles is diffView with the scripts of a page that isn't a pull request.
+templ diffFiles(d view.DiffPage) {
+	@diffView(d)
+	<script src={ assets.URL("/static/diff-view.js") }></script>
+}
+
+templ diffToolbar(d view.DiffPage) {
+	<section class="relative flex min-w-0 flex-wrap items-center justify-between max-sm:justify-start gap-x-3 max-sm:gap-x-1.5 gap-y-2 lg:col-span-2 in-data-wide:mx-auto in-data-wide:w-full in-data-wide:max-w-[1352px]" aria-label="Diff view">
+		<p class="max-sm:w-full text-[13px] text-muted-foreground">
+			<span class="font-medium text-foreground">{ components.Count(len(d.Files), "file", "files") + " changed" }</span>
+			<span class="ml-1 font-mono text-xs">
+				@components.DiffCounts(d.Added, d.Deleted)
+			</span>
+		</p>
+		<div class="flex flex-wrap items-center gap-1.5">
+			<button type="button" id="diff-files-phone-toggle" aria-expanded="false" aria-controls="diff-files-outline" class={ "js-only sm:hidden text-muted-foreground aria-expanded:bg-accent aria-expanded:text-foreground", toolbarButton }>
+				Files
+				@prMenuChevron()
+			</button>
+			@components.FindSymbolButton(d.Symbols.On(), "text-[12.5px] max-sm:w-8 max-sm:px-0 max-sm:[&_[data-label]]:sr-only")
+			@diffViewMenu(false)
+		</div>
+	</section>
+}
+
+templ diffFilePanel(d view.DiffPage) {
+	<aside id="diff-files-outline" class="max-sm:hidden border border-border rounded-md bg-card p-3 lg:sticky lg:top-[62px] lg:col-start-1 lg:row-start-2 self-start max-h-[80vh] overflow-auto" aria-label={ diffPanelLabel(d) }>
+		<div class="flex items-center justify-between gap-2 px-1">
+			<div class="flex min-w-0 items-center gap-1">
+				<button type="button" id="diff-files-toggle" aria-expanded="false" aria-controls="diff-files-body" aria-label={ diffPanelToggleLabel(d) } class="js-only lg:hidden h-6 w-6 inline-grid place-items-center rounded-sm text-muted-foreground hover:text-foreground">
+					<svg id="diff-files-caret" class="-rotate-90 transition-transform" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
+				</button>
+				if d.Pull != nil {
+					@prPanelTabs(len(d.Files))
+				} else {
+					<h2 class="h-7 inline-flex items-center gap-1.5 text-[12.5px] font-medium">Files <span class="font-mono text-xs font-normal text-muted-foreground">{ strconv.Itoa(len(d.Files)) }</span></h2>
+				}
+			</div>
+			<div id="diff-files-layout" class="js-only inline-flex items-center border border-border bg-card rounded-sm overflow-hidden" role="group" aria-label="File list layout">
+				<button type="button" id="diff-files-list-btn" aria-pressed="true" title="List view" aria-label="List view" class={ "h-6 w-6 inline-grid place-items-center hover:bg-accent text-muted-foreground " + components.DiffTogglePressed }>
+					<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg>
+				</button>
+				<button type="button" id="diff-files-tree-btn" aria-pressed="false" title="Tree view" aria-label="Tree view" class={ "h-6 w-6 inline-grid place-items-center hover:bg-accent text-muted-foreground border-l border-border " + components.DiffTogglePressed }>
+					<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M21 12h-8"></path><path d="M21 6H8"></path><path d="M21 18h-8"></path><path d="M3 6v4c0 1.1.9 2 2 2h3"></path><path d="M3 10v6c0 1.1.9 2 2 2h3"></path></svg>
+				</button>
+			</div>
+		</div>
+		<div id="diff-files-body" class="max-lg:hidden mt-3">
+			if d.Pull != nil {
+				<div id="outline-comments" role="tabpanel" aria-labelledby="outline-tab-comments" hidden class="flex flex-col gap-3"></div>
+			}
+			<div
+				id="outline-files"
+				if d.Pull != nil {
+					role="tabpanel"
+					aria-labelledby="outline-tab-files"
+				}
+			>
+				if d.Pull != nil {
+					@prFileTotals(*d.Pull)
+					@prSinceFilter(*d.Pull)
+				} else {
+					@diffViewedTotals(diffMarkable(d))
+				}
+				<div class="js-only mb-2" hidden?={ len(d.Tree) <= findFileThreshold }>
+					<input id="diff-files-search" type="search" autocomplete="off" aria-label="Find a file" placeholder="Find a file…" class="h-8 w-full rounded-md border border-input bg-field px-2.5 text-[12.5px] placeholder:text-muted-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"/>
+				</div>
+				<ul id="diff-files-list" class="text-[12.5px] [&>li:not([hidden])~li]:border-t [&>li]:border-border">
+					for _, item := range d.Tree {
+						@diffFileRow(item, diffTracksViews(d), diffOnlySince(d), -1)
+					}
+				</ul>
+				<ul id="diff-files-tree" class="hidden text-[12.5px]">
+					@diffTreeNodes(diffBuildTree(d.Tree), 0, diffTracksViews(d), diffOnlySince(d))
+				</ul>
+				if d.Pull != nil {
+					@prSinceGone(*d.Pull)
+				}
+				<p id="diff-files-none" role="status" class="px-2 text-[12.5px] text-muted-foreground not-empty:py-3"></p>
+			</div>
+		</div>
+	</aside>
+}
+
+func diffPanelLabel(d view.DiffPage) string {
+	if d.Pull != nil {
+		return "Files in this pull request"
+	}
+	return "Changed files"
+}
+
+func diffPanelToggleLabel(d view.DiffPage) string {
+	if d.Pull != nil {
+		return "Files and comments"
+	}
+	return "Files"
+}
+
+templ diffViewedTotals(files int) {
+	<div class="js-only mb-3 px-1">
+		<p id="diff-viewed-count" class="mb-1.5 text-xs text-muted-foreground">0 of { strconv.Itoa(files) } viewed</p>
+		<div class="h-1 rounded-full bg-muted overflow-hidden" role="progressbar" aria-label="Files viewed" aria-valuemin="0" aria-valuemax={ strconv.Itoa(files) } aria-valuenow="0"><div id="diff-viewed-bar" class="h-full bg-success" style="width: 0%"></div></div>
+	</div>
+}
+
+templ diffCard(d view.DiffPage, i int, f service.FileDiff) {
+	{{ viewState := diffViewState(d, f) }}
+	{{ collapsed := viewState == "viewed" || d.StartsCollapsed(f) }}
+	<section id={ "diff-" + strconv.Itoa(i) } class="diff-file border border-border bg-card rounded-md overflow-hidden scroll-mt-16" data-path={ f.DisplayPath() } data-view-state={ viewState } data-active?={ i == 0 } data-since?={ i < len(d.Tree) && d.Tree[i].Since } { diffMarkAttrs(d, f)... } { d.Symbols.Attrs(f)... }>
+		<header id={ components.FileAnchorID(f.DisplayPath()) } class="diff-file-header px-3 py-2 border-b border-border bg-muted/40 flex items-center gap-2 max-sm:flex-wrap max-sm:gap-y-1.5 text-[12.5px] cursor-pointer select-none">
+			<button type="button" class="diff-file-toggle flex items-center gap-2 min-w-0 max-sm:w-full text-left rounded-sm focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" aria-expanded={ strconv.FormatBool(!collapsed) }>
+				<svg class="diff-file-caret shrink-0 text-muted-foreground transition-transform" style={ templ.SafeCSS(diffCaretStyle(collapsed)) } width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
+				<span class={ "font-mono font-medium truncate min-w-0 [direction:rtl]", templ.KV("text-muted-foreground", viewState == "viewed") } { diffNameAttrs(d, f)... }><bdi>{ diffName(d, f) }</bdi></span>
+			</button>
+			@components.DiffMark(f)
+			if d.Pull != nil {
+				@prFileBadges(*d.Pull, f)
+			}
+			if d.Large(f) {
+				<span class="shrink-0 text-[12px] text-muted-foreground">Large diff<span class="max-sm:hidden">{ " · " + components.Thousands(f.Added+f.Deleted) + " lines" }</span></span>
+			}
+			if diffTracksViews(d) {
+				<span class={ "diff-changed-pill shrink-0 items-center whitespace-nowrap h-[22px] px-2 rounded-full border text-xs font-medium max-sm:size-2 max-sm:p-0 max-sm:border-0", components.BadgeColorClass(components.BadgeChanged), templ.KV("hidden", viewState != "changed"), templ.KV("inline-flex", viewState == "changed") }><span class="max-sm:sr-only">Changed since you viewed</span></span>
+			}
+			if !f.IsBinary {
+				<span class="ml-auto font-mono text-xs shrink-0">
+					if f.Added > 0 {
+						<span class="text-success">+{ strconv.Itoa(f.Added) }</span>
+					}
+					if f.Deleted > 0 {
+						<span class="text-destructive ml-1">−{ strconv.Itoa(f.Deleted) }</span>
+					}
+				</span>
+			} else if d.Pull == nil {
+				<span class="ml-auto shrink-0 font-mono text-xs text-muted-foreground">
+					if f.TooLarge {
+						too large
+					} else {
+						binary
+					}
+				</span>
+			}
+			{{ blob := diffBlobURL(d, f) }}
+			if blob != "" {
+				<a href={ blob } class={ templ.KV("ml-auto", f.IsBinary && d.Pull != nil), "text-[12px] text-muted-foreground hover:text-foreground shrink-0" }>View file →</a>
+			}
+			if diffCanMark(d, f) {
+				<label class={ "inline-flex items-center gap-1.5 h-7 px-2 rounded-md border border-input bg-card text-[12px] text-muted-foreground cursor-pointer shrink-0 hover:bg-accent has-checked:border-success/40 has-checked:bg-success/15 has-checked:font-medium has-checked:text-success", templ.KV("ml-auto", f.IsBinary && blob == "" && d.Pull != nil), templ.KV("js-only", d.Pull == nil) }>
+					<input type="checkbox" class="diff-viewed-box h-3.5 w-3.5 accent-success" checked?={ viewState == "viewed" }/>
+					<span>Viewed<span class="sr-only">{ " " + f.DisplayPath() }</span></span>
+				</label>
+				if d.Pull != nil {
+					@prViewedButtons(*d.Pull, f)
+				}
+			}
+		</header>
+		<div class={ "diff-file-body", templ.KV("hidden", collapsed) }>
+			if d.Pull != nil {
+				@prSinceNote(*d.Pull, f)
+				if len(d.Pull.FileThreads[f.DisplayPath()]) > 0 {
+					@prFileThreads(*d.Pull, d.Pull.FileThreads[f.DisplayPath()])
+				}
+			}
+			if f.TooLarge {
+				<p class="px-4 py-3 text-sm text-muted-foreground">File too large to compare here.</p>
+			} else if f.IsBinary {
+				<p class="px-4 py-3 text-sm text-muted-foreground">Binary file not shown.</p>
+			} else if f.Since != nil && len(f.Hunks) == 0 {
+			} else if d.Pull == nil && len(f.Hunks) == 0 {
+				<p class="px-4 py-3 text-sm text-muted-foreground">No lines changed.</p>
+			} else if f.IsNew || f.IsDelete {
+				// One-sided, so the split view shows the same table.
+				@diffUnifiedTable(d, f)
+			} else {
+				<div class="diff-unified">
+					@diffUnifiedTable(d, f)
+				</div>
+				<div class="diff-split">
+					@diffSplitTable(d, f)
+				</div>
+			}
+		</div>
+	</section>
+}
+
+func diffTracksViews(d view.DiffPage) bool {
+	return d.Pull == nil || prTracksViews(*d.Pull)
+}
+
+func diffCanMark(d view.DiffPage, f service.FileDiff) bool {
+	if d.Pull != nil {
+		return prTracksViews(*d.Pull) && service.FileViewBlob(f) != ""
+	}
+	return d.Marks.Kind == view.CommitMarks || service.FileViewBlob(f) != ""
+}
+
+func diffMarkable(d view.DiffPage) int {
+	n := 0
+	for _, f := range d.Files {
+		if diffCanMark(d, f) {
+			n++
+		}
+	}
+	return n
+}
+
+func diffViewState(d view.DiffPage, f service.FileDiff) string {
+	if d.Pull == nil {
+		return ""
+	}
+	return prFileViewState(*d.Pull, f)
+}
+
+func diffOnlySince(d view.DiffPage) bool {
+	return d.Pull != nil && d.Pull.Show == view.ChangedFiles
+}
+
+func diffRootAttrs(d view.DiffPage) templ.Attributes {
+	if d.Pull != nil {
+		return nil
+	}
+	return templ.Attributes{"data-marks": d.Marks.Kind, "data-marks-name": d.Marks.Name}
+}
+
+func diffMarkAttrs(d view.DiffPage, f service.FileDiff) templ.Attributes {
+	if d.Pull != nil {
+		return nil
+	}
+	return templ.Attributes{"data-mark": components.DiffPathLabel(f), "data-blobs": f.OldBlob.String() + " " + f.NewBlob.String()}
+}
+
+func diffLineAttrs(d view.DiffPage, lines string) templ.Attributes {
+	if d.Pull == nil {
+		return nil
+	}
+	return templ.Attributes{"data-lines": lines}
+}
+
+func diffName(d view.DiffPage, f service.FileDiff) string {
+	if d.Pull != nil {
+		return f.DisplayPath()
+	}
+	return components.DiffPathLabel(f)
+}
+
+func diffNameAttrs(d view.DiffPage, f service.FileDiff) templ.Attributes {
+	if d.Pull != nil {
+		return nil
+	}
+	return templ.Attributes{"title": components.DiffPathLabel(f)}
+}
+
+func diffRowTitle(item components.DiffFileTreeItem) string {
+	if item.Title != "" {
+		return item.Title
+	}
+	return item.Path
+}
+
+func diffBlobURL(d view.DiffPage, f service.FileDiff) templ.SafeURL {
+	if d.Pull != nil {
+		return prBlobURL(*d.Pull, f)
+	}
+	if f.IsDelete || f.NewBlob.IsZero() {
+		return ""
+	}
+	return templ.SafeURL(codeurl.Path(d.Owner, d.RepoName, "blob", f.NewCommit, f.NewPath))
+}
+
+templ diffUnifiedTable(d view.DiffPage, f service.FileDiff) {
+	{{ filePath := f.DisplayPath() }}
+	{{ commentable := d.Pull != nil && prCommentable(*d.Pull, f) }}
+	<div
+		class="hl overflow-x-auto focus-visible:-outline-offset-2"
+		if !commentable {
+			tabindex="0"
+			role="region"
+			aria-label={ "Changes to " + filePath }
+		}
+	>
+		<table class="w-full border-collapse text-xs font-mono">
+			<tbody>
+				for hi, hunk := range f.Hunks {
+					if gap := view.HunkGapAbove(f, hi); gap.Len() > 0 {
+						@fragments.DiffExpanderRow(d.Expander(f, "unified", hunk.Header, gap))
+					} else {
+						<tr><td colspan="3" class="bg-primary/5 text-muted-foreground px-4 py-1 select-none border-y border-border">{ hunk.Header }</td></tr>
+					}
+					{{ wsLines := diffWSOnlyLines(hunk.Lines) }}
+					for li, line := range hunk.Lines {
+						{{ right := view.LineCommentKey{Side: "right", Path: filePath, Line: line.NewNum} }}
+						{{ left := view.LineCommentKey{Side: "left", Path: filePath, Line: line.OldNum} }}
+						{{ gutterKey := right }}
+						if line.Type == "del" {
+							{{ gutterKey = left }}
+						}
+						<tr { diffLineAttrs(d, prUnifiedLines(line))... } class={ "group diff-line", templ.KV("ws-only", wsLines[li]), templ.KV("bg-diff-add", line.Type == "add"), templ.KV("bg-diff-del", line.Type == "del") }>
+							<td
+								class={ "relative w-12 min-w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none", fragments.OldGutterPhone }
+								if commentable {
+									tabindex="-1"
+								}
+							>
+								if commentable && (line.Type != "del" || f.ShowsPullLines()) {
+									@prCommentButton(*d.Pull, gutterKey, line.Type)
+								}
+								if line.OldNum != 0 {
+									<span class="max-sm:hidden">{ strconv.Itoa(line.OldNum) }</span>
+								}
+							</td>
+							<td class="w-12 min-w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top">
+								if line.NewNum != 0 {
+									{ strconv.Itoa(line.NewNum) }
+								}
+							</td>
+							<td class={ "diff-code pl-3 pr-4 py-0.5 whitespace-pre", templ.KV("text-success", line.Type == "add" && line.HTML == ""), templ.KV("text-destructive", line.Type == "del" && line.HTML == ""), templ.KV("text-foreground/85", line.Type != "add" && line.Type != "del" && line.HTML == "") }>@components.DiffCode(line.Type, line.Content, line.HTML)</td>
+						</tr>
+						if d.Pull != nil {
+							if line.Type != "del" {
+								@prLineThreads(*d.Pull, right)
+								@fragments.LineCommentSlot(right)
+							}
+							if line.Type != "add" && f.ShowsPullLines() {
+								@prLineThreads(*d.Pull, left)
+							}
+							if line.Type == "del" && f.ShowsPullLines() {
+								@fragments.LineCommentSlot(left)
+							}
+						}
+					}
+				}
+				if gap := view.GapAfterHunks(f); gap.Len() > 0 {
+					@fragments.DiffExpanderRow(d.Expander(f, "unified", "", gap))
+				}
+			</tbody>
+		</table>
+	</div>
+}
+
+templ diffSplitTable(d view.DiffPage, f service.FileDiff) {
+	{{ commentable := d.Pull != nil && prCommentable(*d.Pull, f) }}
+	<div class="hl split-scroll overflow-x-auto">
+		<div class="split-track font-mono text-xs">
+			<table class="w-full table-fixed border-collapse text-xs font-mono">
+				<colgroup>
+					<col class="w-14"/>
+					<col/>
+					<col class="w-14"/>
+					<col/>
+				</colgroup>
+				<tbody>
+					for hi, hunk := range f.Hunks {
+						if gap := view.HunkGapAbove(f, hi); gap.Len() > 0 {
+							@fragments.DiffExpanderRow(d.Expander(f, "split", hunk.Header, gap))
+						} else {
+							<tr><td colspan="4" class="bg-primary/5 text-muted-foreground px-4 py-1 select-none border-y border-border">{ hunk.Header }</td></tr>
+						}
+						for _, row := range components.DiffSplitRows(hunk.Lines) {
+							{{ left := view.LineCommentKey{Side: "left", Path: f.DisplayPath(), Line: row.Left.Num} }}
+							{{ right := view.LineCommentKey{Side: "right", Path: f.DisplayPath(), Line: row.Right.Num} }}
+							<tr { diffLineAttrs(d, prSplitLines(row))... } class={ "group", templ.KV("ws-only", row.WSOnly) }>
+								@components.SplitCell(row.Left, false) {
+									if commentable && row.Left.Type == "del" && f.ShowsPullLines() {
+										@prCommentButton(*d.Pull, left, "del")
+									}
+								}
+								@components.SplitCell(row.Right, true) {
+									if commentable {
+										@prCommentButton(*d.Pull, right, row.Right.Type)
+									}
+								}
+							</tr>
+						}
+					}
+					if gap := view.GapAfterHunks(f); gap.Len() > 0 {
+						@fragments.DiffExpanderRow(d.Expander(f, "split", "", gap))
+					}
+				</tbody>
+			</table>
+		</div>
+	</div>
+}
+
+// Must mirror the split view's pairing, so Hide whitespace is consistent across both layouts.
+func diffWSOnlyLines(lines []service.DiffLine) map[int]bool {
+	out := map[int]bool{}
+	for i := 0; i < len(lines); {
+		if lines[i].Type != "del" {
+			i++
+			continue
+		}
+		delStart := i
+		for i < len(lines) && lines[i].Type == "del" {
+			i++
+		}
+		addStart := i
+		for i < len(lines) && lines[i].Type == "add" {
+			i++
+		}
+		dels := lines[delStart:addStart]
+		adds := lines[addStart:i]
+		for j := 0; j < len(dels) && j < len(adds); j++ {
+			if strings.TrimSpace(dels[j].Content) == strings.TrimSpace(adds[j].Content) {
+				out[delStart+j] = true
+				out[addStart+j] = true
+			}
+		}
+	}
+	return out
+}
+
+templ diffFileRow(item components.DiffFileTreeItem, tracked, only bool, depth int) {
+	{{ dir, name := path.Split(item.Path) }}
+	<li data-path={ item.Path } data-since?={ item.Since } hidden?={ only && !item.Since }>
+		<a
+			href={ templ.SafeURL("#" + item.Anchor) }
+			title={ diffRowTitle(item) }
+			data-view={ item.View }
+			class={ fileRow, templ.KV("py-2", depth < 0), templ.KV("py-1", depth >= 0) }
+			if depth >= 0 {
+				style={ treeIndent(depth) }
+			}
+		>
+			<span class="grid h-4 w-3.5 shrink-0 place-items-center">
+				@diffFileKind(item)
+				if tracked {
+					<svg class="hidden group-data-[view=viewed]/file:block text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" role="img" aria-label="Viewed"><path d="M20 6L9 17l-5-5"></path></svg>
+				}
+			</span>
+			<span class="min-w-0 flex-1 leading-4">
+				<span class="flex min-w-0 items-center gap-1.5">
+					<span data-name class="truncate text-[13px] font-medium text-foreground">{ name }</span>
+					if tracked {
+						<span class="hidden group-data-[view=changed]/file:block size-1.5 shrink-0 rounded-full bg-blue-600 dark:bg-blue-400" title="Changed since you viewed it"><span class="sr-only">Changed since you viewed it</span></span>
+					}
+					@prConflictMark(item.Conflict)
+					<span class="ml-auto flex shrink-0">
+						@prCommentsBadge(item.Unresolved, item.Threads)
+					</span>
+				</span>
+				if depth < 0 {
+					<span class="mt-0.5 flex items-center gap-2 text-[11px] text-muted-foreground">
+						<span class="min-w-0 flex-1 truncate text-left font-mono [direction:rtl]"><bdi>{ dir }</bdi></span>
+						<span class="shrink-0 font-mono">
+							if item.Added > 0 {
+								<span class="text-success">+{ strconv.Itoa(item.Added) }</span>
+							}
+							if item.Deleted > 0 {
+								<span class="text-destructive">−{ strconv.Itoa(item.Deleted) }</span>
+							}
+						</span>
+					</span>
+				}
+			</span>
+		</a>
+	</li>
+}
+
+templ diffFileKind(item components.DiffFileTreeItem) {
+	switch item.Kind {
+		case "added":
+			@diffKindIcon("Added", "text-success") {
+				<path d="M12 8v8M8 12h8"></path>
+			}
+		case "dropped":
+			@diffKindIcon("No longer changed", "text-muted-foreground") {
+				<path d="M10 8l-3 3 3 3M7 11h6a3 3 0 010 6h-1"></path>
+			}
+		case "deleted":
+			@diffKindIcon("Deleted", "text-destructive") {
+				<path d="M8 12h8"></path>
+			}
+		case "renamed":
+			@diffKindIcon("Renamed", "text-muted-foreground") {
+				<path d="M8 12h8M13 8.5l3.5 3.5-3.5 3.5"></path>
+			}
+		default:
+			@diffKindIcon("Modified", "text-muted-foreground") {
+				<circle cx="12" cy="12" r="1.5" fill="currentColor"></circle>
+			}
+	}
+}
+
+templ diffKindIcon(label, color string) {
+	<svg class={ "group-data-[view=viewed]/file:hidden", color } width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label={ label }><rect x="3" y="3" width="18" height="18" rx="4"></rect>{ children... }</svg>
+}
+
+func treeIndent(depth int) string {
+	return "padding-left: " + strconv.Itoa(8+depth*14) + "px"
+}
+
+func diffCaretStyle(collapsed bool) string {
+	if collapsed {
+		return "transform: rotate(-90deg)"
+	}
+	return ""
+}
+
+// components.DiffFileTree is sized for a wider w-72 panel; this one fits the 280px sidebar.
+type diffTreeNode struct {
+	Name     string
+	Item     *components.DiffFileTreeItem
+	Children []*diffTreeNode
+}
+
+func diffBuildTree(items []components.DiffFileTreeItem) []*diffTreeNode {
+	type entry struct {
+		node     *diffTreeNode
+		children map[string]*entry
+	}
+	root := &entry{children: map[string]*entry{}}
+	for i := range items {
+		it := items[i]
+		parts := strings.Split(it.Path, "/")
+		cur := root
+		for j, p := range parts {
+			child, ok := cur.children[p]
+			if !ok {
+				child = &entry{node: &diffTreeNode{Name: p}, children: map[string]*entry{}}
+				cur.children[p] = child
+			}
+			if j == len(parts)-1 {
+				child.node.Item = &it
+			}
+			cur = child
+		}
+	}
+	var build func(e *entry) []*diffTreeNode
+	build = func(e *entry) []*diffTreeNode {
+		out := make([]*diffTreeNode, 0, len(e.children))
+		for _, c := range e.children {
+			c.node.Children = build(c)
+			out = append(out, c.node)
+		}
+		sort.Slice(out, func(i, j int) bool {
+			di, dj := out[i].Item == nil, out[j].Item == nil
+			if di != dj {
+				return di
+			}
+			return out[i].Name < out[j].Name
+		})
+		return out
+	}
+	return joinSingleFolders(build(root))
+}
+
+func joinSingleFolders(nodes []*diffTreeNode) []*diffTreeNode {
+	for _, n := range nodes {
+		for len(n.Children) == 1 && n.Children[0].Item == nil {
+			n.Name += "/" + n.Children[0].Name
+			n.Children = n.Children[0].Children
+		}
+		joinSingleFolders(n.Children)
+	}
+	return nodes
+}
+
+templ diffTreeNodes(nodes []*diffTreeNode, depth int, tracked, only bool) {
+	for _, n := range nodes {
+		if n.Item == nil {
+			<li data-folder>
+				<button type="button" aria-expanded="true" class="diff-tree-folder group/folder flex w-full items-center gap-2 rounded-md py-1 pr-2 font-mono text-[11px] text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring" style={ treeIndent(depth) }>
+					<span class="grid w-3.5 shrink-0 place-items-center">
+						<svg class="-rotate-90 group-aria-expanded/folder:rotate-0 transition-transform" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
+					</span>
+					<svg class="-mr-0.5 shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M22 19a2 2 0 01-2 2H4a2 2 0 01-2-2V5a2 2 0 012-2h5l2 3h9a2 2 0 012 2z"></path></svg>
+					<span class="min-w-0 flex-1 truncate text-left">{ n.Name }/</span>
+					@prCommentsBadge(0, 0)
+				</button>
+				<ul class="relative before:absolute before:inset-y-0 before:left-(--guide) before:w-px before:bg-border" style={ "--guide: " + strconv.FormatFloat(14.5+float64(depth*14), 'f', 1, 64) + "px" }>
+					@diffTreeNodes(n.Children, depth+1, tracked, only)
+				</ul>
+			</li>
+		} else {
+			@diffFileRow(*n.Item, tracked, only, depth)
+		}
+	}
+}
+
+templ diffViewMenu(comments bool) {
+	<div x-data="{ open: false }" x-on:click.outside="open = false" x-on:keydown.escape="if (open) { open = false; $refs.view.focus() }" class="js-only sm:relative max-sm:-order-1">
+		<button type="button" x-ref="view" x-on:click="open = !open" :aria-expanded="open ? 'true' : 'false'" aria-haspopup="menu" class={ toolbarButton }>
+			<svg class="text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M3 7h9M18 7h3M3 17h3M12 17h9"></path><circle cx="15" cy="7" r="2.5"></circle><circle cx="9" cy="17" r="2.5"></circle></svg>
+			View
+			@prMenuChevron()
+		</button>
+		<div x-show="open" x-cloak role="menu" aria-label="View" class={ "sm:left-auto sm:right-0 min-w-[13rem] text-[13px]", toolbarPanel }>
+			<div role="group" aria-label="Diff layout" class="max-md:hidden">
+				@diffViewOption("diff-view-unified", "Unified", "menuitemradio", "") {
+					<path d="M3 6h18M3 12h18M3 18h18"></path>
+				}
+				@diffViewOption("diff-view-split", "Split", "menuitemradio", "") {
+					<rect x="3" y="3" width="8" height="18" rx="1"></rect>
+					<rect x="13" y="3" width="8" height="18" rx="1"></rect>
+				}
+				<div role="separator" class="my-1 h-px bg-border"></div>
+			</div>
+			@diffViewOption("diff-wide-toggle", "Full width", "menuitemcheckbox", "max-[1399.98px]:hidden") {
+				<path d="M7 8l-4 4 4 4M17 8l4 4-4 4M3 12h18"></path>
+			}
+			@diffViewOption("diff-single-file", "Single file", "menuitemcheckbox", "") {
+				<path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"></path>
+				<polyline points="14 2 14 8 20 8"></polyline>
+			}
+			@diffViewOption("diff-wrap-toggle", "Wrap lines", "menuitemcheckbox", "") {
+				<path d="M3 6h18M3 12h15a3 3 0 010 6h-4M3 18h7"></path>
+				<polyline points="16 16 14 18 16 20"></polyline>
+			}
+			@diffViewOption("diff-ws-toggle", "Hide whitespace", "menuitemcheckbox", "") {
+				<path d="M17.94 17.94A10.07 10.07 0 0112 20C5 20 1 12 1 12a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24M1 1l22 22"></path>
+			}
+			if comments {
+				@diffViewOption("diff-comments-toggle", "Fold comments", "menuitemcheckbox", "") {
+					<path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"></path>
+				}
+			}
+			<div role="separator" class="my-1 h-px bg-border"></div>
+			@diffViewOption("diff-collapse-all", "Collapse all", "menuitem", "") {
+				<polyline points="7 15 12 20 17 15"></polyline>
+				<polyline points="7 9 12 4 17 9"></polyline>
+			}
+		</div>
+	</div>
+}
+
+templ diffViewOption(id, label, role, class string) {
+	<button
+		type="button"
+		id={ id }
+		role={ role }
+		if role != "menuitem" {
+			aria-checked="false"
+		}
+		class={ "group flex w-full items-center gap-2.5 px-2 py-1.5 rounded-xs text-left hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden", class }
+	>
+		<svg class="shrink-0 text-muted-foreground" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+			{ children... }
+		</svg>
+		if role == "menuitem" {
+			<span>{ label }</span>
+		} else {
+			{ label }
+		}
+		<svg class="ml-auto invisible group-aria-checked:visible" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><polyline points="20 6 9 17 4 12"></polyline></svg>
+	</button>
+}
+

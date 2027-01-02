@@ -648,14 +648,14 @@ func treeItems(paths ...string) []components.DiffFileTreeItem {
 
 func TestPRBuildFileTree_JoinsAFolderThatHoldsOnlyAFolder(t *testing.T) {
 	var got []string
-	var walk func(nodes []*prFileTreeNode, prefix string)
-	walk = func(nodes []*prFileTreeNode, prefix string) {
+	var walk func(nodes []*diffTreeNode, prefix string)
+	walk = func(nodes []*diffTreeNode, prefix string) {
 		for _, n := range nodes {
 			got = append(got, prefix+n.Name)
 			walk(n.Children, prefix+"  ")
 		}
 	}
-	walk(prBuildFileTree(treeItems("cmd/server/static/a.js", "cmd/server/static/b.js", "internal/db/x.sql", "internal/view/pages/p.templ", "README.md")), "")
+	walk(diffBuildTree(treeItems("cmd/server/static/a.js", "cmd/server/static/b.js", "internal/db/x.sql", "internal/view/pages/p.templ", "README.md")), "")
 	want := []string{"cmd/server/static", "  a.js", "  b.js", "internal", "  db", "    x.sql", "  view/pages", "    p.templ", "README.md"}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("tree = %q\nwant %q", got, want)

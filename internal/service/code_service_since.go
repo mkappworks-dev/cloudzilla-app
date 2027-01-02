@@ -103,7 +103,12 @@ func (s *CodeService) DiffSince(ctx context.Context, v RefView, reviewed model.R
 	}
 	ctx, free := HoldDiffSlot(ctx)
 	defer free()
-	return t.diff(newDiffBudget(ctx, t.repo.Storer), changed, byPath)
+	diff, err := t.diff(newDiffBudget(ctx, t.repo.Storer), changed, byPath)
+	if err != nil {
+		return nil, err
+	}
+	markFiles(ctx, t.repo.Storer, t.base.Hash, diff.Files)
+	return diff, nil
 }
 
 func (t sinceTrees) diff(b *diffBudget, changed []ReviewChange, byPath map[string]FileDiff) (*PRDiffResult, error) {

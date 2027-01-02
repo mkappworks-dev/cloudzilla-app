@@ -2,6 +2,7 @@ package handler_test
 
 import (
 	"database/sql"
+	"encoding/json"
 	"net/http"
 	"net/url"
 	"os"
@@ -380,4 +381,48 @@ func TestSecretScan_TypedTextIsRefused(t *testing.T) {
 			t.Error("main moved")
 		}
 	})
+}
+
+func TestSecretScan_ResolvingAForksConflictsJudgesOnlyWhatWasTyped(t *testing.T) {
+	db := testutil.OpenTestDB(t)
+	e := newPushEnv(t, db, nil)
+	u, git := e.fork(t, db)
+	commit := func(owner, branch, from, path, content string) string {
+		t.Helper()
+		view := service.FullViewOf(owner, e.r.name)
+		var upd service.RefUpdate
+		var err error
+		if from != "" {
+			upd, err = e.svcs.Code.CommitFileOnNewBranch(t.Context(), view, from, branch, path, []byte(content), raceAuthor, "x")
+		} else {
+			upd, err = e.svcs.Code.CommitFile(t.Context(), view, branch, path, []byte(content), raceAuthor, "x")
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+		return upd.New.String()
+	}
+	headSHA := commit(u.name, "fix", "main", "both.txt", "head\n")
+	secret := keyFile()[keyPath]
+	commit(e.r.owner.name, "main", "", keyPath, secret)
+	baseSHA := commit(e.r.owner.name, "main", "", "both.txt", "base\n")
+	rr := requestAPIBody(e.h, http.MethodPost, "/api/v1/repos"+e.r.path+"/pulls", u.token,
+		`{"title":"x","head_repo":"`+u.name+"/"+e.r.name+`","head_branch":"fix","base_branch":"main","allow_maintainer_edits":true}`)
+	if rr.Code != http.StatusCreated {
+		t.Fatalf("open = %d %s", rr.Code, rr.Body)
+	}
+	resolve := func(content string) (int, string) {
+		body, err := json.Marshal(map[string]any{"base_sha": baseSHA, "head_sha": headSHA,
+			"resolutions": []map[string]string{{"path": "both.txt", "choice": "content", "content": content}}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return e.api(http.MethodPost, "/pulls/1/resolve-conflicts", string(body))
+	}
+	if code, body := resolve(secret); code != http.StatusUnprocessableEntity || !strings.Contains(body, "both.txt") {
+		t.Errorf("a typed secret = %d %s", code, body)
+	}
+	if code, body := resolve("settled\n"); code != http.StatusOK || !holdsKey(t, git, "fix") {
+		t.Errorf("a secret of the base = %d %s", code, body)
+	}
 }

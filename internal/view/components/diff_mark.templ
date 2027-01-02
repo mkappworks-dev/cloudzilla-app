@@ -1,0 +1,13 @@
+package components
+
+import "github.com/mkappworks-dev/cloudzilla-app/internal/service"
+
+templ DiffMark(f service.FileDiff) {
+	if f.Marked() {
+		if f.Generated {
+			<span title=".gitattributes marks this file as generated" class={ SmallBadgeClass(BadgeNeutral) }>Generated</span>
+		} else {
+			<span title=".gitattributes turns off the diff of this file" class={ SmallBadgeClass(BadgeNeutral) }>Diff off</span>
+		}
+	}
+}

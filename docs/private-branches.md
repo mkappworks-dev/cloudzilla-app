@@ -116,6 +116,20 @@ A merge that shows private commits to more people asks first, says who will see 
 request can move onto a private branch. Its author then loses access to it unless they are on the branch's Invite list.
 An administrator can invite them, and they see it again.
 
+## Reverting and cherry-picking
+
+- **A cherry-pick of a private commit** makes a private branch on the commit's Invite list, though the copy is a new
+  commit. `decideMove` asks which lists hold the picked commit. It refuses when the copy would belong to two lists.
+- **A cherry-pick never shows a commit to more people.** The server refuses it unless everybody who will see the new
+  branch can see the commit itself. This matters for a commit that no branch holds any more.
+- **A revert on a private branch** holds that branch's commits, so its new branch joins the same list. Once all the
+  branch's commits are public, the new branch is public too.
+- **A public revert of a pull request that stays private after its merge** doesn't name the pull request. The title, the
+  description and the branch name come from the merged commit, which people on the base branch already see.
+
+A commit or pull request that the caller can't see answers like a missing one. See
+[pr-merge](./pr-merge.md#reverting-and-cherry-picking).
+
 ## Strict commits
 
 A repository's first private branch sets `repositories.private_refs_since`, which is never cleared. From then on,
@@ -155,19 +169,22 @@ through it.
 refs, err := h.Services.RefAccess.View(ctx, repo, viewerID) // after CanRead, which it doesn't replace
 ```
 
-| Call                                              | Use it for                                                                               |
-| ------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| `RefAccess.View(ctx, repo, viewerID)`             | One viewer. `nil` is a signed-out visitor or a deploy key                                |
-| `RefAccess.PublicView(ctx, repo)`                 | Anything built once and shown to many: an index, statistics, a mirror, a webhook         |
-| `RefAccess.JobView(ctx, repo, token)`             | The token a Job's runner fetches with                                                    |
-| `FullView(repo)`, `FullViewOf(owner, name)`       | The server's own work on refs it has already authorized. **It must not feed a response** |
-| `SeesBranch`, `SeesCommit`, `SeesPull`, `SeesRun` | Asking about one thing                                                                   |
-| `CreatingPrivate(list)`                           | Creating a branch that is private from the start; `0` makes a list of its own            |
-| `Merging(userID, consent)`                        | A merge by a person, with their answer about publishing                                  |
+| Call                                              | Use it for                                                                                                                                                                                            |
+| ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `RefAccess.View(ctx, repo, viewerID)`             | One viewer. `nil` is a signed-out visitor or a deploy key                                                                                                                                             |
+| `RefAccess.PublicView(ctx, repo)`                 | Anything built once and shown to many: an index, statistics, a mirror, a webhook                                                                                                                      |
+| `RefAccess.JobView(ctx, repo, token)`             | The token a Job's runner fetches with                                                                                                                                                                 |
+| `HeadGrant.TransportView(ctx, fork, userID)`      | Git over HTTP and SSH. Somebody who can't read a private fork sees only the branches that [edits by maintainers](./pr-merge.md#edits-by-maintainers) opened to them, and `HEAD` points to one of them |
+| `FullView(repo)`, `FullViewOf(owner, name)`       | The server's own work on refs it has already authorized. **It must not feed a response**                                                                                                              |
+| `SeesBranch`, `SeesCommit`, `SeesPull`, `SeesRun` | Asking about one thing                                                                                                                                                                                |
+| `CreatingPrivate(list)`                           | Creating a branch that is private from the start; `0` makes a list of its own                                                                                                                         |
+| `Merging(userID, consent)`                        | A merge by a person, with their answer about publishing                                                                                                                                               |
 
 - **The zero value sees nothing**, and every `CodeService` method that reads Git data takes a view, so a caller that
   forgets it doesn't compile.
 - **A failed lookup is an error.** It never becomes a wider view.
+- **A private branch is never opened by [edits by maintainers](./pr-merge.md#edits-by-maintainers)**, and a private base
+  branch's commits are never copied into a fork.
 - **Hidden and missing are the same error**, `ErrRefNotFound`, and must stay the same response.
 - A repository opened through a view leaves hidden branches out of every listing by itself. Only a commit named by its
   SHA needs `SeesCommit`.
@@ -187,39 +204,41 @@ It fails for a route parameter it doesn't know, so a new kind of address needs a
 
 ## Every read path
 
-| Path                                                                         | What covers it                                                                                                                         |
-| ---------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| Clone and fetch, HTTP and SSH                                                | The view's storer: advertised refs, wants and haves                                                                                    |
-| Tree, blob, raw, blame, history, archive, commit, `.patch`, `.diff`, compare | `RefView`                                                                                                                              |
-| Code navigation                                                              | `RefView` on each lookup and search; results outside the commit are dropped ([code-navigation](./code-navigation.md#private-branches)) |
-| Branches page, pickers, `/api/v1` branches, commits, contents                | `RefView`                                                                                                                              |
-| Edit conflict                                                                | The blob must be in the branch's own history                                                                                           |
-| Pull request page, tabs, fragments, API, reactions                           | Lookup by number or comment, with the viewer                                                                                           |
-| Stacks                                                                       | Members the viewer doesn't see are left out                                                                                            |
-| `#N` links, linked issues, issue timeline                                    | `pullVisibleTo`; a hidden number stays plain text                                                                                      |
-| Milestones, search, suggestions, home, attention, open counts                | `pullVisibleTo`                                                                                                                        |
-| Project boards                                                               | `pullVisibleTo`; a hidden card is blank, like a private issue's                                                                        |
-| Code search, languages, dependencies                                         | The default branch only. Changing it rebuilds them, and each index run removes what the branch no longer has                           |
-| Pulse, contributors, heatmap                                                 | Counted when a commit is published                                                                                                     |
-| Activity feed, public profile                                                | No event is recorded, and Make private deletes those of the branch                                                                     |
-| Notifications, email, digest                                                 | Checked when sent and on every read ([notifications](./notifications.md))                                                              |
-| Webhooks, push mirrors                                                       | Nothing is sent, and a stored delivery isn't sent again ([webhooks](./webhooks.md), [repo-mirrors](./repo-mirrors.md))                 |
-| Forks and template copies                                                    | Built from what everybody sees                                                                                                         |
-| Runs, logs, artifacts, statuses, caches, deployments                         | [ci](./ci.md#private-branches)                                                                                                         |
-| `uses:` from another repository                                              | `PublicView`                                                                                                                           |
-| Secret alerts                                                                | Locations on a list the writer sees ([secret-scanning](./secret-scanning.md))                                                          |
-| Audit log                                                                    | Says `(private branch)` instead of the name ([access-control](./access-control.md#audit-log-api))                                      |
-| Account export                                                               | Only what the person can still see                                                                                                     |
-| Releases and tags                                                            | They can't hold private commits                                                                                                        |
-| Settings, branch rules, settings file                                        | Managers only, who see everything                                                                                                      |
-| Backup, `cz-admin gc`                                                        | Everything, for the operator                                                                                                           |
-| Wiki, gists, discussions                                                     | No branches                                                                                                                            |
+| Path                                                                                                      | What covers it                                                                                                                         |
+| --------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Clone and fetch, HTTP and SSH                                                                             | The view's storer: advertised refs, wants and haves                                                                                    |
+| Tree, blob, raw, blame, history, archive, commit and its note, `.patch`, `.diff`, compare, expanded lines | `RefView`                                                                                                                              |
+| Code navigation                                                                                           | `RefView` on each lookup and search; results outside the commit are dropped ([code-navigation](./code-navigation.md#private-branches)) |
+| Branches page, pickers, `/api/v1` branches, commits, contents                                             | `RefView`                                                                                                                              |
+| Edit conflict                                                                                             | The blob must be in the branch's own history                                                                                           |
+| Pull request page, tabs, fragments, API, reactions                                                        | Lookup by number or comment, with the viewer                                                                                           |
+| Stacks                                                                                                    | Members the viewer doesn't see are left out                                                                                            |
+| `#N` links, linked issues, issue timeline                                                                 | `pullVisibleTo`; a hidden number stays plain text                                                                                      |
+| Milestones, search, suggestions, home, attention, open counts                                             | `pullVisibleTo`                                                                                                                        |
+| Project boards                                                                                            | `pullVisibleTo`; a hidden card is blank, like a private issue's                                                                        |
+| Code search, languages, dependencies                                                                      | The default branch only. Changing it rebuilds them, and each index run removes what the branch no longer has                           |
+| Pulse, contributors, heatmap                                                                              | Counted when a commit is published                                                                                                     |
+| Activity feed, public profile                                                                             | No event is recorded, and Make private deletes those of the branch                                                                     |
+| Notifications, email, digest                                                                              | Checked when sent and on every read ([notifications](./notifications.md))                                                              |
+| Webhooks, push mirrors                                                                                    | Nothing is sent, and a stored delivery isn't sent again ([webhooks](./webhooks.md), [repo-mirrors](./repo-mirrors.md))                 |
+| Forks and template copies                                                                                 | Built from what everybody sees                                                                                                         |
+| Runs, logs, artifacts, statuses, caches, deployments                                                      | [ci](./ci.md#private-branches)                                                                                                         |
+| `uses:` from another repository                                                                           | `PublicView`                                                                                                                           |
+| Secret alerts                                                                                             | Locations on a list the writer sees ([secret-scanning](./secret-scanning.md))                                                          |
+| Audit log                                                                                                 | Says `(private branch)` instead of the name ([access-control](./access-control.md#audit-log-api))                                      |
+| Account export                                                                                            | Only what the person can still see                                                                                                     |
+| Releases and tags                                                                                         | They can't hold private commits                                                                                                        |
+| Settings, branch rules, settings file                                                                     | Managers only, who see everything                                                                                                      |
+| Backup, `cz-admin gc`                                                                                     | Everything, for the operator                                                                                                           |
+| Wiki, gists, discussions                                                                                  | No branches                                                                                                                            |
 
 ## What it doesn't hide
 
 - **That something is hidden.** Issue, pull request, Run and alert numbers have gaps, and a taken name can't be used. A
   visible branch that a hidden pull request uses can't be deleted, and the refusal says that a pull request uses it, not
   which.
+- **Git notes.** The commit page hides the note of a hidden commit. But whoever can read the repository can fetch
+  `refs/notes/commits`, which holds every note and the SHA of its commit.
 - **Large files by their hash.** Someone who can read the repository and knows the SHA-256 of a [Git LFS](./git-lfs.md)
   file can download it. The hash is only in the hidden pointer file and in the file itself.
 - **Images in a conversation.** They are protected by their unguessable address and by access to the repository, as in a

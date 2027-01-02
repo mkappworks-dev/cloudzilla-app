@@ -1171,14 +1171,14 @@ func restackWithGit(d MergeabilityBoxData) templ.Component {
 func restackRebaseCommands(d MergeabilityBoxData) string {
 	return strings.Join([]string{
 		"git fetch origin",
-		"git switch " + shellArg(d.HeadBranch),
-		"git merge --ff-only " + shellArg("origin/"+d.HeadBranch) + " && git rebase --onto " + shellArg("origin/"+d.RestackOnto) + " " + commandSHA(d.RestackFrom),
+		"git switch " + ShellArg(d.HeadBranch),
+		"git merge --ff-only " + ShellArg("origin/"+d.HeadBranch) + " && git rebase --onto " + ShellArg("origin/"+d.RestackOnto) + " " + commandSHA(d.RestackFrom),
 	}, "\n")
 }
 
 // --force-if-includes refuses a branch that was only just checked out, so the lease names the commit instead.
 func restackPushCommand(d MergeabilityBoxData) string {
-	return "git push " + shellArg("--force-with-lease="+d.HeadBranch+":"+commandSHA(d.RestackHead)) + " origin " + shellArg(d.HeadBranch)
+	return "git push " + ShellArg("--force-with-lease="+d.HeadBranch+":"+commandSHA(d.RestackHead)) + " origin " + ShellArg(d.HeadBranch)
 }
 
 // commandSHA is long enough that git won't call it ambiguous.

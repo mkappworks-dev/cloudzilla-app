@@ -2,6 +2,7 @@ package model
 
 import (
 	"encoding/json"
+	"strconv"
 	"time"
 )
 
@@ -18,8 +19,13 @@ const (
 	PullEventReadied    = "readied"
 	PullEventDrafted    = "drafted"
 	// The detail of both head events is the branch name.
-	PullEventHeadDeleted  = "head_deleted"
-	PullEventHeadRestored = "head_restored"
+	PullEventHeadDeleted        = "head_deleted"
+	PullEventHeadRestored       = "head_restored"
+	PullEventMaintainerEditsOn  = "maintainer_edits_on"
+	PullEventMaintainerEditsOff = "maintainer_edits_off"
+	// The detail of PullEventReverted is the number of the pull request that reverts this one. It is shown only to those
+	// who see that one.
+	PullEventReverted = "reverted"
 	// The detail of PullEventAutoMergeDisabled is one of the AutoMergeOff* reasons.
 	PullEventAutoMergeDisabled = "auto_merge_disabled"
 	// The Stack events are also pull_request webhook actions. Their detail is a StackEventDetail as JSON.
@@ -61,11 +67,20 @@ func (e PullEvent) StackDetail() StackEventDetail {
 	return d
 }
 
+// PullNumber reads the detail of PullEventReverted; an unreadable one is 0.
+func (e PullEvent) PullNumber() int {
+	n, _ := strconv.Atoi(e.Detail)
+	return n
+}
+
 const (
 	AutoMergeOffUser             = "user"
 	AutoMergeOffMethodDisallowed = "method_disallowed"
 	AutoMergeOffStacked          = "stacked"
 )
+
+// MaintainerEditsOffTransfer is the detail of a PullEventMaintainerEditsOff that nobody asked for.
+const MaintainerEditsOffTransfer = "transfer"
 
 type PullEvent struct {
 	ID        int64     `db:"id"         json:"id"`

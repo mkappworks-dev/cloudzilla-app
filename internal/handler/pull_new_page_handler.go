@@ -94,7 +94,7 @@ func (h *Handler) PageNewPull(w http.ResponseWriter, r *http.Request) {
 		HeadRepo:        hc.repo,
 		HeadRepoChoices: hc.choices,
 		HeadBranches:    hc.branches,
-		Preview:         h.newPullPreview(r.Context(), refs, repo, claims.UserID, hc, branches, base, head),
+		Preview:         h.newPullPreview(r.Context(), refs, repo, claims, hc, branches, base, head, false),
 		Reviewer: components.ReviewerPickerData{
 			Suggested: toReviewerOptions(suggested, nil),
 			All:       append(collaboratorsToReviewerOptions(collaborators, nil), teamOpts...),
@@ -140,8 +140,9 @@ func (h *Handler) comparePreview(ctx context.Context, refs service.RefView, owne
 	if base == "" {
 		return nil
 	}
-	data := &view.PullCompareData{Owner: owner, RepoName: repoName, Base: base, BaseLabel: base, HeadLabel: head}
+	data := &view.PullCompareData{Owner: owner, RepoName: repoName, Base: base, BaseLabel: base, HeadLabel: head, HeadOwner: owner, HeadRepoName: repoName}
 	if hc.repo != "" {
+		data.HeadOwner, data.HeadRepoName, _ = strings.Cut(hc.repo, "/")
 		data.BaseLabel = owner + "/" + repoName + ":" + base
 		data.HeadLabel = hc.repo + ":" + head
 	}
@@ -173,12 +174,15 @@ func (h *Handler) comparePreview(ctx context.Context, refs service.RefView, owne
 }
 
 // newPullPreview is comparePreview with the Stack a new pull request would join, left out where none can be opened.
-func (h *Handler) newPullPreview(ctx context.Context, refs service.RefView, repo *model.Repository, viewerID int64, hc headChoice, baseBranches []service.BranchInfo, base, head string) *view.PullCompareData {
+func (h *Handler) newPullPreview(ctx context.Context, refs service.RefView, repo *model.Repository, claims middleware.Claims, hc headChoice, baseBranches []service.BranchInfo, base, head string, allowEdits bool) *view.PullCompareData {
 	data := h.comparePreview(ctx, refs, repo.OwnerName, repo.Name, hc, baseBranches, base, head)
+	if data != nil && !data.ListFailed && data.Missing == "" {
+		data.Edits = h.maintainerEditsOffer(ctx, hc, head, claims, allowEdits)
+	}
 	if data == nil || data.ListFailed || data.Missing != "" || data.NoHead || (data.Comparison != nil && data.Comparison.TotalCommits == 0) {
 		return data
 	}
-	below, err := h.Services.Pull.StackBelow(ctx, repo, viewerID, hc.repo, head, base)
+	below, err := h.Services.Pull.StackBelow(ctx, repo, claims.UserID, hc.repo, head, base)
 	if err != nil {
 		slog.Warn("new PR: stack lookup failed", "repo_id", repo.ID, "base", base, "head", head, "error", err)
 		return data
@@ -233,7 +237,7 @@ func (h *Handler) PageNewPullCompare(w http.ResponseWriter, r *http.Request) {
 	}
 	r, free := holdDiffSlot(r)
 	defer free()
-	data := h.newPullPreview(r.Context(), refs, repo, claims.UserID, hc, h.listBranches(r.Context(), refs, owner, repoName, repo.DefaultBranch), q.Get("base_branch"), q.Get("head_branch"))
+	data := h.newPullPreview(r.Context(), refs, repo, claims, hc, h.listBranches(r.Context(), refs, owner, repoName, repo.DefaultBranch), q.Get("base_branch"), q.Get("head_branch"), false)
 	if data == nil {
 		writeError(w, http.StatusBadRequest, "base_branch is required")
 		return
@@ -270,6 +274,7 @@ func (h *Handler) PageNewPullSubmit(w http.ResponseWriter, r *http.Request) {
 	headBranch := r.FormValue("head_branch")
 	baseBranch := r.FormValue("base_branch")
 	isDraft := r.FormValue("draft") == "1"
+	allowEdits := r.FormValue("allow_maintainer_edits") == "true"
 	hc := h.pickHead(r.Context(), repo, claims.UserID, r.FormValue("head_repo"), true, true)
 
 	canManage := h.Services.Repo.CanManage(r.Context(), repo, claims.UserID)
@@ -326,7 +331,7 @@ func (h *Handler) PageNewPullSubmit(w http.ResponseWriter, r *http.Request) {
 			HeadRepo:        hc.repo,
 			HeadRepoChoices: hc.choices,
 			HeadBranches:    hc.branches,
-			Preview:         h.newPullPreview(r.Context(), refs, repo, claims.UserID, hc, branches, baseBranch, headBranch),
+			Preview:         h.newPullPreview(r.Context(), refs, repo, claims, hc, branches, baseBranch, headBranch, allowEdits),
 			Reviewer: components.ReviewerPickerData{
 				Suggested: toReviewerOptions(errSuggested, selectedReviewers),
 				All:       append(collaboratorsToReviewerOptions(errCollaborators, selectedReviewers), errTeamOpts...),
@@ -362,6 +367,12 @@ func (h *Handler) PageNewPullSubmit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if allowEdits {
+		if err := h.mayAllowMaintainerEdits(r.Context(), repo, hc.repo, headBranch, claims); err != nil {
+			renderErr(createFailedMessage(err, "pull request", "owner", owner, "repo", repoName))
+			return
+		}
+	}
 	pr, err := h.Services.Pull.CreateFromHead(r.Context(), owner, repoName, hc.repo, claims.UserID, title, body, headBranch, baseBranch, isDraft, claims.Targets)
 	if errors.Is(err, service.ErrPullNoChanges) {
 		renderErr(pullNoChangesMessage(baseBranch))
@@ -380,6 +391,9 @@ func (h *Handler) PageNewPullSubmit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if allowEdits {
+		h.allowOnCreate(r.Context(), repo, pr, claims)
+	}
 	// Dispatched in line, before the reviewer requests below, so each webhook queues opened ahead of review_requested.
 	h.Services.Webhook.DispatchPull(repo.ID, pr.ID, "pull_request", h.Services.Webhook.PullPayload("opened", *repo, *pr))
 
@@ -496,7 +510,8 @@ type headChoice struct {
 	choices  []string
 	branches []service.BranchInfo
 	refs     service.RefView // the zero value when the head is in the base repository
-	unknown  bool            // a head was requested that the viewer may not use
+	fork     *model.Repository
+	unknown  bool // a head was requested that the viewer may not use
 }
 
 // An unknown or unwritable request falls back to the base; with none requested, a viewer who can't write the base starts on
@@ -521,7 +536,7 @@ func (h *Handler) pickHead(ctx context.Context, base *model.Repository, viewerID
 		hc.unknown = requested != ""
 		return hc
 	}
-	hc.repo = requested
+	hc.repo, hc.fork = requested, &repos[at]
 	hc.refs = h.embeddedRefs(ctx, &repos[at], &viewerID)
 	hc.branches = h.listBranches(ctx, hc.refs, repos[at].OwnerName, repos[at].Name, base.DefaultBranch)
 	return hc

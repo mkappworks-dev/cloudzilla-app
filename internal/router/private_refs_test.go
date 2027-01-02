@@ -85,6 +85,15 @@ func newPrivateRepo(t *testing.T) *privateRepo {
 	return p
 }
 
+func (p *privateRepo) blob(sha, path string) string {
+	p.t.Helper()
+	blob, err := p.svc.Code.CommitFileBlob(context.Background(), service.FullView(p.repo), sha, path)
+	if err != nil {
+		p.t.Fatalf("blob of %s: %v", path, err)
+	}
+	return blob
+}
+
 func (p *privateRepo) get(path string, who *http.Cookie) *httptest.ResponseRecorder {
 	p.t.Helper()
 	req := httptest.NewRequest(http.MethodGet, path, nil)
@@ -127,6 +136,7 @@ func TestPrivateBranch_ReadsAnswerAsIfItDidNotExist(t *testing.T) {
 	bySHA := []string{
 		p.path + "/commit/REF", p.path + "/commit/REF.patch", p.path + "/commit/REF.diff", api + "/commits/REF",
 		api + "/commits/REF/status", api + "/statuses/REF",
+		"/fragments" + p.path + "/commit/REF/expand?layout=unified&dir=all&from=1&to=1&delta=0&path=README.md&blob=" + p.blob(p.hidden, "README.md"),
 	}
 	viewers := map[string]*http.Cookie{"signed out": nil, "uninvited writer": p.stranger}
 

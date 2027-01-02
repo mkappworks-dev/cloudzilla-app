@@ -68,7 +68,7 @@ templ PullNew(data view.PullNewData) {
 								<div class="flex-1 min-w-0 flex flex-col gap-3">
 									if len(data.HeadRepoChoices) > 0 {
 										<div class="space-y-1.5">
-											<p class={ components.SidebarHeadingClass }>Base repository</p>
+											<p class="text-[12px] font-medium text-muted-foreground">Base repository</p>
 											<p class="min-h-9 px-3 py-1 flex items-center rounded-md border border-border bg-muted/40 text-sm font-mono"><span class="min-w-0 wrap-anywhere">{ data.Owner + "/" + data.RepoName }</span></p>
 										</div>
 									}
@@ -85,7 +85,7 @@ templ PullNew(data view.PullNewData) {
 								</div>
 							</div>
 							if data.Preview != nil {
-								@pullCompareSummary(data.Preview, false)
+								@pullCompareSummary(data.Preview)
 							} else {
 								<div id="compare-summary"></div>
 							}
@@ -140,6 +140,8 @@ templ PullNew(data view.PullNewData) {
 							</div>
 							<p class="text-xs text-muted-foreground">Markdown is supported. <kbd class="font-mono text-xs px-1 py-0.5 bg-muted border border-border rounded-sm">#</kbd> links issues and pull requests.</p>
 						</div>
+
+						@pullMaintainerEditsSlot(data.Preview, false)
 
 						@components.RequiredNote()
 

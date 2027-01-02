@@ -56,6 +56,8 @@ type RefView struct {
 	// What a branch created with this view becomes. newOnList is 0 for a list of its own.
 	newPrivate bool
 	newOnList  int64
+	// The commit that a branch created with this view copies, whose content the new commit carries without descending from it.
+	picked plumbing.Hash
 	// Who merges with this view, and whether they agreed that the merge shows private commits.
 	merger    int64
 	publishes PublishConsent
@@ -88,6 +90,9 @@ type refLimits struct {
 	lists []int64
 	// Live private branches that none of lists opens.
 	hidden map[string]bool
+	// The branches a maintainer may push to in a fork they can't read. Not nil hides everything else: every other branch,
+	// the tags and the pull requests. HEAD is one of these branches.
+	only map[string]bool
 	// The commit of a Job's own Run, which its branch may have left behind. Zero for any other viewer.
 	run plumbing.Hash
 }
@@ -201,7 +206,14 @@ func (v RefView) name() string {
 }
 
 func (v RefView) SeesBranch(name string) bool {
-	return v.repo != nil && (v.limits == nil || !v.limits.hidden[name])
+	return v.repo != nil && (v.limits == nil || !v.limits.hidden[name] && (v.limits.only == nil || v.limits.only[name]))
+}
+
+func (v RefView) seesRef(name plumbing.ReferenceName) bool {
+	if name.IsBranch() {
+		return v.SeesBranch(name.Short())
+	}
+	return v.repo != nil && (v.limits == nil || v.limits.only == nil)
 }
 
 // pullSight is SeesPull for a store query on this view's repository.
@@ -231,6 +243,9 @@ func (v RefView) SeesPull(p *model.PullRequest) bool {
 	if v.limits == nil {
 		return true
 	}
+	if v.limits.only != nil {
+		return false
+	}
 	return p.Lists != nil && v.onList(p.Lists.Head) && v.onList(p.Lists.Base)
 }
 
@@ -239,7 +254,7 @@ func (v RefView) SeesRun(r *model.WorkflowRun) bool {
 	if v.repo == nil || r == nil || r.RepoID != v.repo.ID {
 		return false
 	}
-	return v.limits == nil || !slices.ContainsFunc(r.Lists, func(id int64) bool { return !slices.Contains(v.limits.lists, id) })
+	return v.limits == nil || v.limits.only == nil && !slices.ContainsFunc(r.Lists, func(id int64) bool { return !slices.Contains(v.limits.lists, id) })
 }
 
 func (v RefView) onList(id *int64) bool {
@@ -279,9 +294,12 @@ func (v RefView) commitCheck(ctx context.Context, repo *gogit.Repository) func(p
 		if err != nil {
 			return nil, err
 		}
-		return refTips(repo, func(n plumbing.ReferenceName) bool { return !n.IsBranch() || v.SeesBranch(n.Short()) })
+		return refTips(repo, func(n plumbing.ReferenceName) bool { return v.seesRef(n) })
 	})
 	pulls := sync.OnceValues(func() ([]plumbing.Hash, error) {
+		if v.limits.only != nil {
+			return nil, nil
+		}
 		repo, err := raw()
 		if err != nil {
 			return nil, err

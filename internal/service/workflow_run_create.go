@@ -71,11 +71,11 @@ func (s *WorkflowRunService) OnPush(ctx context.Context, repo *model.Repository,
 			private[cmd.Name] = s.code.refAccess.isPrivate(ctx, repo.ID, cmd.Name.Short())
 		}
 	}
-	s.onPush(ctx, repo, userID, commands, private)
+	s.onPush(ctx, repo, userID, commands, private, 0)
 }
 
 // private names the branches that were private when they moved.
-func (s *WorkflowRunService) onPush(ctx context.Context, repo *model.Repository, userID int64, commands []*packp.Command, private map[plumbing.ReferenceName]bool) {
+func (s *WorkflowRunService) onPush(ctx context.Context, repo *model.Repository, userID int64, commands []*packp.Command, private map[plumbing.ReferenceName]bool, opened int64) {
 	if s.pushDone != nil {
 		defer s.pushDone()
 	}
@@ -103,7 +103,7 @@ func (s *WorkflowRunService) onPush(ctx context.Context, repo *model.Repository,
 		})
 		s.logCreate(repo, err)
 		if isBranch {
-			s.onBranchMoved(ctx, repo, userID, strings.TrimPrefix(name, "refs/heads/"), sha)
+			s.onBranchMoved(ctx, repo, userID, strings.TrimPrefix(name, "refs/heads/"), sha, opened)
 		}
 		// Last, so a check that a pull request's Run is about to set is never briefly green.
 		for _, sk := range skipped {
@@ -112,13 +112,31 @@ func (s *WorkflowRunService) onPush(ctx context.Context, repo *model.Repository,
 	}
 }
 
-func (s *WorkflowRunService) onBranchMoved(ctx context.Context, repo *model.Repository, userID int64, branch, sha string) {
+// DECISION(maintainer-push-runs): a push that only edits by maintainers let in starts no Run in the fork, because its Runs
+// get the fork's secrets and the pusher has no role there. Neither does a pull request inside the fork from that commit,
+// which anybody who reads the fork can open. The Runs of the base wait for approval and get none. Remove only if such a Run
+// gets no secrets.
+func (s *WorkflowRunService) onMaintainerPush(ctx context.Context, fork *model.Repository, userID int64, commands []*packp.Command) {
+	if s.pushDone != nil {
+		defer s.pushDone()
+	}
+	for _, cmd := range commands {
+		if cmd.Name.IsBranch() && cmd.Action() != packp.Delete {
+			s.onForkBranchMoved(ctx, fork, userID, cmd.Name.Short(), cmd.New.String())
+		}
+	}
+}
+
+func (s *WorkflowRunService) onBranchMoved(ctx context.Context, repo *model.Repository, userID int64, branch, sha string, opened int64) {
 	pulls, err := s.pulls.ListOpenByHeadBranch(ctx, repo.ID, branch)
 	if err != nil {
 		slog.Error("workflow runs: list open pull requests failed", "repo_id", repo.ID, "error", err)
 		return
 	}
 	for i := range pulls {
+		if pulls[i].ID == opened {
+			continue
+		}
 		pulls[i].HeadSHA = sha
 		s.OnPullRequest(ctx, repo, nil, &pulls[i], "synchronize", userID)
 	}
@@ -165,6 +183,12 @@ func (s *WorkflowRunService) OnPullRequest(ctx context.Context, base, head *mode
 			return
 		}
 		sha = c.Hash.String()
+	}
+	if source == base {
+		if theirs, err := s.pulls.IsMaintainerCommit(ctx, base.ID, sha); err != nil || theirs {
+			s.logCreate(base, err)
+			return
+		}
 	}
 	var starters []int64
 	if action == "reopened" {

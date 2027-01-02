@@ -1,16 +1,35 @@
 package pages
 
 import (
-	"strconv"
-
-	"github.com/mkappworks-dev/cloudzilla-app/internal/assets"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/codeurl"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/fragments"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/layout"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/timefmt"
 )
+
+templ commitNote(note *service.CommitNote) {
+	<section class="rounded-md border border-border bg-card" aria-labelledby="note-heading">
+		<header class="px-4 py-3 border-b border-border flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+			<h2 id="note-heading" class="font-mono text-xs text-muted-foreground uppercase tracking-wider">Note</h2>
+			<code class="font-mono text-[12px] text-muted-foreground">refs/notes/commits</code>
+		</header>
+		if note.Binary {
+			<p class="p-4 text-sm text-muted-foreground">This note is binary.</p>
+		} else if note.Text == "" {
+			<p class="p-4 text-sm text-muted-foreground">This note is too large to show here.</p>
+		} else {
+			<pre class="p-4 text-sm text-foreground whitespace-pre-wrap wrap-anywhere font-sans">{ note.Text }</pre>
+			if note.Cut {
+				<p class="px-4 pb-4 text-sm text-muted-foreground">Only the start of this note is shown. Fetch <code class="font-mono text-[12px]">refs/notes/commits</code> with git to read it all.</p>
+			}
+		}
+		<p class="border-t border-border px-4 py-2 text-[12px] text-muted-foreground">Added after the commit. Anyone who can push here can change it, and the commit’s signature doesn’t cover it.</p>
+	</section>
+}
 
 templ Commit(data view.CommitData) {
 	@layout.Base(data.BasePage, data.Commit.Hash+" · "+data.Owner+"/"+data.RepoName) {
@@ -26,110 +45,151 @@ templ Commit(data view.CommitData) {
 				</p>
 				<h1 id="commit-title" class="text-xl font-semibold tracking-tight">{ data.Commit.Message }</h1>
 				if data.Commit.Body != "" {
-					<pre class="mt-3 text-sm text-muted-foreground whitespace-pre-wrap font-sans">{ data.Commit.Body }</pre>
+					@commitBody(data.Commit.Body)
 				}
-				<div class="mt-4 flex flex-wrap items-center gap-3 text-[13px] text-muted-foreground">
-					if data.AuthorUsername != "" {
-						@components.Avatar(data.AuthorUsername, components.AvatarSizeSM, "")
-						<a href={ templ.SafeURL("/" + data.AuthorUsername) } title={ data.Commit.AuthorEmail } class="font-medium text-foreground hover:underline">{ data.AuthorUsername }</a>
-					} else {
-						@components.Initials(data.Commit.Author, components.AvatarSizeSM, "")
-						<span title={ data.Commit.AuthorEmail } class="font-medium text-foreground">{ data.Commit.Author }</span>
-					}
-					<span aria-hidden="true">·</span>
-					<time datetime={ timefmt.ISO(data.Commit.AuthorTime) }>{ timefmt.DateTime(data.Commit.AuthorTime) }</time>
-					<span aria-hidden="true">·</span>
-					<code class="font-mono px-2 py-0.5 rounded-sm text-[12px] bg-muted text-foreground border border-border break-all">{ data.Commit.FullHash }</code>
-					@components.SignatureBadge(data.Commit.Signature)
-					@commitDownloadMenu(data)
-				</div>
-				if len(data.Commit.ParentHashes) > 0 {
-					<div class="mt-2 text-[12px] text-muted-foreground">
-						Parents:
-						for _, ph := range data.Commit.ParentHashes {
-							<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/commit/" + ph) } class="font-mono ml-1 hover:text-foreground hover:underline">{ components.RefLabel(ph) }</a>
+				<div class="mt-4 flex items-start justify-between gap-3 text-[13px] text-muted-foreground">
+					<div class="flex min-h-8 min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5">
+						if data.AuthorUsername != "" {
+							@components.Avatar(data.AuthorUsername, components.AvatarSizeSM, "")
+							<a href={ templ.SafeURL("/" + data.AuthorUsername) } title={ data.Commit.AuthorEmail } class="font-medium text-foreground hover:underline">{ data.AuthorUsername }</a>
+						} else {
+							@components.Initials(data.Commit.Author, components.AvatarSizeSM, "")
+							<span title={ data.Commit.AuthorEmail } class="font-medium text-foreground">{ data.Commit.Author }</span>
 						}
+						<span aria-hidden="true">·</span>
+						<time datetime={ timefmt.ISO(data.Commit.AuthorTime) }>{ timefmt.DateTime(data.Commit.AuthorTime) }</time>
+						@components.SignatureBadge(data.Commit.Signature)
 					</div>
-				}
+					<div class="flex shrink-0 items-center gap-1.5">
+						if data.CanApply {
+							@commitApplyButtons(data)
+						}
+						@commitDownloadMenu(data)
+					</div>
+				</div>
+				<div class="relative mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 text-[12px] text-muted-foreground">
+					<span>Commit <code class="ml-1 font-mono text-foreground break-all">{ data.Commit.FullHash }</code></span>
+					if len(data.Commit.ParentHashes) > 0 {
+						<span aria-hidden="true">·</span>
+						<span>
+							{ components.Pluralize(len(data.Commit.ParentHashes), "Parent", "Parents") }
+							for _, ph := range data.Commit.ParentHashes {
+								<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/commit/" + ph) } class="ml-1 font-mono text-foreground hover:underline">{ components.RefLabel(ph) }</a>
+							}
+						</span>
+					}
+					@commitChecks(data.Statuses)
+				</div>
 			</section>
 
-			if len(data.Statuses) > 0 {
-				<section class="rounded-md border border-border bg-card" aria-labelledby="checks-heading">
-					<header class="px-4 py-3 border-b border-border">
-						<h2 id="checks-heading" class="font-mono text-xs text-muted-foreground uppercase tracking-wider">Checks</h2>
-					</header>
-					<div class="p-4 space-y-2">
-						for _, s := range data.Statuses {
-							@components.StatusRow(s)
-						}
-					</div>
-				</section>
+			if data.Commit.Note != nil {
+				@commitNote(data.Commit.Note)
 			}
 
-			if !data.Commit.DiffTooLarge {
-				<section class="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border bg-card px-4 py-2.5 text-[13px] text-muted-foreground" aria-label="Diff stats">
-					<p>
-						<span class="font-mono">{ strconv.Itoa(len(data.Commit.Files)) }</span>
-						{ commitFilesChanged(len(data.Commit.Files), data.Commit.TotalAdded+data.Commit.TotalDeleted > 0) }
-						if data.Commit.TotalAdded > 0 {
-							<span class="font-mono text-success font-medium">+{ components.Thousands(data.Commit.TotalAdded) }</span>
-						}
-						if data.Commit.TotalDeleted > 0 {
-							<span class="font-mono text-destructive font-medium">−{ components.Thousands(data.Commit.TotalDeleted) }</span>
-						}
-					</p>
-					if len(data.Commit.Files) > 0 {
-						<div data-diff-tools hidden class="flex flex-wrap items-center gap-1.5">
-							<span id="diff-viewed-count" class="font-mono text-xs mr-1">0 / { strconv.Itoa(len(data.Commit.Files)) } viewed</span>
-							@components.FindSymbolButton(data.Symbols.On(), "text-[12.5px] max-sm:w-8 max-sm:px-0 max-sm:[&_[data-label]]:sr-only")
-							<button type="button" id="diff-collapse-all" class="h-8 px-3 text-[12.5px] rounded-md border border-input bg-card hover:bg-accent text-foreground inline-flex items-center gap-1.5">
-								<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><polyline points="7 15 12 20 17 15"></polyline><polyline points="7 9 12 4 17 9"></polyline></svg>
-								<span>Collapse all</span>
-							</button>
-							<div class="max-md:hidden inline-flex items-center border border-border bg-card rounded-md overflow-hidden" role="group" aria-label="Diff layout">
-								<button type="button" id="diff-view-unified" data-view="unified" aria-pressed="true" class={ "h-8 px-3 text-[12.5px] inline-flex items-center gap-1.5 hover:bg-accent text-muted-foreground " + components.DiffTogglePressed }>
-									<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
-									Unified
-								</button>
-								<button type="button" id="diff-view-split" data-view="split" aria-pressed="false" class={ "h-8 px-3 text-[12.5px] inline-flex items-center gap-1.5 hover:bg-accent text-muted-foreground border-l border-border " + components.DiffTogglePressed }>
-									<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="3" y="3" width="8" height="18" rx="1"></rect><rect x="13" y="3" width="8" height="18" rx="1"></rect></svg>
-									Split
-								</button>
-							</div>
-						</div>
-					}
-				</section>
-			} else {
+			if data.Commit.DiffTooLarge {
 				@components.EmptyState("This commit changes too much to show here. Fetch it with git to see its changes.")
-			}
-
-			if len(data.Commit.Files) > 0 {
-				<div id="diff-root" data-view="unified" data-commit={ data.Commit.FullHash } class="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[260px_minmax(0,1fr)]">
-					<script>try { if (localStorage.getItem('cz:diff-view') === 'split') document.getElementById('diff-root').dataset.view = 'split'; } catch (e) {}</script>
-					@components.FileOutline(data.Commit.Files)
-					<div class="min-w-0 flex flex-col gap-6">
-						for i, f := range data.Commit.Files {
-							@fragments.CommitFileDiff(f, "diff-"+strconv.Itoa(i), view.CollapseByDefault(f), data.Symbols)
-						}
-					</div>
+			} else if len(data.Commit.Files) == 0 {
+				@components.EmptyState("This commit changes no files.")
+			} else {
+				<div>
+					@diffFiles(view.NewDiffPage(data.Owner, data.RepoName, data.Commit.Files, data.Symbols, view.ViewedMarks{Kind: view.CommitMarks, Name: data.Commit.FullHash}))
 				</div>
-				<script src={ assets.URL("/static/commit-diff.js") }></script>
 			}
 		</div>
 		@components.SymbolBox(data.Symbols.On())
+		if data.CanApply {
+			@fragments.ApplyChangeSlot()
+		}
 	}
 }
 
-templ commitDownloadMenu(data view.CommitData) {
+templ commitApplyButtons(data view.CommitData) {
+	<button type="button" hx-get={ commitApplyURL(data, "revert") } hx-target="#apply-commit-slot" hx-swap="innerHTML" class="js-only inline-flex h-8 items-center gap-1.5 rounded-md border border-input bg-card px-2.5 text-[13px] text-foreground hover:bg-accent">
+		<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 14L4 9l5-5"></path><path d="M4 9h10a6 6 0 010 12h-3"></path></svg>
+		<span class="max-sm:sr-only">Revert</span>
+	</button>
+	<button type="button" hx-get={ commitApplyURL(data, "cherry-pick") } hx-target="#apply-commit-slot" hx-swap="innerHTML" class="js-only inline-flex h-8 items-center gap-1.5 rounded-md border border-input bg-card px-2.5 text-[13px] text-foreground hover:bg-accent">
+		<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="6" r="3"></circle><path d="M6 15V9a4 4 0 014-4h5M12 2l3 3-3 3"></path></svg>
+		<span class="max-sm:sr-only">Cherry-pick</span>
+	</button>
+}
+
+func commitApplyURL(data view.CommitData, action string) string {
+	return "/fragments/" + data.Owner + "/" + data.RepoName + "/commits/" + data.Commit.FullHash + "/" + action
+}
+
+// Cut to five lines only when that hides at least two, so that Show more is worth a click.
+templ commitBody(body string) {
+	<div>
+		<pre id="commit-body" class="mt-3 text-sm text-muted-foreground whitespace-pre-wrap font-sans">{ body }</pre>
+		<button type="button" id="commit-body-more" hidden aria-expanded="false" aria-controls="commit-body" class="mt-1 text-[13px] font-medium text-foreground hover:underline">Show more</button>
+		<script>
+			(function () {
+				var text = document.getElementById('commit-body'), more = document.getElementById('commit-body-more');
+				if (text.scrollHeight < parseFloat(getComputedStyle(text).lineHeight) * 6.5) return;
+				text.classList.add('line-clamp-5');
+				more.hidden = false;
+				more.addEventListener('click', function () {
+					var cut = text.classList.toggle('line-clamp-5');
+					more.textContent = cut ? 'Show more' : 'Show less';
+					more.setAttribute('aria-expanded', !cut);
+				});
+			})();
+		</script>
+	</div>
+}
+
+const (
+	detailsButton = "inline-flex h-8 cursor-pointer list-none items-center gap-1.5 rounded-md border border-input bg-card px-2.5 text-[13px] text-foreground hover:bg-accent [&::-webkit-details-marker]:hidden"
+	detailsPanel  = "absolute left-0 top-full z-50 mt-1.5 max-h-80 overflow-y-auto rounded-md border border-border bg-popover text-popover-foreground shadow-md max-lg:right-0"
+)
+
+// The positioned parent below lg is the row around it, so the panel takes the row's width.
+templ detailsMenu(id, panelClass string, label templ.Component) {
 	<details
-		class="relative ml-auto"
+		id={ id }
+		class="lg:relative"
 		x-data
 		x-on:click.outside="$el.open = false"
 		x-on:keydown.escape="$el.open = false; $el.querySelector('summary').focus()"
 	>
-		<summary class="inline-flex h-8 cursor-pointer list-none items-center gap-1.5 rounded-md border border-input bg-card px-2.5 text-[13px] text-foreground hover:bg-accent [&::-webkit-details-marker]:hidden">
+		<summary class={ detailsButton }>
+			@label
+			<svg class="text-muted-foreground" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg>
+		</summary>
+		<div class={ detailsPanel, panelClass }>
+			{ children... }
+		</div>
+	</details>
+}
+
+templ commitChecks(statuses []model.CommitStatus) {
+	if len(statuses) > 0 {
+		@detailsMenu("commit-checks", "lg:w-96 p-3 space-y-2", commitChecksLabel(components.TallyChecks(statuses))) {
+			for _, s := range statuses {
+				@components.StatusRow(s)
+			}
+		}
+	}
+}
+
+templ commitChecksLabel(t components.CheckTally) {
+	<span aria-hidden="true" class="inline-flex">
+		@components.RunStatusIcon(t.State())
+	</span>
+	{ t.Summary() }
+}
+
+templ commitDownloadMenu(data view.CommitData) {
+	<details
+		class="relative shrink-0"
+		x-data
+		x-on:click.outside="$el.open = false"
+		x-on:keydown.escape="$el.open = false; $el.querySelector('summary').focus()"
+	>
+		<summary class={ detailsButton }>
 			<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
-			Download
+			<span class="max-sm:sr-only">Download</span>
 			<svg class="text-muted-foreground" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg>
 		</summary>
 		<ul class="absolute right-0 top-full z-50 mt-1.5 w-64 rounded-md border border-border bg-popover text-popover-foreground shadow-md p-1">
@@ -151,15 +211,4 @@ templ commitDownloadMenu(data view.CommitData) {
 
 func commitPatchURL(data view.CommitData, ext string) string {
 	return "/" + data.Owner + "/" + data.RepoName + "/commit/" + data.Commit.FullHash + ext
-}
-
-func commitFilesChanged(n int, withCounts bool) string {
-	noun := "files changed"
-	if n == 1 {
-		noun = "file changed"
-	}
-	if withCounts {
-		noun += ","
-	}
-	return noun
 }

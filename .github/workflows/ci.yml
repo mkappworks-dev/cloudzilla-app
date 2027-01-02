@@ -54,15 +54,15 @@ jobs:
           cache: true
 
       - name: Run golangci-lint
-        uses: golangci/golangci-lint-action@v9
+        uses: golangci/golangci-lint-action@v10
         with:
-          version: v2.14.0
+          version: v2.16.0
 
       # The dev loop's files (//go:build dev) compile only under the tag; without this a change can break `make dev`.
       - name: Run golangci-lint on the dev build
-        uses: golangci/golangci-lint-action@v9
+        uses: golangci/golangci-lint-action@v10
         with:
-          version: v2.14.0
+          version: v2.16.0
           args: --build-tags dev
 
   format:
@@ -74,7 +74,7 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Set up Node
-        uses: actions/setup-node@v5
+        uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
@@ -127,10 +127,13 @@ jobs:
           mkdir -p bin
           ARCH=$(uname -m)
           if [ "$ARCH" = "aarch64" ]; then
-            curl -sLf https://github.com/tailwindlabs/tailwindcss/releases/download/v4.3.4/tailwindcss-linux-arm64 -o bin/tailwindcss
+            curl -sLf https://github.com/tailwindlabs/tailwindcss/releases/download/v4.3.5/tailwindcss-linux-arm64 -o bin/tailwindcss
+            SHA=ffcd0d21dbd7c605dc12743ff0c0b47debc963c86b399674084c1c8f2c96ecad
           else
-            curl -sLf https://github.com/tailwindlabs/tailwindcss/releases/download/v4.3.4/tailwindcss-linux-x64 -o bin/tailwindcss
+            curl -sLf https://github.com/tailwindlabs/tailwindcss/releases/download/v4.3.5/tailwindcss-linux-x64 -o bin/tailwindcss
+            SHA=e47695cee3f0d90623a91f3939b08bdee610eb5ad99340adff9d4145b284d6cc
           fi
+          echo "${SHA}  bin/tailwindcss" | sha256sum --check
           chmod +x bin/tailwindcss
 
       - name: Download Mermaid
@@ -195,10 +198,13 @@ jobs:
           mkdir -p bin
           ARCH=$(uname -m)
           if [ "$ARCH" = "aarch64" ]; then
-            curl -sLf https://github.com/tailwindlabs/tailwindcss/releases/download/v4.3.4/tailwindcss-linux-arm64 -o bin/tailwindcss
+            curl -sLf https://github.com/tailwindlabs/tailwindcss/releases/download/v4.3.5/tailwindcss-linux-arm64 -o bin/tailwindcss
+            SHA=ffcd0d21dbd7c605dc12743ff0c0b47debc963c86b399674084c1c8f2c96ecad
           else
-            curl -sLf https://github.com/tailwindlabs/tailwindcss/releases/download/v4.3.4/tailwindcss-linux-x64 -o bin/tailwindcss
+            curl -sLf https://github.com/tailwindlabs/tailwindcss/releases/download/v4.3.5/tailwindcss-linux-x64 -o bin/tailwindcss
+            SHA=e47695cee3f0d90623a91f3939b08bdee610eb5ad99340adff9d4145b284d6cc
           fi
+          echo "${SHA}  bin/tailwindcss" | sha256sum --check
           chmod +x bin/tailwindcss
 
       - name: Download Mermaid
@@ -249,10 +255,13 @@ jobs:
           mkdir -p bin
           ARCH=$(uname -m)
           if [ "$ARCH" = "aarch64" ]; then
-            curl -sLf https://github.com/tailwindlabs/tailwindcss/releases/download/v4.3.4/tailwindcss-linux-arm64 -o bin/tailwindcss
+            curl -sLf https://github.com/tailwindlabs/tailwindcss/releases/download/v4.3.5/tailwindcss-linux-arm64 -o bin/tailwindcss
+            SHA=ffcd0d21dbd7c605dc12743ff0c0b47debc963c86b399674084c1c8f2c96ecad
           else
-            curl -sLf https://github.com/tailwindlabs/tailwindcss/releases/download/v4.3.4/tailwindcss-linux-x64 -o bin/tailwindcss
+            curl -sLf https://github.com/tailwindlabs/tailwindcss/releases/download/v4.3.5/tailwindcss-linux-x64 -o bin/tailwindcss
+            SHA=e47695cee3f0d90623a91f3939b08bdee610eb5ad99340adff9d4145b284d6cc
           fi
+          echo "${SHA}  bin/tailwindcss" | sha256sum --check
           chmod +x bin/tailwindcss
 
       - name: Download Mermaid

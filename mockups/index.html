@@ -199,7 +199,7 @@
         <a href="commit.html" class="block h-full rounded-md border border-border bg-card p-4 hover:border-border-strong hover:bg-accent/50 transition-colors">
           <p class="font-mono text-xs text-muted-foreground truncate">/{owner}/{repo}/commit/{sha}</p>
           <h3 class="mt-1 text-sm font-medium">Commit</h3>
-          <p class="mt-1 font-mono text-xs text-muted-foreground">commit.html · #menu=open · #files=many</p>
+          <p class="mt-1 font-mono text-xs text-muted-foreground">commit.html · ?apply=revert · #menu=open|view · #files=many · #viewed=1 · #expanded=1 · #note=on · #attributes=on</p>
         </a>
       </li>
       <li>
@@ -248,21 +248,21 @@
         <a href="new_file.html" class="block h-full rounded-md border border-border bg-card p-4 hover:border-border-strong hover:bg-accent/50 transition-colors">
           <p class="font-mono text-xs text-muted-foreground truncate">/{owner}/{repo}/new/{ref}</p>
           <h3 class="mt-1 text-sm font-medium">Add a file</h3>
-          <p class="mt-1 font-mono text-xs text-muted-foreground">new_file.html · #preview · #error</p>
+          <p class="mt-1 font-mono text-xs text-muted-foreground">new_file.html · #preview|error|maintainer</p>
         </a>
       </li>
       <li>
         <a href="upload_file.html" class="block h-full rounded-md border border-border bg-card p-4 hover:border-border-strong hover:bg-accent/50 transition-colors">
           <p class="font-mono text-xs text-muted-foreground truncate">/{owner}/{repo}/upload/{ref}</p>
           <h3 class="mt-1 text-sm font-medium">Upload files</h3>
-          <p class="mt-1 font-mono text-xs text-muted-foreground">upload_file.html · #many|one|error</p>
+          <p class="mt-1 font-mono text-xs text-muted-foreground">upload_file.html · #many|one|error|maintainer</p>
         </a>
       </li>
       <li>
         <a href="edit_file.html" class="block h-full rounded-md border border-border bg-card p-4 hover:border-border-strong hover:bg-accent/50 transition-colors">
           <p class="font-mono text-xs text-muted-foreground truncate">/{owner}/{repo}/edit/{ref}/{path}</p>
           <h3 class="mt-1 text-sm font-medium">Edit file</h3>
-          <p class="mt-1 font-mono text-xs text-muted-foreground">edit_file.html</p>
+          <p class="mt-1 font-mono text-xs text-muted-foreground">edit_file.html · #maintainer</p>
         </a>
       </li>
       <li>
@@ -371,14 +371,14 @@
         <a href="pull_new.html" class="block h-full rounded-md border border-border bg-card p-4 hover:border-border-strong hover:bg-accent/50 transition-colors">
           <p class="font-mono text-xs text-muted-foreground truncate">/{owner}/{repo}/pulls/new</p>
           <h3 class="mt-1 text-sm font-medium">New pull request</h3>
-          <p class="mt-1 font-mono text-xs text-muted-foreground">pull_new.html · #nohead|empty|missing|missingbase|listfail|loadfail|norepo</p>
+          <p class="mt-1 font-mono text-xs text-muted-foreground">pull_new.html · #nohead|empty|missing|missingbase|listfail|loadfail|norepo|fork|privatefork|forkmain · #attributes=on</p>
         </a>
       </li>
       <li>
         <a href="pr.html" class="block h-full rounded-md border border-border bg-card p-4 hover:border-border-strong hover:bg-accent/50 transition-colors">
           <p class="font-mono text-xs text-muted-foreground truncate">/{owner}/{repo}/pulls/{n}</p>
           <h3 class="mt-1 text-sm font-medium">Pull request</h3>
-          <p class="mt-1 font-mono text-xs text-muted-foreground">pr.html · #vis=private</p>
+          <p class="mt-1 font-mono text-xs text-muted-foreground">pr.html · #vis=private · #head=fork&amp;edits=on</p>
         </a>
       </li>
       <li>
@@ -392,7 +392,7 @@
         <a href="pr_files.html" class="block h-full rounded-md border border-border bg-card p-4 hover:border-border-strong hover:bg-accent/50 transition-colors">
           <p class="font-mono text-xs text-muted-foreground truncate">/{owner}/{repo}/pulls/{n}/files</p>
           <h3 class="mt-1 text-sm font-medium">Pull request files</h3>
-          <p class="mt-1 font-mono text-xs text-muted-foreground">pr_files.html</p>
+          <p class="mt-1 font-mono text-xs text-muted-foreground">pr_files.html · #attributes=on</p>
         </a>
       </li>
       <li>
@@ -406,7 +406,7 @@
         <a href="compare.html" class="block h-full rounded-md border border-border bg-card p-4 hover:border-border-strong hover:bg-accent/50 transition-colors">
           <p class="font-mono text-xs text-muted-foreground truncate">/{owner}/{repo}/compare/{base}...{head}</p>
           <h3 class="mt-1 text-sm font-medium">Compare across forks</h3>
-          <p class="mt-1 font-mono text-xs text-muted-foreground">compare.html · #state=nohead|empty|nonetwork|unavailable</p>
+          <p class="mt-1 font-mono text-xs text-muted-foreground">compare.html · #state=nohead|empty|nonetwork|unavailable · #viewed=changed · #attributes=on</p>
         </a>
       </li>
       <li>

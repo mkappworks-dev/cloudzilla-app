@@ -164,10 +164,26 @@ type PullDetailData struct {
 	Activity           []ActivityItem
 	Conversations      ConversationList
 	// Nil for a visible pull request.
-	Audience  *PullAudience
-	CanManage bool
-	Confirm   components.ConfirmFactors
-	Deletion  DeletionStanding
+	Audience *PullAudience
+	// Nil when nothing of it may be shown.
+	MaintainerEdits *MaintainerEdits
+	CanManage       bool
+	Confirm         components.ConfirmFactors
+	Deletion        DeletionStanding
+}
+
+// MaintainerEdits is the switch that lets the base's writers push to Head, "owner/name:branch".
+type MaintainerEdits struct {
+	On, MayChange, MayPush, PrivateFork bool
+	Head                                string
+	// Empty for a viewer who can't read the fork.
+	HeadURL string
+}
+
+// MaintainerEditsOffer is the same switch on a pull request that isn't open yet.
+type MaintainerEditsOffer struct {
+	Branch                              string
+	PrivateFork, DefaultBranch, Checked bool
 }
 
 type PullCommitsData struct {
@@ -338,6 +354,22 @@ func ThreadsInSince(files []service.FileDiff, threads []model.PullReviewThread) 
 	return shown, hidden
 }
 
+// HasOpenThread also counts a conversation with an unsent comment of the viewer, which no Unresolved count has.
+func (d PullFilesData) HasOpenThread(path string) bool {
+	open := func(t RenderedThread) bool {
+		return !t.Resolved() || slices.ContainsFunc(t.Comments, func(c RenderedLineComment) bool { return c.IsPending() })
+	}
+	if slices.ContainsFunc(d.FileThreads[path], open) {
+		return true
+	}
+	for k, threads := range d.LineThreads {
+		if k.Path == path && slices.ContainsFunc(threads, open) {
+			return true
+		}
+	}
+	return false
+}
+
 func PlaceThreads(files []service.FileDiff, threads []RenderedThread) PlacedThreads {
 	shown := map[LineCommentKey]bool{}
 	inDiff := map[string]bool{}
@@ -449,7 +481,9 @@ type PullCompareData struct {
 	Base      string
 	BaseLabel string
 	HeadLabel string
-	NoHead    bool
+	// HeadOwner and HeadRepoName are the repository that holds the head, which is a fork's for a fork's branch.
+	HeadOwner, HeadRepoName string
+	NoHead                  bool
 	// ListFailed means a repository's branches couldn't be listed, so no branch is claimed missing and no comparison is
 	// attempted.
 	ListFailed bool
@@ -462,6 +496,8 @@ type PullCompareData struct {
 	// Stack is the one a new pull request would join, with itself on top. The Compare page leaves it nil: it opens nothing.
 	Stack   *components.StackChain
 	Symbols components.DiffSymbols
+	// Nil when the switch can't be offered.
+	Edits *MaintainerEditsOffer
 }
 
 const BranchListingMessage = "The branches couldn't be loaded."
@@ -550,6 +586,7 @@ type DiffExpander struct {
 	Layout   string // "unified" or "split"
 	Path     string
 	Blob     string
+	Language string
 	// At is the commit the file is read at, empty for the head.
 	At     string
 	Header string
@@ -587,6 +624,9 @@ func (e DiffExpander) URL(dir string) string {
 		"to":     {strconv.Itoa(e.Gap.To)},
 		"delta":  {strconv.Itoa(e.Gap.Delta)},
 		"dir":    {dir},
+	}
+	if e.Language != "" {
+		q.Set("lang", e.Language)
 	}
 	if e.At != "" {
 		q.Set("at", e.At)

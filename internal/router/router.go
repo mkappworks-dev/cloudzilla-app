@@ -47,6 +47,7 @@ const (
 	symbolSearchesPerMinute = 120
 	symbolRepeatsPerMinute  = 120
 	outlinesPerMinute       = 60
+	expansionsPerMinute     = 120
 )
 
 // Device login codes are unauthenticated, so the per-IP budget caps how many an address can mint.
@@ -666,6 +667,8 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 		r.Get("/{owner}/{repo}/tags", h.ListTags)
 		r.Get("/{owner}/{repo}/commits", h.ListCommits)
 		r.Get("/{owner}/{repo}/commits/{sha}", h.GetCommit)
+		r.With(authMW).Post("/{owner}/{repo}/commits/{sha}/revert", h.RevertCommit)
+		r.With(authMW).Post("/{owner}/{repo}/commits/{sha}/cherry-pick", h.CherryPickCommit)
 		r.Get("/{owner}/{repo}/contents", h.GetContents)
 		r.Get("/{owner}/{repo}/contents/*", h.GetContents)
 		r.Get("/{owner}/{repo}/compare/*", h.Compare)
@@ -702,6 +705,7 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 				r.With(authMW).Post("/{number}/resolve-conflicts", h.ResolvePullConflicts)
 				r.With(authMW).Delete("/{number}/head-branch", h.DeletePullHeadBranch)
 				r.With(authMW).Post("/{number}/head-branch", h.RestorePullHeadBranch)
+				r.With(authMW).Post("/{number}/revert", h.RevertPull)
 				r.With(authMW).Post("/{number}/reviewers", h.AddPullReviewer)
 				r.With(authMW).Delete("/{number}/reviewers", h.RemovePullReviewer)
 				r.With(authMW).Post("/{number}/comments", h.CreatePullComment)
@@ -930,6 +934,10 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 		r.Get("/{owner}/{repo}/discussions/{number}/deletion-request/decline", h.DeclineDeletionDialog(model.ThreadKindDiscussion))
 		r.Get("/{owner}/{repo}/tree/{ref}/*", h.FileTreeChildrenFragment)
 		r.With(h.VisiblePull).Get("/{owner}/{repo}/pulls/{number}/expand", h.PullDiffExpandFragment)
+		r.With(h.VisiblePull).Get("/{owner}/{repo}/pulls/{number}/revert", h.RevertPullDialog)
+		r.Get("/{owner}/{repo}/commits/{sha}/revert", h.RevertCommitDialog)
+		r.Get("/{owner}/{repo}/commits/{sha}/cherry-pick", h.CherryPickCommitDialog)
+		r.With(middleware.PersonRateLimit(expansionsPerMinute, time.Minute, h.RateLimited)).Get("/{owner}/{repo}/commit/{sha}/expand", h.CommitDiffExpandFragment)
 	})
 
 	r.With(authMW, apiBodyLimit).Post("/api/v1/markdown/preview", h.MarkdownPreview)

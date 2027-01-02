@@ -10,6 +10,8 @@ import (
 	"strings"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
+
+	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
 
 type BlockingReview struct {
@@ -21,6 +23,31 @@ type BlockingReview struct {
 type CheckTally struct {
 	Total, Passed, Failed int
 }
+
+func TallyChecks(statuses []model.CommitStatus) CheckTally {
+	t := CheckTally{Total: len(statuses)}
+	for _, s := range statuses {
+		switch s.State {
+		case model.CommitStatusSuccess:
+			t.Passed++
+		case model.CommitStatusFailure, model.CommitStatusError:
+			t.Failed++
+		}
+	}
+	return t
+}
+
+func (t CheckTally) State() string {
+	switch {
+	case t.Failed > 0:
+		return "failure"
+	case t.Passed < t.Total:
+		return "running"
+	}
+	return "success"
+}
+
+func (t CheckTally) Summary() string { return otherChecksDescription(t, false) }
 
 // An empty State means nothing has reported on the check.
 type HeldCheck struct {
@@ -644,8 +671,8 @@ templ conflictStep(n int) {
 func conflictMergeCommands(d MergeabilityBoxData) string {
 	return strings.Join([]string{
 		"git fetch origin",
-		"git switch " + shellArg(d.HeadBranch),
-		"git merge " + shellArg("origin/"+d.BaseBranch),
+		"git switch " + ShellArg(d.HeadBranch),
+		"git merge " + ShellArg("origin/"+d.BaseBranch),
 	}, "\n")
 }
 
@@ -656,19 +683,19 @@ func conflictPushCommands(d MergeabilityBoxData) string {
 	switch len(d.ConflictPaths) {
 	case 0:
 	case 1:
-		add = "git add -- " + shellArg(d.ConflictPaths[0])
+		add = "git add -- " + ShellArg(d.ConflictPaths[0])
 	default:
 		lines := []string{"git add --"}
 		for _, p := range d.ConflictPaths {
-			lines = append(lines, "  "+shellArg(p))
+			lines = append(lines, "  "+ShellArg(p))
 		}
 		add = strings.Join(lines, " \\\n")
 	}
-	return strings.Join([]string{add, "git commit --no-edit", "git push origin " + shellArg(d.HeadBranch)}, "\n")
+	return strings.Join([]string{add, "git commit --no-edit", "git push origin " + ShellArg(d.HeadBranch)}, "\n")
 }
 
-// shellArg single-quotes a path or ref name unless every byte is one a POSIX shell reads literally.
-func shellArg(s string) string {
+// ShellArg single-quotes a path or ref name unless every byte is one a POSIX shell reads literally.
+func ShellArg(s string) string {
 	if s != "" && strings.Trim(s, "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_./+@%:,=") == "" {
 		return s
 	}

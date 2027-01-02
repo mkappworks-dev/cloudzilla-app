@@ -93,19 +93,20 @@ Mocks show the happy path. These real states are not drawn:
   state, the viewer, the merge box and the rest. It keeps the choice in the address, so hashes combine with `&`.
   `pr_files.html` has one too.
 
-  | Hash                                                                                        | Draws                                                                                                                     |
-  | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-  | `#pr=open\|draft\|merged\|closed`                                                           | The state; closed ends with a card that offers Reopen to a writer                                                         |
-  | `#merge=ready\|needs\|rules\|checks-pending\|failing\|changes\|conflicts\|auto\|push-rules` | The merge box. `rules` is held by rules beyond reviews and checks, `push-rules` a fork's pull request a push rule refuses |
-  | `#merge=stack\|stack-blocked\|stack-behind\|stack-restack`                                  | A Stack: ready, a failing check below, out of date, a restack the server couldn't do                                      |
-  | `#merge=stack-restack&restack=local`, `#merge=checks-pending&restack=done`                  | A conflict the page can't handle; the timeline entry after a restack                                                      |
-  | `#viewer=reviewer\|author\|readonly`, `#manage=yes`                                         | Who looks; `manage` is a repo admin or owner, who gets Dismiss review                                                     |
-  | `#ci=success\|failure\|running\|none`                                                       | The CI label under the title and the row of checks that aren't required                                                   |
-  | `#branch=delete\|restore`                                                                   | On a merged pull request, the card that offers Delete or Restore branch                                                   |
-  | `#head=fork\|hidden`                                                                        | A head in another repository, or in a private fork the viewer can't read                                                  |
-  | `#tab=overview\|conversation`, `#desc=long`, `#size=many`                                   | The tab; a long description; every sidebar list filled (with `&merge=stack`, a Stack of nine)                             |
-  | `#review=changed\|current\|none`, `#pending=yes`                                            | The viewer's own review; pending comments                                                                                 |
-  | `#pull=340\|341\|342`                                                                       | A member of the Stack, up to 348 with `&size=many`                                                                        |
+  | Hash                                                                                        | Draws                                                                                                                                         |
+  | ------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+  | `#pr=open\|draft\|merged\|closed`                                                           | The state; closed ends with a card that offers Reopen to a writer                                                                             |
+  | `#merge=ready\|needs\|rules\|checks-pending\|failing\|changes\|conflicts\|auto\|push-rules` | The merge box. `rules` is held by rules beyond reviews and checks, `push-rules` a fork's pull request a push rule refuses                     |
+  | `#merge=stack\|stack-blocked\|stack-behind\|stack-restack`                                  | A Stack: ready, a failing check below, out of date, a restack the server couldn't do                                                          |
+  | `#merge=stack-restack&restack=local`, `#merge=checks-pending&restack=done`                  | A conflict the page can't handle; the timeline entry after a restack                                                                          |
+  | `#viewer=reviewer\|author\|readonly`, `#manage=yes`                                         | Who looks; `manage` is a repo admin or owner, who gets Dismiss review                                                                         |
+  | `#ci=success\|failure\|running\|none`                                                       | The CI label under the title and the row of checks that aren't required                                                                       |
+  | `#branch=delete\|restore`                                                                   | On a merged pull request, the card that offers Delete or Restore branch                                                                       |
+  | `#head=fork\|hidden`                                                                        | A head in another repository, or in a private fork the viewer can't read                                                                      |
+  | `#edits=on\|stuck`                                                                          | With `#head=fork` or `hidden`: the author allowed edits by maintainers. In `stuck` this viewer can't push now. `viewer=author` has the switch |
+  | `#tab=overview\|conversation`, `#desc=long`, `#size=many`                                   | The tab; a long description; every sidebar list filled (with `&merge=stack`, a Stack of nine)                                                 |
+  | `#review=changed\|current\|none`, `#pending=yes`                                            | The viewer's own review; pending comments                                                                                                     |
+  | `#pull=340\|341\|342`                                                                       | A member of the Stack, up to 348 with `&size=many`                                                                                            |
 
   Not drawn:
 
@@ -128,6 +129,7 @@ Mocks show the happy path. These real states are not drawn:
   | `#from=5d2e8c1&to=9c8e2a4&since=all`           | A range with a file `main` also changed and one the commits undid                             |
   | `#files=many`, `#unresolved=5`, `#pending=3`   | 128 files (four with a diff), five open threads, a pending review (count only)                |
   | `#blocked=many`                                | Several blockers and the Conflict marks; also on Commits and Checks                           |
+  | `#attributes=on`                               | Files that `.gitattributes` marks. The one with an unresolved conversation starts open        |
   | `#wide=on`, `#thread-1`, `#merged=unavailable` | Full width, a linked thread, a merged diff that was never recorded                            |
 
   Not drawn: the signed-out view. Expanded hunks hold placeholder text.
@@ -145,6 +147,9 @@ Mocks show the happy path. These real states are not drawn:
   - `#missing` and `#missingbase` are stale links to a deleted branch.
   - `#listfail` and `#loadfail` are a branch listing that failed (inside and in place of the form).
   - `#norepo` is a repository with no branches.
+  - `#attributes=on` marks both files, as on `compare.html`. The app takes the marks from `.gitattributes`.
+  - `#fork`, `#privatefork` and `#forkmain` take the head from a fork, a private fork and a fork's default branch. They
+    show the **Allow edits by maintainers** checkbox, its private-fork note, and the sentence that replaces it.
 
   Choosing `daisy/scope-badges` as the base adds the Stack card.
 
@@ -370,7 +375,9 @@ Some controls and forms have no behaviour. In particular:
   `gist_edit.html`, type a `.md` filename to get the Markdown tools back.
 - **Push rules on a commit.** The three file pages show the message pattern under the commit message, which the app does
   only when the repository has one. `edit_file.html` has a Protected path state: no Commit to, and Commit changes is
-  disabled. `pr.html#merge=push-rules` is the merge box of a fork's pull request that a push rule refuses.
+  disabled. Its Edit by a maintainer state, `new_file.html#maintainer` and `upload_file.html#maintainer` are a fork's
+  file pages, opened by somebody whom only edits by maintainers let in. `pr.html#merge=push-rules` is the merge box of a
+  fork's pull request that a push rule refuses.
 - **Mock-only state:** `commits.html#q=author:daisy+since:2026-05-09` filters the sample rows in the browser (any
   `author:`, `since:`, `until:`, `merges:only|hide` and text, with the bad-token notice for `since:march`).
   `#state=empty` and `#state=truncated` draw two states the app reaches only with a filtered search. In the first the
@@ -385,12 +392,31 @@ Some controls and forms have no behaviour. In particular:
   turns down. Its client checks catch a duplicate or an over-limit file before sending.
 - **Mock-only state:** `release_detail.html#draft` is the page of a saved draft, with Publish release and its dialog.
 - **Mock-only state:** `gist_detail.html?owner=daisy` is another person's gist, as the rows of `gists.html` open it.
-- **Mock-only state:** `commit.html#menu=open` opens the Download menu (`.patch` and `.diff`); its links go nowhere in
-  the mock. `commit.html#files=many` adds 57 outline entries of every status, which brings the filter field (the app
-  shows it above 20 files). The extra entries all link to the first diff. The mock marks the first entry
-  `aria-current="location"`. `commit.html#view=split` opens the split layout, which the mock builds in the browser from
-  the unified tables (the app renders both on the server). `#viewed=1` ticks the first two files as viewed.
+- **Diffs outside a pull request.** `diff-page.js` draws the diff of `commit.html` and `compare.html` with the toolbar,
+  file panel and cards of the Files tab, and that of `pull_new.html` without toolbar and panel. The expanders work, also
+  next to hidden whitespace. In the app the server renders it all, and each expander asks for its lines.
+
+  | Hash                                      | Draws                                                                              |
+  | ----------------------------------------- | ---------------------------------------------------------------------------------- |
+  | `#view=unified`, `#single=on`, `#wide=on` | Another layout than the default, which is split with every file                    |
+  | `#viewed=1`, `#viewed=changed`            | The first file viewed; on `compare.html` also the second one changed since         |
+  | `#expanded=1`, `#ws=hide`                 | Every line of the first file; lines that differ only in space hidden               |
+  | `#panel=tree`, `#menu=view`               | The file tree; the View menu open                                                  |
+  | `commit.html#files=many`                  | 57 more files of every kind, which bring "Find a file" (the app shows it past ten) |
+  | `commit.html#menu=open`                   | The Download menu (`.patch` and `.diff`), whose links go nowhere                   |
+
+  `#attributes=on` marks two files as Generated and Diff off on all three pages. `commit.html#note=on` adds the card of
+  a Git note.
+
+  `commit.html#checks=open` opens the list of checks, and `#checks=none` is a commit without any.
+  `commit.html#body=long` is a description cut to five lines. `compare.html#commits=open` opens the list of commits.
+
   `package-lock.json` stands for a file over 400 changed lines, collapsed by default, with a 12-line sample body.
+
+- **Revert and cherry-pick.** `commit-actions.js` draws the dialog on `commit.html` and on a merged `pr.html`. The app
+  shows the buttons to writers only. **Mock-only state:** `commit.html?apply=revert|pick|merge|private|conflict|empty`
+  opens it, and so does `pr.html?apply=revert|conflict|empty#pr=merged`.
+
 - **Mock-only state:** `owner_packages.html?state=list|manage|delete|relink` shows the tab to anyone but the path owner,
   to the path owner, and the two dialogs. The path owner sees Delete and Re-link per row, and a package in a private
   repository they cannot read, named but not linked. Delete and Re-link only toast. The organization bar's Packages tab

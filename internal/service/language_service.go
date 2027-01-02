@@ -11,7 +11,9 @@ import (
 	"time"
 
 	"github.com/go-git/go-git/v5/plumbing"
+	"github.com/go-git/go-git/v5/plumbing/object"
 
+	"github.com/mkappworks-dev/cloudzilla-app/internal/gitattributes"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
 
@@ -50,6 +52,21 @@ var excludedDirs = map[string]bool{
 	"build":        true,
 	"target":       true,
 }
+
+// languageNames is what linguist-language may name, by its lower case: what is counted, and the others with a colour in
+// components.LangColor. Anything else is text that somebody pushed.
+var languageNames = func() map[string]string {
+	names := map[string]string{}
+	for _, l := range extToLang {
+		names[strings.ToLower(l)] = l
+	}
+	for _, l := range []string{"Bash", "Dart", "Elixir", "Haskell", "Lua", "PLpgSQL", "Scala", "Vue"} {
+		names[strings.ToLower(l)] = l
+	}
+	// Linguist's own name for what extToLang calls Sass.
+	names["scss"] = "Sass"
+	return names
+}()
 
 type LanguageService struct {
 	code         *CodeService
@@ -103,19 +120,7 @@ func (s *LanguageService) Composition(ctx context.Context, repo *model.Repositor
 			return e.comp, e.err
 		}
 	}
-	comp := make(map[string]int64)
-	err = s.code.WalkTree(ctx, FullView(repo), commit, func(path string, size int64) error {
-		for dir := filepath.Dir(path); dir != "." && dir != "/" && dir != ""; dir = filepath.Dir(dir) {
-			if excludedDirs[filepath.Base(dir)] {
-				return nil
-			}
-		}
-		ext := strings.ToLower(filepath.Ext(path))
-		if lang, ok := extToLang[ext]; ok {
-			comp[lang] += size
-		}
-		return nil
-	})
+	comp, err := s.code.languageBytes(ctx, FullView(repo), commit)
 	if err != nil {
 		// A cancelled request says nothing about the commit, so it must not fail the next ones.
 		if ctx.Err() == nil {
@@ -125,6 +130,51 @@ func (s *LanguageService) Composition(ctx context.Context, repo *model.Repositor
 	}
 	s.storeEntry(key, cacheEntry{comp: comp, cachedAt: time.Now()})
 	return comp, nil
+}
+
+func (s *CodeService) languageBytes(ctx context.Context, v RefView, commit *object.Commit) (map[string]int64, error) {
+	repo, err := s.openView(ctx, v)
+	if err != nil {
+		return nil, err
+	}
+	attrs := &attributeReader{b: newWalkBudget(ctx, repo.Storer), set: gitattributes.New(languageAttributeSteps)}
+	attrs.b.enter = attrs.add
+	byName, byAttributes := map[string]int64{}, map[string]int64{}
+	err = attrs.b.walkBlobs(commit.TreeHash, func(path string, size int64) {
+		lang, left := extToLang[strings.ToLower(filepath.Ext(path))], inExcludedDir(path)
+		if lang != "" && !left {
+			byName[lang] += size
+		}
+		a, ok := attrs.set.Of(path)
+		if !ok {
+			return
+		}
+		if named, known := languageNames[strings.ToLower(a.Language)]; known {
+			lang = named
+		}
+		if a.Vendored != nil {
+			left = *a.Vendored
+		}
+		if lang != "" && !left && !a.Generated {
+			byAttributes[lang] += size
+		}
+	})
+	if err != nil {
+		return nil, err
+	}
+	if attrs.set.Spent() {
+		return byName, nil
+	}
+	return byAttributes, nil
+}
+
+func inExcludedDir(path string) bool {
+	for dir := filepath.Dir(path); dir != "." && dir != "/" && dir != ""; dir = filepath.Dir(dir) {
+		if excludedDirs[filepath.Base(dir)] {
+			return true
+		}
+	}
+	return false
 }
 
 func (s *LanguageService) storeEntry(key langCacheKey, e cacheEntry) {

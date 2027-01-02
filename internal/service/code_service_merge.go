@@ -88,27 +88,32 @@ func (s *CodeService) PullSides(ctx context.Context, v RefView, base, head strin
 }
 
 func diffCommits(ctx context.Context, repo *gogit.Repository, baseCommit, headCommit *object.Commit) (*PRDiffResult, error) {
-	return readPullDiff(ctx, repo, baseCommit, headCommit, showChanges)
+	diff, from, err := readPullDiff(ctx, repo, baseCommit, headCommit, showChanges)
+	if err != nil {
+		return nil, err
+	}
+	markFiles(ctx, repo.Storer, from.TreeHash, diff.Files)
+	return diff, nil
 }
 
 func readPullDiff(ctx context.Context, repo *gogit.Repository, baseCommit, headCommit *object.Commit,
-	read func(context.Context, storer.EncodedObjectStorer, object.Changes) (*PRDiffResult, error)) (*PRDiffResult, error) {
+	read func(context.Context, storer.EncodedObjectStorer, object.Changes) (*PRDiffResult, error)) (diff *PRDiffResult, from *object.Commit, err error) {
 	ctx, free := HoldDiffSlot(ctx)
 	defer free()
-	from, err := pullBaseCommit(repo, baseCommit, headCommit)
+	from, err = pullBaseCommit(repo, baseCommit, headCommit)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	changes, err := commitChanges(ctx, repo.Storer, from, headCommit)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	diff, err := read(ctx, repo.Storer, changes)
+	diff, err = read(ctx, repo.Storer, changes)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	diff.from(from.Hash.String(), headCommit.Hash.String())
-	return diff, nil
+	return diff, from, nil
 }
 
 func (d *PRDiffResult) from(oldCommit, newCommit string) {
@@ -135,7 +140,7 @@ func (s *CodeService) PullFiles(ctx context.Context, v RefView, base, head strin
 }
 
 func pullFilesIn(ctx context.Context, repo *gogit.Repository, baseCommit, headCommit *object.Commit) ([]FileDiff, error) {
-	diff, err := readPullDiff(ctx, repo, baseCommit, headCommit, func(_ context.Context, _ storer.EncodedObjectStorer, changes object.Changes) (*PRDiffResult, error) {
+	diff, _, err := readPullDiff(ctx, repo, baseCommit, headCommit, func(_ context.Context, _ storer.EncodedObjectStorer, changes object.Changes) (*PRDiffResult, error) {
 		return &PRDiffResult{Files: listChanges(changes)}, nil
 	})
 	if err != nil {
@@ -508,6 +513,8 @@ func runChecks(repo *gogit.Repository, old, new plumbing.Hash, checks []RefCheck
 	return nil
 }
 
+var errUpdateConflicts = errors.New("cannot update: conflicting changes in both branches")
+
 func (s *CodeService) UpdatePullBranch(ctx context.Context, v RefView, base, head string, headHash plumbing.Hash, author GitAuthor, check RefCheck) (RefUpdate, error) {
 	repo, err := s.openView(ctx, v)
 	if err != nil {
@@ -526,7 +533,10 @@ func (s *CodeService) UpdatePullBranch(ctx context.Context, v RefView, base, hea
 	} else if baseIsAncestor {
 		return RefUpdate{}, ErrBranchUpToDate
 	}
+	return s.updateHead(ctx, v, repo, base, head, baseCommit, headCommit, author, check)
+}
 
+func (s *CodeService) updateHead(ctx context.Context, v RefView, repo *gogit.Repository, base, head string, baseCommit, headCommit *object.Commit, author GitAuthor, check RefCheck) (RefUpdate, error) {
 	var treeHash plumbing.Hash
 	if headIsAncestor, err := isAncestor(repo, headCommit, baseCommit); err != nil {
 		return RefUpdate{}, err
@@ -542,7 +552,7 @@ func (s *CodeService) UpdatePullBranch(ctx context.Context, v RefView, base, hea
 			return RefUpdate{}, err
 		}
 		if !ok {
-			return RefUpdate{}, errors.New("cannot update: conflicting changes in both branches")
+			return RefUpdate{}, errUpdateConflicts
 		}
 		treeHash = merged
 	}

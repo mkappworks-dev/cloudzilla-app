@@ -44,6 +44,9 @@ Links are also copied, without an upload:
   `refs/pull/N/head` in the base can't be checked out with its large files: fetch from the fork, as
   [`cz pr checkout`](./cli.md#checking-out-a-pull-request) does.
 
+**Sync fork** and **Update branch** on a pull request from a fork copy no links. The new pointers of the parent or the
+base then name files that the fork doesn't have.
+
 ## Import and pull mirrors
 
 After the Git fetch, an import or a mirror sync downloads the LFS objects that branch and tag history points to from
@@ -117,5 +120,5 @@ the pointers, and secret scanning sees only the pointers.
 
 ## Not implemented
 
-File locking, `git-lfs-transfer`, presigned transfers, a per-Repository switch, LFS checkout in Workflows, and custom
-upstream endpoints from `.lfsconfig`.
+Uploads by [edits by maintainers](./pr-merge.md#edits-by-maintainers), file locking, `git-lfs-transfer`, presigned
+transfers, a per-Repository switch, LFS checkout in Workflows, and custom upstream endpoints from `.lfsconfig`.

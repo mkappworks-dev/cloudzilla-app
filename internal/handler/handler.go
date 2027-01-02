@@ -307,12 +307,15 @@ func (h *Handler) permittedRepoJSON(w http.ResponseWriter, r *http.Request, owne
 		return nil, false
 	}
 	if !permitted(r.Context(), repo, userID) {
-		msg := "forbidden"
-		if err := h.Services.Contribution.WouldBan(r.Context(), repo, userID); errors.Is(err, service.ErrBanned) {
-			msg = service.ContributionRefusal(err)
-		}
-		writeError(w, http.StatusForbidden, msg)
+		writeError(w, http.StatusForbidden, h.writeRefusal(r.Context(), repo, userID))
 		return nil, false
 	}
 	return repo, true
+}
+
+func (h *Handler) writeRefusal(ctx context.Context, repo *model.Repository, userID int64) string {
+	if err := h.Services.Contribution.WouldBan(ctx, repo, userID); errors.Is(err, service.ErrBanned) {
+		return service.ContributionRefusal(err)
+	}
+	return "forbidden"
 }

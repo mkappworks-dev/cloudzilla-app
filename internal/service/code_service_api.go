@@ -62,6 +62,7 @@ type APIFileChange struct {
 	Additions        int    `json:"additions"`
 	Deletions        int    `json:"deletions"`
 	Binary           bool   `json:"binary"`
+	Generated        bool   `json:"generated,omitempty"`
 	TooLarge         bool   `json:"too_large,omitempty"`
 }
 
@@ -144,7 +145,7 @@ func isTooLarge(f FileDiff) bool { return f.TooLarge }
 func apiFileChanges(files []FileDiff) []APIFileChange {
 	out := make([]APIFileChange, len(files))
 	for i, f := range files {
-		c := APIFileChange{Filename: f.DisplayPath(), Additions: f.Added, Deletions: f.Deleted, Binary: f.IsBinary && !f.TooLarge, TooLarge: f.TooLarge, Status: "modified"}
+		c := APIFileChange{Filename: f.DisplayPath(), Additions: f.Added, Deletions: f.Deleted, Binary: f.IsBinary && !f.TooLarge, Generated: f.Generated, TooLarge: f.TooLarge, Status: "modified"}
 		switch {
 		case f.IsNew:
 			c.Status = "added"
@@ -253,7 +254,7 @@ func (s *CodeService) APICommitDetail(ctx context.Context, v RefView, ref string
 	if err != nil {
 		return nil, err
 	}
-	detail, err := s.GetCommit(ctx, v, commit.Hash.String())
+	detail, _, err := s.loadCommit(ctx, v, commit.Hash.String(), countChanges, true)
 	if err != nil {
 		return nil, err
 	}
@@ -292,7 +293,7 @@ func (s *CodeService) APICompare(ctx context.Context, v, headView RefView, base,
 	if err != nil {
 		return nil, err
 	}
-	diff, err := readPullDiff(ctx, repo, baseCommit, headCommit, countChanges)
+	diff, from, err := readPullDiff(ctx, repo, baseCommit, headCommit, countChanges)
 	if err != nil {
 		return nil, err
 	}
@@ -325,7 +326,9 @@ func (s *CodeService) APICompare(ctx context.Context, v, headView RefView, base,
 	for _, c := range ahead[:min(len(ahead), apiCompareCommitLimit)] {
 		out.Commits = append(out.Commits, apiCommit(c))
 	}
-	out.Files = apiFileChanges(diff.Files[:min(len(diff.Files), apiCompareFileLimit)])
+	listed := diff.Files[:min(len(diff.Files), apiCompareFileLimit)]
+	markFiles(ctx, repo.Storer, from.TreeHash, listed)
+	out.Files = apiFileChanges(listed)
 	return out, nil
 }
 

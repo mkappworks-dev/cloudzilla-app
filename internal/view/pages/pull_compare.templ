@@ -3,7 +3,6 @@ package pages
 import (
 	"strconv"
 
-	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
@@ -68,11 +67,34 @@ func pullCompareInit(data *view.PullCompareData) string {
 }
 
 templ PullCompareFragment(data *view.PullCompareData) {
-	@pullCompareSummary(data, false)
+	@pullCompareSummary(data)
 	@pullCompareChanges(data, true)
 	@pullCompareStack(data, true)
 	@pullCompareFieldErrorSlot(data, "base_branch", true)
 	@pullCompareFieldErrorSlot(data, "head_branch", true)
+	@pullMaintainerEditsSlot(data, true)
+}
+
+// Always drawn, so a swap can fill or clear it. A change of a picker clears the checkbox, which was for another branch.
+templ pullMaintainerEditsSlot(data *view.PullCompareData, oob bool) {
+	<div id="maintainer-edits" class="space-y-1" hidden?={ data == nil || data.Edits == nil } if oob { hx-swap-oob="true" }>
+		if data != nil && data.Edits != nil {
+			if data.Edits.DefaultBranch {
+				<p class="text-xs text-muted-foreground">To allow edits by maintainers, open it from a branch other than your fork's default branch.</p>
+			} else {
+				<label class="flex w-fit items-center gap-2 text-sm font-medium">
+					@components.Checkbox(templ.Attributes{"name": "allow_maintainer_edits", "value": "true", "checked": data.Edits.Checked, "autocomplete": "off", "aria-describedby": "maintainer-edits-note"})
+					Allow edits by maintainers
+				</label>
+				<p id="maintainer-edits-note" class="text-xs text-muted-foreground">
+					People who can write to <span class="font-mono wrap-anywhere">{ data.Owner + "/" + data.RepoName }</span> can push to <span class="font-mono wrap-anywhere">{ data.Edits.Branch }</span>, also by force.
+					if data.Edits.PrivateFork {
+						{ " " + privateForkEditsNote }
+					}
+				</p>
+			}
+		}
+	</div>
 }
 
 // Always drawn, empty and hidden when the picker is fine, so a swap can fill or clear it.
@@ -107,15 +129,7 @@ func pullCompareStackSummary(data *view.PullCompareData) string {
 	return data.Stack.Summary()
 }
 
-func pullCompareStatsClass(comparePage bool) string {
-	if comparePage {
-		return "space-y-1.5"
-	}
-	return "flex flex-wrap items-center gap-x-2.5 gap-y-1.5"
-}
-
-// The New pull request page leaves out the line naming both branches: its pickers, right above, already do.
-templ pullCompareSummary(data *view.PullCompareData, comparePage bool) {
+templ pullCompareSummary(data *view.PullCompareData) {
 	<div id="compare-summary" class="mt-3 space-y-1.5 text-[12px] text-muted-foreground" role="status" x-init={ pullCompareInit(data) }>
 		if data.ListFailed {
 			<p class="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-destructive">
@@ -141,12 +155,7 @@ templ pullCompareSummary(data *view.PullCompareData, comparePage bool) {
 		} else if c.TotalCommits == 0 {
 			<p><span class="font-mono text-foreground">{ data.Base }</span> already has everything on this branch. Pick a different head branch.</p>
 		} else {
-			if comparePage {
-				<p>
-					Comparing <span class="font-mono text-foreground wrap-anywhere">{ data.HeadLabel }</span> → <span class="font-mono text-foreground wrap-anywhere">{ data.BaseLabel }</span>.
-				</p>
-			}
-			<div class={ pullCompareStatsClass(comparePage) }>
+			<div class="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
 				<p class="flex flex-wrap items-center gap-x-2 gap-y-1">
 					if c.Mergeability.HasConflicts {
 						@components.Badge(components.BadgeDestructive) {
@@ -228,6 +237,7 @@ templ pullCompareChanges(data *view.PullCompareData, oob bool) {
 				<details class="rounded-md border border-border bg-card overflow-hidden" open?={ f.Open } { data.Symbols.Attrs(f.File)... }>
 					<summary class="px-3 py-2 bg-muted/40 flex items-center gap-2 text-[12.5px] cursor-pointer">
 						<span class="font-mono font-medium truncate min-w-0 [direction:rtl]"><bdi>{ f.File.DisplayPath() }</bdi></span>
+						@components.DiffMark(f.File)
 						<span class="ml-auto font-mono text-xs shrink-0">
 							if f.File.Added > 0 {
 								<span class="text-success">+{ strconv.Itoa(f.File.Added) }</span>
@@ -245,7 +255,7 @@ templ pullCompareChanges(data *view.PullCompareData, oob bool) {
 						} else if f.TooLarge {
 							<p class="px-4 py-3 text-sm text-muted-foreground">Too large to preview. Open the pull request to see this diff.</p>
 						} else {
-							@prFileDiff(compareDiffData(data), f.File)
+							@diffUnifiedTable(compareDiffPage(data), f.File)
 						}
 					</div>
 				</details>
@@ -262,23 +272,20 @@ type compareFile struct {
 func compareFiles(files []service.FileDiff) []compareFile {
 	out := make([]compareFile, len(files))
 	total := 0
-	for i, f := range files {
-		// The expander endpoint belongs to a pull request, which doesn't exist yet; a zero count keeps the diff whole.
-		f.NewLines = 0
-		lines := 0
+	for _, i := range service.UnmarkedFirst(files) {
+		f, lines := files[i], 0
 		for _, h := range f.Hunks {
 			lines += len(h.Lines)
 		}
 		out[i] = compareFile{File: f, TooLarge: total+lines > compareMaxLines}
 		if !out[i].TooLarge {
 			total += lines
-			out[i].Open = lines <= compareOpenLines
+			out[i].Open = lines <= compareOpenLines && !f.Marked()
 		}
 	}
 	return out
 }
 
-// Read-only: nothing can be commented on before the PR exists.
-func compareDiffData(data *view.PullCompareData) view.PullFilesData {
-	return view.PullFilesData{OwnerName: data.Owner, Pull: &model.PullRequest{}}
+func compareDiffPage(data *view.PullCompareData) view.DiffPage {
+	return view.DiffPage{Owner: data.HeadOwner, RepoName: data.HeadRepoName, Symbols: data.Symbols}
 }

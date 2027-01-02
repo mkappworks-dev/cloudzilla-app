@@ -122,7 +122,7 @@ func (s *CodeService) ThreadSnippets(ctx context.Context, v RefView, pr *model.P
 			if text, err := s.BlobText(ctx, v, blobSHA); err == nil {
 				f.lines = splitLines(text)
 				if len(text) <= highlight.MaxBytes {
-					f.html = highlight.LinesWithin(budget, t.Path, text)
+					f.html = highlight.LinesWithin(budget, "", t.Path, text)
 				}
 			}
 			files[key] = f

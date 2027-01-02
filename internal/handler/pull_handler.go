@@ -19,7 +19,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
-	"github.com/mkappworks-dev/cloudzilla-app/internal/view/fragments"
 )
 
 const crossRepoUpdateMessage = "the head branch is in another repository: update it there"
@@ -31,7 +30,8 @@ type createPRRequest struct {
 	BaseBranch string `json:"base_branch"`
 	IsDraft    bool   `json:"is_draft"`
 	// HeadRepo is "owner/name" of the repository holding HeadBranch; empty means the base itself.
-	HeadRepo string `json:"head_repo"`
+	HeadRepo             string `json:"head_repo"`
+	AllowMaintainerEdits bool   `json:"allow_maintainer_edits"`
 }
 
 type updatePRRequest struct {
@@ -45,6 +45,8 @@ type updatePRRequest struct {
 	AutoMerge         string  `json:"auto_merge"` // "enable"; any other non-empty value disables
 	AutoMergeStrategy string  `json:"auto_merge_strategy"`
 	PublishPrivate    bool    `json:"publish_private"`
+	// On its own, since people who may send nothing else of this may send it.
+	AllowMaintainerEdits *bool `json:"allow_maintainer_edits"`
 }
 
 var autoMergeAuthor = service.GitAuthor{Name: "auto-merge", Email: "auto-merge@localhost"}
@@ -121,26 +123,13 @@ func (h *Handler) CreatePull(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "invalid request body")
 		return
 	}
+	if req.AllowMaintainerEdits && writeMaintainerEditsError(w, h.mayAllowMaintainerEdits(r.Context(), repo, req.HeadRepo, req.HeadBranch, claims)) {
+		return
+	}
 	pr, err := h.Services.Pull.CreateFromHead(r.Context(), owner, repoName, req.HeadRepo, claims.UserID, req.Title, req.Body, req.HeadBranch, req.BaseBranch, req.IsDraft, claims.Targets)
 	if err != nil {
-		if refusedContribution(w, err) {
-			return
-		}
-		if errors.Is(err, service.ErrPullForbidden) {
-			writeError(w, http.StatusForbidden, "forbidden")
-			return
-		}
-		if errors.Is(err, service.ErrPullIntoMirror) {
-			writeError(w, http.StatusUnprocessableEntity, pullIntoMirrorMessage)
-			return
-		}
-		if errors.Is(err, service.ErrPullNoChanges) {
-			writeError(w, http.StatusUnprocessableEntity, pullNoChangesMessage(req.BaseBranch))
-			return
-		}
-		if errors.Is(err, service.ErrPullHeadNotInTree) || errors.Is(err, service.ErrPullHeadBranchMissing) ||
-			errors.Is(err, service.ErrPullBaseBranchMissing) || errors.Is(err, service.ErrPullShowsPrivate) || errors.Is(err, service.ErrPullHeadTooLarge) {
-			writeError(w, http.StatusUnprocessableEntity, err.Error())
+		if status, msg := pullCreateRefusal(err, req.BaseBranch); status != 0 {
+			writeError(w, status, msg)
 			return
 		}
 		slog.Error("create pull: service create failed",
@@ -149,9 +138,38 @@ func (h *Handler) CreatePull(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if req.AllowMaintainerEdits {
+		h.allowOnCreate(r.Context(), repo, pr, claims)
+	}
+	h.pullOpened(r.Context(), refs, repo, pr, claims)
+	h.Services.HeadGrant.Show(r.Context(), pr, &claims.UserID)
+	writeJSON(w, http.StatusCreated, pr)
+}
+
+// pullCreateRefusal answers 0 for an error that is the server's.
+func pullCreateRefusal(err error, base string) (status int, msg string) {
+	if msg := service.ContributionRefusal(err); msg != "" {
+		return http.StatusForbidden, msg
+	}
+	switch {
+	case errors.Is(err, service.ErrPullForbidden):
+		return http.StatusForbidden, "forbidden"
+	case errors.Is(err, service.ErrPullIntoMirror):
+		return http.StatusUnprocessableEntity, pullIntoMirrorMessage
+	case errors.Is(err, service.ErrPullNoChanges):
+		return http.StatusUnprocessableEntity, pullNoChangesMessage(base)
+	case errors.Is(err, service.ErrPullHeadNotInTree), errors.Is(err, service.ErrPullHeadBranchMissing), errors.Is(err, service.ErrPullBaseBranchMissing),
+		errors.Is(err, service.ErrPullShowsPrivate), errors.Is(err, service.ErrPullHeadTooLarge):
+		return http.StatusUnprocessableEntity, err.Error()
+	}
+	return 0, ""
+}
+
+// pullOpened does everything that follows a new pull request.
+func (h *Handler) pullOpened(ctx context.Context, refs service.RefView, repo *model.Repository, pr *model.PullRequest, claims middleware.Claims) {
 	h.Services.Webhook.DispatchPull(repo.ID, pr.ID, "pull_request", h.Services.Webhook.PullPayload("opened", *repo, *pr))
 	repoID := repo.ID
-	go h.Services.Event.Record(context.Background(), claims.UserID, claims.Username, &repoID, repoName, owner, model.EventPROpened, map[string]any{"number": pr.Number, "title": pr.Title})
+	go h.Services.Event.Record(context.Background(), claims.UserID, claims.Username, &repoID, repo.Name, repo.OwnerName, model.EventPROpened, map[string]any{"number": pr.Number, "title": pr.Title})
 
 	go func(ctx context.Context, owner, repoName string, pr *model.PullRequest, defaultBranch string) {
 		files, err := h.Services.Code.PullFiles(ctx, refs, pr.BaseBranch, pr.HeadRef())
@@ -175,9 +193,7 @@ func (h *Handler) CreatePull(w http.ResponseWriter, r *http.Request) {
 			_ = h.Services.Assignee.AddToPull(context.Background(), owner, repoName, pr.Number, u.Username, claims.UserID, claims.Username)
 		}
 		h.Services.PullReview.RequestOwnerTeams(context.Background(), owner, repoName, pr.Number, claims.UserID, claims.Username, owners)
-	}(context.WithoutCancel(r.Context()), owner, repoName, pr, repo.DefaultBranch)
-
-	writeJSON(w, http.StatusCreated, pr)
+	}(context.WithoutCancel(ctx), repo.OwnerName, repo.Name, pr, repo.DefaultBranch)
 }
 
 func (h *Handler) UpdatePull(w http.ResponseWriter, r *http.Request) {
@@ -194,7 +210,7 @@ func (h *Handler) UpdatePull(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	repo, ok := h.writableRepoJSON(w, r, owner, repoName, claims.UserID)
+	repo, ok := h.readableRepoJSON(w, r, owner, repoName)
 	if !ok {
 		return
 	}
@@ -217,10 +233,22 @@ func (h *Handler) UpdatePull(w http.ResponseWriter, r *http.Request) {
 		autoMergeAction = r.FormValue("auto_merge")
 		autoMergeStrategy = r.FormValue("auto_merge_strategy")
 		publish = r.FormValue("publish_private") == "true"
+		if r.PostForm.Has("allow_maintainer_edits") {
+			h.setMaintainerEdits(w, r, claims, repo, number, r.PostForm.Get("allow_maintainer_edits") == "true")
+			return
+		}
 	} else {
 		var decoded updatePRRequest
 		if err := json.NewDecoder(r.Body).Decode(&decoded); err != nil {
 			writeError(w, http.StatusBadRequest, "invalid request body")
+			return
+		}
+		if on := decoded.AllowMaintainerEdits; on != nil {
+			if decoded.AllowMaintainerEdits = nil; decoded != (updatePRRequest{}) {
+				writeError(w, http.StatusUnprocessableEntity, "send allow_maintainer_edits on its own, without other fields")
+				return
+			}
+			h.setMaintainerEdits(w, r, claims, repo, number, *on)
 			return
 		}
 		req = &decoded
@@ -235,6 +263,10 @@ func (h *Handler) UpdatePull(w http.ResponseWriter, r *http.Request) {
 		autoMergeAction = req.AutoMerge
 		autoMergeStrategy = req.AutoMergeStrategy
 		publish = req.PublishPrivate
+	}
+	if !h.Services.Repo.CanWrite(r.Context(), repo, claims.UserID) {
+		writeError(w, http.StatusForbidden, h.writeRefusal(r.Context(), repo, claims.UserID))
+		return
 	}
 	if mergeStrategy == "" {
 		mergeStrategy = "ff"
@@ -470,8 +502,8 @@ func (h *Handler) UpdatePullBranch(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusUnprocessableEntity, "only an open pull request can be updated")
 		return
 	}
-	if pr.CrossRepo {
-		writeError(w, http.StatusUnprocessableEntity, crossRepoUpdateMessage)
+	head, ok := h.pullHead(w, r, claims, repo, refs, pr)
+	if !ok || h.baseCommitsRefused(w, r, repo, head, pr) {
 		return
 	}
 	if pr.StackPosition > 1 {
@@ -482,7 +514,7 @@ func (h *Handler) UpdatePullBranch(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusUnprocessableEntity, needsRestackUpdateMessage)
 		return
 	}
-	headCommit, _, err := h.Services.Code.ResolveRef(r.Context(), refs, pr.HeadBranch)
+	headCommit, _, err := h.Services.Code.ResolveRef(r.Context(), head.Refs, pr.HeadBranch)
 	if err != nil {
 		writeError(w, http.StatusUnprocessableEntity, "the head branch no longer exists")
 		return
@@ -492,8 +524,15 @@ func (h *Handler) UpdatePullBranch(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "failed to load user")
 		return
 	}
-	secrets := h.branchSecretScan(r.Context(), repo, pr.HeadBranch, claims.UserID)
-	upd, err := h.Services.Code.UpdatePullBranch(r.Context(), refs, pr.BaseBranch, pr.HeadBranch, headCommit.Hash, author, h.pushCheck(r, repo, pr.HeadBranch, claims.UserID, service.ByServer, secrets))
+	secrets := h.branchSecretScan(r.Context(), head.Repo, pr.HeadBranch, claims.UserID)
+	var upd service.RefUpdate
+	if pr.CrossRepo {
+		// The secrets are in the base already, and refusing them would leave the branch unable to follow it.
+		secrets = secrets.AlertOnly()
+		upd, err = h.Services.Code.UpdateForkPullBranch(r.Context(), head.Refs, refs, pr.BaseBranch, pr.HeadBranch, headCommit.Hash, author, h.headCheck(r, head, pr, claims.UserID, secrets))
+	} else {
+		upd, err = h.Services.Code.UpdatePullBranch(r.Context(), refs, pr.BaseBranch, pr.HeadBranch, headCommit.Hash, author, h.headCheck(r, head, pr, claims.UserID, secrets))
+	}
 	switch {
 	case service.IsRuleRefusal(err):
 		writeError(w, http.StatusUnprocessableEntity, err.Error())
@@ -504,11 +543,14 @@ func (h *Handler) UpdatePullBranch(w http.ResponseWriter, r *http.Request) {
 	case errors.Is(err, service.ErrBranchUpToDate):
 		writeError(w, http.StatusConflict, err.Error())
 		return
+	case headCopyRefusal(err) != "":
+		writeError(w, http.StatusUnprocessableEntity, headCopyRefusal(err))
+		return
 	case err != nil:
 		writeError(w, http.StatusUnprocessableEntity, err.Error())
 		return
 	}
-	h.Services.Push.AfterScannedCommit(r.Context(), repo, webCommitActor(claims), upd, secrets)
+	h.afterHeadCommit(r, claims, head, pr, upd, secrets)
 
 	if r.Header.Get("HX-Request") == "true" {
 		w.WriteHeader(http.StatusNoContent)
@@ -901,16 +943,15 @@ func (h *Handler) tryAutoMerge(owner, repoName string, pullID int64) {
 	}
 }
 
-func (h *Handler) hidePullHead(r *http.Request, pr *model.PullRequest) {
+// hidePullHead also returns the switch of edits by maintainers, nil for a viewer who may not know about it.
+func (h *Handler) hidePullHead(r *http.Request, pr *model.PullRequest) *service.MaintainerEdits {
 	var viewerID *int64
 	if claims, ok := middleware.ClaimsFromContext(r.Context()); ok {
 		viewerID = &claims.UserID
 	}
 	h.Services.Pull.HideUnreadableHead(r.Context(), pr, viewerID)
+	return h.Services.HeadGrant.Show(r.Context(), pr, viewerID)
 }
-
-// Bounds one expand request; "Show all" asks for a whole gap of any size.
-const maxExpandGap = 100_000
 
 func (h *Handler) PullDiffExpandFragment(w http.ResponseWriter, r *http.Request) {
 	owner := chi.URLParam(r, "owner")
@@ -928,15 +969,8 @@ func (h *Handler) PullDiffExpandFragment(w http.ResponseWriter, r *http.Request)
 		writeError(w, http.StatusBadRequest, "invalid pull number")
 		return
 	}
-	q := r.URL.Query()
-	from, errFrom := strconv.Atoi(q.Get("from"))
-	to, errTo := strconv.Atoi(q.Get("to"))
-	delta, errDelta := strconv.Atoi(q.Get("delta"))
-	dir, layout, path, blob := q.Get("dir"), q.Get("layout"), q.Get("path"), q.Get("blob")
-	if errFrom != nil || errTo != nil || errDelta != nil || from < 1 || to < from || to-from >= maxExpandGap ||
-		(dir != "up" && dir != "down" && dir != "all") || (layout != "unified" && layout != "split") ||
-		path == "" || !plumbing.IsHash(blob) {
-		writeError(w, http.StatusBadRequest, "invalid expand request")
+	e, dir, ok := parseDiffExpand(w, r)
+	if !ok {
 		return
 	}
 
@@ -952,7 +986,7 @@ func (h *Handler) PullDiffExpandFragment(w http.ResponseWriter, r *http.Request)
 		return
 	}
 
-	at := q.Get("at")
+	at := r.URL.Query().Get("at")
 	if at != "" {
 		base, _, _ := pullDiffRefs(pull)
 		commits, err := h.Services.Code.PullCommitsUnverified(r.Context(), refs, base, head)
@@ -963,52 +997,8 @@ func (h *Handler) PullDiffExpandFragment(w http.ResponseWriter, r *http.Request)
 		head = at
 	}
 
-	e := view.DiffExpander{
-		At:       at,
-		Endpoint: view.PullDiffExpandEndpoint(owner, repoName, number),
-		Layout:   layout,
-		Path:     path,
-		Blob:     blob,
-		Header:   q.Get("header"),
-		Gap:      view.DiffGap{From: from, To: to, Delta: delta},
-		Detached: q.Get("detached") == "1",
-		// Set only by a row that was itself the remainder of a partial click, so its "all" button keeps that key.
-		FocusDir: q.Get("fdir"),
-	}
-	if e.FocusDir != "up" && e.FocusDir != "down" {
-		e.FocusDir = ""
-	}
-	clicked := e.FocusKey(dir)
-	shown, rest := e.Gap.Split(dir)
-	lines, err := h.Services.Code.ContextLines(r.Context(), refs, head, path, blob, shown.From, shown.To, delta)
-	switch {
-	case errors.Is(err, service.ErrDiffStale):
-		writeError(w, http.StatusConflict, "This file changed since the page loaded. Reload to see the latest diff.")
-		return
-	case errors.Is(err, service.ErrLineRange):
-		writeError(w, http.StatusBadRequest, "invalid expand request")
-		return
-	case err != nil:
-		slog.Warn("pull diff expand: read lines failed", "owner", owner, "repo", repoName, "pull_number", number, "path", path, "error", err)
-		writeError(w, http.StatusNotFound, "file not found")
-		return
-	}
-
-	data := view.DiffExpansion{Layout: layout, Lines: lines}
-	if rest.Len() == 0 {
-		data.FocusKey = clicked
-	} else {
-		e.Gap = rest
-		e.FocusDir = ""
-		if rest.Len() <= view.DiffExpandStep {
-			e.FocusDir = dir
-		}
-		if dir == "up" {
-			e.Detached = true
-			data.Above = &e
-		} else {
-			data.Below = &e
-		}
-	}
-	h.render(w, r, fragments.DiffExpansion(data))
+	e.At, e.Endpoint = at, view.PullDiffExpandEndpoint(owner, repoName, number)
+	h.expandDiff(w, r, e, dir, func(ctx context.Context, gap view.DiffGap) ([]service.DiffLine, error) {
+		return h.Services.Code.ContextLines(ctx, refs, head, e.Path, e.Blob, e.Language, gap.From, gap.To, gap.Delta)
+	})
 }

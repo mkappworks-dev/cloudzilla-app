@@ -10,10 +10,12 @@ type PullStateCardData struct {
 	CommitURL    string
 	CommitSHA    string
 	APIBase      string
+	// RevertURL is the dialog that reverts a merged pull request, for people who can.
+	RevertURL string
 }
 
 templ PullStateCard(d PullStateCardData) {
-	<div id="pull-state-card" class="mt-8 flex flex-wrap items-center justify-between gap-3 rounded-md border border-border bg-card px-4 py-3">
+	<div id="pull-state-card" class="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border bg-card px-4 py-3">
 		<p class="text-[13px] text-muted-foreground">
 			switch {
 				case d.State == model.PRStateClosed:
@@ -29,36 +31,43 @@ templ PullStateCard(d PullStateCardData) {
 				<a href={ templ.SafeURL(d.CommitURL) } class="font-mono text-foreground hover:underline">{ shortSHA(d.CommitSHA) }</a>
 			}
 		</p>
-		switch {
-			case d.State == model.PRStateClosed && d.CanWrite:
-				@Button(ButtonOutline, ButtonSizeDefault, templ.Attributes{
-					"type":                 "button",
-					"hx-patch":             d.APIBase,
-					"hx-vals":              `{"state":"open"}`,
-					"hx-swap":              "none",
-					"hx-on::after:request": templ.JSUnsafeFuncCall("if(ctx.response.status<400){sessionStorage.setItem('cz-toast',JSON.stringify({type:'success',message:'Pull request reopened'}));location.reload();}"),
-				}) {
-					Reopen pull request
+		<div class="flex flex-wrap items-center gap-2 empty:hidden">
+			if d.RevertURL != "" {
+				@Button(ButtonOutline, ButtonSizeDefault, templ.Attributes{"type": "button", "class": "js-only", "hx-get": d.RevertURL, "hx-target": "#apply-commit-slot", "hx-swap": "innerHTML"}) {
+					Revert
 				}
-			case d.BranchAction == "delete":
-				@Button(ButtonOutline, ButtonSizeDefault, templ.Attributes{
-					"type":                 "button",
-					"hx-delete":            d.APIBase + "/head-branch",
-					"hx-swap":              "none",
-					"hx-on::after:request": templ.JSUnsafeFuncCall("if(ctx.response.status<400){sessionStorage.setItem('cz-toast',JSON.stringify({type:'success',message:'Branch deleted'}));location.reload();}"),
-				}) {
-					Delete branch
-				}
-			case d.BranchAction == "restore":
-				@Button(ButtonOutline, ButtonSizeDefault, templ.Attributes{
-					"type":                 "button",
-					"hx-post":              d.APIBase + "/head-branch",
-					"hx-swap":              "none",
-					"hx-on::after:request": templ.JSUnsafeFuncCall("if(ctx.response.status<400){sessionStorage.setItem('cz-toast',JSON.stringify({type:'success',message:'Branch restored'}));location.reload();}"),
-				}) {
-					Restore branch
-				}
-		}
+			}
+			switch {
+				case d.State == model.PRStateClosed && d.CanWrite:
+					@Button(ButtonOutline, ButtonSizeDefault, templ.Attributes{
+						"type":                 "button",
+						"hx-patch":             d.APIBase,
+						"hx-vals":              `{"state":"open"}`,
+						"hx-swap":              "none",
+						"hx-on::after:request": templ.JSUnsafeFuncCall("if(ctx.response.status<400){sessionStorage.setItem('cz-toast',JSON.stringify({type:'success',message:'Pull request reopened'}));location.reload();}"),
+					}) {
+						Reopen pull request
+					}
+				case d.BranchAction == "delete":
+					@Button(ButtonOutline, ButtonSizeDefault, templ.Attributes{
+						"type":                 "button",
+						"hx-delete":            d.APIBase + "/head-branch",
+						"hx-swap":              "none",
+						"hx-on::after:request": templ.JSUnsafeFuncCall("if(ctx.response.status<400){sessionStorage.setItem('cz-toast',JSON.stringify({type:'success',message:'Branch deleted'}));location.reload();}"),
+					}) {
+						Delete branch
+					}
+				case d.BranchAction == "restore":
+					@Button(ButtonOutline, ButtonSizeDefault, templ.Attributes{
+						"type":                 "button",
+						"hx-post":              d.APIBase + "/head-branch",
+						"hx-swap":              "none",
+						"hx-on::after:request": templ.JSUnsafeFuncCall("if(ctx.response.status<400){sessionStorage.setItem('cz-toast',JSON.stringify({type:'success',message:'Branch restored'}));location.reload();}"),
+					}) {
+						Restore branch
+					}
+			}
+		</div>
 	</div>
 }
 

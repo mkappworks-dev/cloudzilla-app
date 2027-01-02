@@ -124,6 +124,9 @@ never deletes its notifications until it is unsaved.
 **Merge commit** — a commit with two or more parents. Its changes are read against its first parent; its second parent
 is the tip of the branch it merged.
 
+**Revert** / **Cherry-pick** — a Pull request the server makes from one new commit on a new branch: one that undoes a
+merged Pull request or a commit, or one that copies a commit to another branch.
+
 **Wiki** — a Repository's Markdown pages, stored in a separate bare Git repository named `<repo>.wiki.git`.
 
 **Wiki revision** — one commit that changed a Wiki page's file. A reorder, which changes only `.order`, is not a
@@ -164,12 +167,17 @@ threads count towards a merge.
 
 **Outdated** — the state of a Review thread whose line was changed or removed by a later push. It stays readable.
 
-**Viewed** — a User's mark that they have read a file's changes in a Pull request. It stops counting as viewed when the
-file changes again.
+**Viewed** — a reader's mark that they have read a file's changes in a Pull request, a commit or a Compare. It stops
+counting as viewed when the file changes again. A Pull request's marks belong to the User. Those of a commit or a
+Compare stay in the browser.
 
 **Conflict resolution** — the one merge commit a writer makes on a Pull request's head branch, in the browser, to settle
-the files both branches changed. Its parents are the head, then the base. Not a merge of the Pull request itself, and
-not available for a Pull request from a fork.
+the files both branches changed. Its parents are the head, then the base. Not a merge of the Pull request itself. For a
+Pull request from a fork, it needs Edits by maintainers.
+
+**Edits by maintainers** — the access that a Pull request from a fork can give to people who can write to its base: they
+commit to its head branch, and to nothing else in the fork. Somebody who can manage the fork turns it on, and it ends
+when the Pull request closes. It is not a role on the fork.
 
 **Compare** — a read-only preview of what a head branch would add to a base branch, where the head may be in a fork of
 the base's repository. It creates nothing and copies nothing; a Pull request is the thing that does.

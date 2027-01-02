@@ -654,7 +654,10 @@ func (h *Handler) PageTree(w http.ResponseWriter, r *http.Request) {
 			break
 		}
 	}
-	canAddFile := userID != nil && !repo.ContentReadOnly() && h.Services.Repo.CanWrite(r.Context(), repo, *userID)
+	canAddFile := false
+	if userID != nil && !repo.ContentReadOnly() {
+		_, canAddFile = h.editBranch(r, repo, addRef, *userID)
+	}
 	cloneHTTP, cloneSSH := h.cloneURLs(r, owner, repoName)
 	var allFiles []string
 	filesTruncated := false
@@ -719,6 +722,9 @@ func (h *Handler) PageBlob(w http.ResponseWriter, r *http.Request) {
 	if userID != nil {
 		canWrite = h.Services.Repo.CanWrite(r.Context(), repo, *userID)
 		canManage = h.Services.Repo.CanManage(r.Context(), repo, *userID)
+	}
+	if !canWrite && userID != nil && result.IsBranch {
+		_, canWrite = h.editBranch(r, repo, result.Ref, *userID)
 	}
 	canDelete := canWrite && !repo.ContentReadOnly() && result.IsBranch
 	canEdit := canDelete && !result.IsBinary && !result.IsSymlink && result.Size <= maxEditFileBytes && result.EditableText &&
@@ -959,6 +965,8 @@ func (h *Handler) PageCommit(w http.ResponseWriter, r *http.Request) {
 		AuthorUsername: authorUsername,
 		Statuses:       statuses,
 		Symbols:        h.diffSymbols(r.Context(), repo, 0),
+		CanApply: len(commit.ParentHashes) > 0 && !repo.ContentReadOnly() &&
+			userID != nil && h.Services.Repo.CanWrite(r.Context(), repo, *userID),
 	}))
 }
 

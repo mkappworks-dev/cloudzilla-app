@@ -5,6 +5,8 @@ import (
 	"context"
 	"strings"
 	"testing"
+
+	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 )
 
 func TestDiffFileTree_BuildsTreeAndRendersStats(t *testing.T) {
@@ -34,5 +36,24 @@ func TestDiffFileTree_BuildsTreeAndRendersStats(t *testing.T) {
 	}
 	if strings.Contains(out, "+0") {
 		t.Errorf("unexpected +0 in output (zero additions should be suppressed)")
+	}
+}
+
+func TestDiffTreeItems_NameTheKindOfChangeAndTheCardsAnchor(t *testing.T) {
+	items := DiffTreeItems([]service.FileDiff{
+		{OldPath: "a.go", NewPath: "a.go", Added: 3, Deleted: 1},
+		{OldPath: "new.txt", NewPath: "new.txt", IsNew: true},
+		{OldPath: "gone.txt", NewPath: "gone.txt", IsDelete: true},
+		{OldPath: "old.md", NewPath: "new.md"},
+	})
+	for i, want := range []DiffFileTreeItem{
+		{Path: "a.go", Anchor: "diff-0", Added: 3, Deleted: 1, Kind: "modified"},
+		{Path: "new.txt", Anchor: "diff-1", Kind: "added"},
+		{Path: "gone.txt", Anchor: "diff-2", Kind: "deleted"},
+		{Path: "new.md", Anchor: "diff-3", Kind: "renamed"},
+	} {
+		if items[i] != want {
+			t.Errorf("item %d = %+v, want %+v", i, items[i], want)
+		}
 	}
 }

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 
 	"github.com/go-git/go-git/v5/plumbing"
 	"github.com/go-git/go-git/v5/plumbing/filemode"
@@ -30,6 +31,8 @@ type walkBudget struct {
 	st        storer.EncodedObjectStorer
 	entries   int
 	pathBytes int
+	// enter, when set, gets each folder that walk goes into, before its entries.
+	enter func(dir string, entries []object.TreeEntry)
 
 	// folders holds what was read, because the trees of one operation mostly share their folders.
 	folders map[plumbing.Hash][]object.TreeEntry
@@ -81,6 +84,9 @@ func (b *walkBudget) walkFrom(dir string, tree plumbing.Hash, fn func(path strin
 	if err != nil {
 		return err
 	}
+	if b.enter != nil {
+		b.enter(strings.TrimSuffix(dir, "/"), root)
+	}
 	for levels := []level{{dir, root}}; len(levels) > 0; {
 		at := &levels[len(levels)-1]
 		if len(at.left) == 0 {
@@ -105,9 +111,31 @@ func (b *walkBudget) walkFrom(dir string, tree plumbing.Hash, fn func(path strin
 		if err != nil {
 			return fmt.Errorf("folder %s: %w", e.Hash, err)
 		}
+		if b.enter != nil {
+			b.enter(path, below)
+		}
 		levels = append(levels, level{path + "/", below})
 	}
 	return nil
+}
+
+func (b *walkBudget) walkBlobs(tree plumbing.Hash, fn func(path string, size int64)) error {
+	sizes := map[plumbing.Hash]int64{}
+	return b.walk(tree, func(path string, e object.TreeEntry) error {
+		if e.Mode == filemode.Dir || e.Mode == filemode.Submodule {
+			return nil
+		}
+		size, ok := sizes[e.Hash]
+		if !ok {
+			var err error
+			if size, err = objectSize(b.st, e.Hash); err != nil {
+				return err
+			}
+			sizes[e.Hash] = size
+		}
+		fn(path, size)
+		return nil
+	})
 }
 
 type changedFolder struct {

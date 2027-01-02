@@ -614,16 +614,16 @@ Open routes:
 - `GET` and `HEAD /{owner}/{repo}/releases/download/{tag}/{name}`, a release's file. The other release pages stay
   closed.
 
-| Scope            | Admits on the open routes                                                                                                                                                                                                          |
-| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `repo:read`      | `GET`/`HEAD`, including CI runs, logs and artifacts under `.../actions/**`, and release files; git clone/fetch                                                                                                                     |
-| `repo:write`     | Everything, including creating repos, merging, applying suggestions, git push, and cancelling, re-running and dispatching CI runs under `.../actions/**`                                                                           |
-| `issues:write`   | Reads, plus writes under `.../issues/**`                                                                                                                                                                                           |
-| `pulls:write`    | Reads, plus writes under `.../pulls/**` and `.../stacks` — except merging, enabling auto-merge, applying a suggestion, updating or restacking the branch, resolving its conflicts, and `reveal`                                    |
-| `packages:read`  | Personal access tokens and device logins only: `GET`/`HEAD` under `/api/v1/repos/{owner}/{repo}/packages`, and the generic download `/{owner}/{repo}/packages/generic/{name}/{version}/{filename}`. Nothing else                   |
-| `packages:write` | Personal access tokens and device logins only: `packages:read`, plus writes under `/api/v1/repos/{owner}/{repo}/packages`. Nothing else                                                                                            |
-| `repo:admin`     | Personal access tokens only: `collaborators`, `keys`, `hooks`, `mirror`, `transfer` and `delete` under a repository, and `hooks`, `teams` writes, member changes, `transfer` and `delete` under `/api/v1/orgs/{org}`. Nothing else |
-| `audit:read`     | A superadmin's personal access tokens only: `GET /api/v1/admin/audit-log` ([audit log API](#audit-log-api)). Nothing else                                                                                                          |
+| Scope            | Admits on the open routes                                                                                                                                                                                                               |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `repo:read`      | `GET`/`HEAD`, including CI runs, logs and artifacts under `.../actions/**`, and release files; git clone/fetch                                                                                                                          |
+| `repo:write`     | Everything, including creating repos, merging, applying suggestions, git push, and cancelling, re-running and dispatching CI runs under `.../actions/**`                                                                                |
+| `issues:write`   | Reads, plus writes under `.../issues/**`                                                                                                                                                                                                |
+| `pulls:write`    | Reads, plus writes under `.../pulls/**` and `.../stacks` — except merging, enabling auto-merge, allowing edits by maintainers, applying suggestions, updating or restacking the branch, resolving its conflicts, `revert`, and `reveal` |
+| `packages:read`  | Personal access tokens and device logins only: `GET`/`HEAD` under `/api/v1/repos/{owner}/{repo}/packages`, and the generic download `/{owner}/{repo}/packages/generic/{name}/{version}/{filename}`. Nothing else                        |
+| `packages:write` | Personal access tokens and device logins only: `packages:read`, plus writes under `/api/v1/repos/{owner}/{repo}/packages`. Nothing else                                                                                                 |
+| `repo:admin`     | Personal access tokens only: `collaborators`, `keys`, `hooks`, `mirror`, `transfer` and `delete` under a repository, and `hooks`, `teams` writes, member changes, `transfer` and `delete` under `/api/v1/orgs/{org}`. Nothing else      |
+| `audit:read`     | A superadmin's personal access tokens only: `GET /api/v1/admin/audit-log` ([audit log API](#audit-log-api)). Nothing else                                                                                                               |
 
 No scope admits a repository's `push-mirrors` endpoints, `repo:admin` included. Push mirrors can be managed from a
 signed-in browser session only ([repo-mirrors](./repo-mirrors.md#push-mirrors)).
@@ -643,9 +643,10 @@ git's Basic-auth path, so that path checks the scopes itself (`middleware.ScopeA
 needs a read scope, and pushing needs `repo:write`.
 
 Merging and enabling auto-merge are requests to `PATCH .../pulls/{number}`, so `UpdatePull` checks
-`claims.HasScope(repo:write)` itself. The allow-list refuses applying a suggestion and updating a pull request's branch
-by path. `UpdateComment`/`DeleteComment` require the comment to belong to the issue or pull request in the URL, so
-neither `issues:write` nor `pulls:write` reaches the other's comments.
+`claims.HasScope(repo:write)` itself. Turning on `allow_maintainer_edits` needs `repo:write` too, because it gives
+others write access to the fork. Turning it off doesn't. The allow-list refuses applying one suggestion or a batch, and
+updating a pull request's branch, by path. `UpdateComment`/`DeleteComment` require the comment to belong to the issue or
+pull request in the URL, so neither `issues:write` nor `pulls:write` reaches the other's comments.
 
 Everything else is closed whatever the scopes, notably:
 
@@ -683,6 +684,7 @@ carries one, so a bad or finished token gets `401` and is never treated as anony
 - **Refused in handlers and services**:
   - approving or requesting changes (a comment review is allowed)
   - turning on auto-merge
+  - reverting a pull request or a commit, and cherry-picking
   - any push, merge, suggestion or conflict resolution that changes `.cloudzilla/workflows/`, `.cloudzilla/actions/`, or
     an `action.yml` or `action.yaml` in any directory. An existing branch or tag is compared with its old tip, and a new
     one with the Job's own commit.
@@ -773,6 +775,9 @@ invited. Everyone with manage sees them all. Writers create them, and a list's c
 **Contributing without write access** ([contributions](./contributions.md)): each repository sets who among its readers
 can open pull requests and issues, start discussions, and comment. A **ban** caps the account's effective role at
 `reader` there and refuses those four as well.
+
+**Edits by maintainers** ([pr-merge](./pr-merge.md#edits-by-maintainers)): somebody who can manage a fork can let the
+writers of a pull request's base commit to its head branch. It gives them no role on the fork.
 
 **CI** ([ci](./ci.md)): reading Runs, logs and artifacts needs read. A private repository answers a non-reader with the
 missing-repository `404`. Dispatching, cancelling, re-running and approving a fork Run need write.
@@ -886,6 +891,10 @@ comment, and the query reads the text from it. An edit therefore shows at once, 
 `events.issue_id` and `events.comment_id` cascade when the issue or comment row is deleted.
 
 Any new query that lists or counts events needs `eventShown`, and one that returns the payload needs `eventCols`.
+
+`CanWrite` doesn't know about [edits by maintainers](./pr-merge.md#edits-by-maintainers), because it also guards the
+fork's settings, secrets and other branches. Code that changes one branch asks `HeadGrantService` when `CanWrite`
+refuses. `Handler.editBranch`, `Handler.pullHead` and `PushVet.Check` do that.
 
 These four answer for a whole repository. Which of its branches, commits, pull requests and Runs a reader sees is a
 second question, asked with a `RefView` after `CanRead`: see [private branches](./private-branches.md#refview).
