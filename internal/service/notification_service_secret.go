@@ -6,6 +6,7 @@ import (
 	"html"
 	"log/slog"
 
+	"github.com/mkappworks-dev/cloudzilla-app/internal/concurrency"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
 
@@ -98,7 +99,7 @@ func (s *NotificationService) NotifySCIMTokenRevoked(ctx context.Context, supera
 			SubjectID: token.ID, SubjectURL: "/admin/sso#scim", SubjectTitle: token.Name + " (SCIM)",
 		})
 	}
-	go func() {
+	concurrency.Go("scim_token_revoked.email", func() {
 		for _, id := range superadmins {
 			u, err := s.userSvc.GetByID(context.Background(), id)
 			if err == nil {
@@ -111,5 +112,5 @@ func (s *NotificationService) NotifySCIMTokenRevoked(ctx context.Context, supera
 				slog.Error("scim token revoked: email superadmin", "user_id", id, "error", err)
 			}
 		}
-	}()
+	})
 }

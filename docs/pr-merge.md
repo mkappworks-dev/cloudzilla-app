@@ -218,6 +218,7 @@ On a pull request from a fork, auto-merge merges only the commit that somebody t
 - Two pushes within seconds of each other can also turn it off, when the server handles the second one first.
 - Commits that were pushed while the pull request was closed turn it off when the pull request opens again.
 - The page sends the head commit that it shows as `head_sha`. When the head has moved since, the answer is `409`.
+- An API client has to send `head_sha` too. Without it the answer is `422`.
 - On a branch with a [merge queue](./merge-queue.md) the same commit joins the queue, and no other.
 - The upgrade to v0.15.0 turns off auto-merge on pull requests from a fork, because no earlier version stored the
   commit. Whoever turned it on gets a notification.

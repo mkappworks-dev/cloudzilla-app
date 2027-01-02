@@ -18,6 +18,7 @@ import (
 	"github.com/go-git/go-git/v5/plumbing/protocol/packp"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/ci/workflow"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/concurrency"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/jobgrant"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
@@ -433,14 +434,14 @@ func (s *WorkflowRunService) passSkippedChecks(ctx context.Context, repo *model.
 			return err
 		}
 		if len(res.missing) > 0 && res.parseErr == "" {
-			go func() {
-				ctx := context.WithoutCancel(ctx)
+			ctx := context.WithoutCancel(ctx)
+			concurrency.Go("workflow_run.pass_skipped_checks", func() {
 				res, err := s.resolveAndFetch(ctx, run, repo, nil)
 				if err == nil && res.complete() {
 					err = s.passSkippedChecks(ctx, repo, run, res.wf)
 				}
 				s.logCreate(repo, err)
-			}()
+			})
 			return nil
 		}
 		// The names of its checks are not known, so they stay pending.

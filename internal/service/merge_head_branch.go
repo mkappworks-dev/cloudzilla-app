@@ -69,7 +69,7 @@ func (s *MergeService) DeleteHead(ctx context.Context, repo *model.Repository, p
 	}
 	s.svc.PullEvent.RecordBestEffort(ctx, pr, actor.UserID, actor.Username, model.PullEventHeadDeleted, name)
 	if !wasPrivate {
-		go s.svc.Webhook.Dispatch(repo.ID, "delete", s.svc.Webhook.RefPayload(*repo, actor.Username, "branch", name, at.String()))
+		s.svc.Webhook.DispatchAsync(repo.ID, "delete", s.svc.Webhook.RefPayload(*repo, actor.Username, "branch", name, at.String()))
 		s.svc.PushMirror.OnRefsChangedAsync(repo.ID)
 	}
 	return nil

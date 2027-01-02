@@ -1079,9 +1079,9 @@ turning on auto-merge. A merge into a branch on the same list asks nothing. OAut
 flag (`403`). Auto-merge can be turned on without the flag when nothing would be published yet. If the merge would
 publish by then, the pull request stays open until someone turns auto-merge off and on again.
 
-`auto_merge=enable` with `auto_merge_strategy` turns auto-merge on. Send the commit you looked at as `head_sha`: on a
-pull request from a fork the answer is `409` when the head has moved since. Without `head_sha`, the current head counts.
-A later push from the fork can turn auto-merge off ([pr-merge](./pr-merge.md#auto-merge-from-a-fork)).
+`auto_merge=enable` with `auto_merge_strategy` turns auto-merge on. A pull request from a fork also needs `head_sha`,
+the commit you looked at. Without it the answer is `422`, and `409` when the head has moved since. A later push from the
+fork can turn auto-merge off ([pr-merge](./pr-merge.md#auto-merge-from-a-fork)).
 
 ## Merge queue
 

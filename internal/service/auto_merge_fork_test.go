@@ -1,6 +1,7 @@
 package service_test
 
 import (
+	"errors"
 	"testing"
 
 	"github.com/go-git/go-git/v5/plumbing"
@@ -18,7 +19,7 @@ func newArmedForkEnv(t *testing.T) *armedForkEnv {
 	e := &armedForkEnv{newForkCIEnv(t)}
 	e.waitForRuns(1)
 	e.exec(`INSERT INTO branch_protections (repo_id, pattern, require_status_checks) VALUES ($1, 'main', '{ci/test}')`, e.repo.ID)
-	if err := e.arm(""); err != nil {
+	if err := e.arm(e.forkSHA.String()); err != nil {
 		t.Fatal(err)
 	}
 	return e
@@ -167,6 +168,9 @@ func TestAutoMerge_IsTurnedOnForTheCommitThatThePageShowed(t *testing.T) {
 	e.pushed(e.forker, e.commitFork("later.txt"))
 	if err := e.arm(e.forkSHA.String()); err == nil || e.now().AutoMergeEnabled {
 		t.Errorf("err = %v, on = %v; want a refusal", err, e.now().AutoMergeEnabled)
+	}
+	if err := e.arm(""); !errors.Is(err, service.ErrHeadUnseen) || e.now().AutoMergeEnabled {
+		t.Errorf("without a commit: err = %v, on = %v; want ErrHeadUnseen", err, e.now().AutoMergeEnabled)
 	}
 	if err := e.arm(e.now().HeadSHA); err != nil || !e.now().AutoMergeEnabled {
 		t.Errorf("err = %v, on = %v", err, e.now().AutoMergeEnabled)

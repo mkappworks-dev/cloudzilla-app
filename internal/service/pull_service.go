@@ -662,7 +662,10 @@ func autoMergeGuard(pr *model.PullRequest, strategy string) string {
 
 var ErrHeadMoved = errors.New("the pull request has new commits: reload the page and look at them first")
 
-// EnableAutoMerge refuses a head other than seenHead, the one that the person looked at, unless it is empty.
+var ErrHeadUnseen = errors.New("send head_sha, the commit you looked at, to turn on auto-merge for a pull request from a fork")
+
+// EnableAutoMerge needs seenHead, the head that the person looked at, for a pull request from a fork: its author can push at
+// any time.
 func (s *PullService) EnableAutoMerge(ctx context.Context, owner, repoName string, number int, userID int64, strategy string, publishTo *int64, seenHead string) error {
 	if jobgrant.For(ctx, userID) != nil {
 		return ErrTokenAutoMerge
@@ -679,7 +682,10 @@ func (s *PullService) EnableAutoMerge(ctx context.Context, owner, repoName strin
 		if head = s.code.RefHash(ctx, FullViewOf(owner, repoName), PullHeadRef(pr.Number)); head == "" {
 			return ErrPullHeadGone
 		}
-		if seenHead != "" && seenHead != head {
+		if seenHead == "" {
+			return ErrHeadUnseen
+		}
+		if seenHead != head {
 			return ErrHeadMoved
 		}
 	}
@@ -733,23 +739,24 @@ func (s *PullService) DisarmDisallowedAutoMerge(ctx context.Context, repoID int6
 				return err
 			}
 		}
-		if err := s.disarm(ctx, pr, actorID, actorName); err != nil {
+		off, err := s.disarm(ctx, pr, actorID, actorName)
+		if err != nil {
 			return err
 		}
-		if pr.AutoMergeBy != nil && *pr.AutoMergeBy != actorID {
+		if off && pr.AutoMergeBy != nil && *pr.AutoMergeBy != actorID {
 			s.notifyDisarmed(ctx, *repo, pr, actorID, actorName)
 		}
 	}
 	return nil
 }
 
-// disarm turns off an auto-merge whose method can't merge any more.
-func (s *PullService) disarm(ctx context.Context, pr *model.PullRequest, actorID int64, actorName string) error {
-	if err := s.pulls.SetAutoMerge(ctx, pr.ID, false, "", nil, nil, ""); err != nil {
-		return err
+// disarm turns off an auto-merge whose method can't merge any more. off is false when something else did it first.
+func (s *PullService) disarm(ctx context.Context, pr *model.PullRequest, actorID int64, actorName string) (off bool, err error) {
+	if off, err = s.pulls.DisarmStrategy(ctx, pr.ID, pr.AutoMergeStrategy); err != nil || !off {
+		return false, err
 	}
 	s.pullEvents.RecordBestEffort(ctx, pr, actorID, actorName, model.PullEventAutoMergeDisabled, model.AutoMergeOffMethodDisallowed)
-	return nil
+	return true, nil
 }
 
 // disarmOutrun turns auto-merge off when the fork's head isn't the commit that it is on for. actorID is who pushed, or 0.

@@ -436,6 +436,6 @@ func (h *Handler) dispatchRefEvent(ctx context.Context, repo *model.Repository, 
 	if ref.IsTag() {
 		refType = "tag"
 	}
-	go h.Services.Webhook.Dispatch(repo.ID, event, h.Services.Webhook.RefPayload(*repo, sender, refType, ref.Short(), sha))
+	h.Services.Webhook.DispatchAsync(repo.ID, event, h.Services.Webhook.RefPayload(*repo, sender, refType, ref.Short(), sha))
 	h.Services.PushMirror.OnRefsChangedAsync(repo.ID)
 }

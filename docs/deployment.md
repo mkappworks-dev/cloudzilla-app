@@ -449,8 +449,13 @@ Background jobs run on every instance. Jobs that must happen once make sure of i
 user's slot in the database, and migrations take an advisory lock. The repo purge and the retention sweep are safe to
 run twice.
 
-On `SIGTERM` the server stops its background jobs, then drains HTTP and SSH. It then waits up to 15 seconds for jobs
-that are still running before it closes the database.
+On `SIGTERM` the server stops its background jobs, then drains HTTP and SSH. It then waits up to 15 seconds for work
+that is still running before it closes the database. That work is the background jobs, and what follows a request, such
+as Runs, webhooks, notifications and email.
+
+A full shutdown can take about 65 seconds, but Docker kills a container after 10 and Kubernetes after 30. The compose
+file sets `stop_grace_period: 70s`. Elsewhere, pass `--stop-timeout 70` to `docker run`, or set
+`terminationGracePeriodSeconds: 70`.
 
 ### Upgrading
 

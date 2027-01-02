@@ -353,8 +353,9 @@ for a comment on one line.
 
 ## Delivery
 
-Webhooks are dispatched fire-and-forget (`go s.Dispatch(...)`). Each delivery is recorded in `webhook_deliveries` with
-the event name, payload, response code, and any error.
+Webhooks are dispatched fire-and-forget (`DispatchAsync`, `DispatchPullAsync`). First attempts to one webhook wait in a
+queue in memory. Shutdown waits up to 15 seconds for these queues; a delivery still waiting after that is lost. Each
+delivery is recorded in `webhook_deliveries` with the event name, payload, response code, and any error.
 
 **Renames:** a webhook belongs to the repository id, so it survives a [rename or transfer](./repo-rename.md) and keeps
 firing. The move itself sends a [`repository`](#repository) event. Payloads sent afterwards carry the current

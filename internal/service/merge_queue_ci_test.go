@@ -152,7 +152,7 @@ func TestMergeQueue_AutoMergeDoesNotApproveAForksRun(t *testing.T) {
 	e.commit(e.repo, "main", map[string]string{queuePath: queueWorkflow})
 	e.requireQueue()
 	e.passed(e.forkSHA.String())
-	if err := e.svcs.Pull.EnableAutoMerge(testCtx, e.repo.OwnerName, e.repo.Name, e.pull.Number, e.owner.id, "squash", nil, ""); err != nil {
+	if err := e.svcs.Pull.EnableAutoMerge(testCtx, e.repo.OwnerName, e.repo.Name, e.pull.Number, e.owner.id, "squash", nil, e.forkSHA.String()); err != nil {
 		t.Fatal(err)
 	}
 	e.svcs.Merge.AutoAfter(e.repo.OwnerName, e.repo.Name, e.pull.ID)

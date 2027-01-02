@@ -234,7 +234,8 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 			return
 		}
 		if run.Status == model.CIStatusFailure {
-			go notifSvc.NotifyRunFailed(context.Background(), *repo, run)
+			failed := run
+			concurrency.Go("notify.run_failed", func() { notifSvc.NotifyRunFailed(context.Background(), *repo, failed) })
 		}
 		// The branch can have become private since the Run started.
 		if now, err := stores.WorkflowRun.GetRun(context.Background(), run.ID); err != nil || now.Private() {
@@ -249,7 +250,7 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 				run.Ref = "refs/heads/" + pr.HeadBranch
 			}
 		}
-		go webhookSvc.Dispatch(repo.ID, "workflow_run", webhookSvc.WorkflowRunPayload(*repo, run, workflowRunSvc.runURL(repo, &run)))
+		webhookSvc.DispatchAsync(repo.ID, "workflow_run", webhookSvc.WorkflowRunPayload(*repo, run, workflowRunSvc.runURL(repo, &run)))
 	})
 	repoSvc.WithAfterMove(func(old model.Repository) {
 		cur, err := stores.Repo.GetByID(context.Background(), old.ID)

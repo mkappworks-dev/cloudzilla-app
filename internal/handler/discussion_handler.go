@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/concurrency"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/middleware"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
@@ -138,7 +139,10 @@ func (h *Handler) CreateReply(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	go h.Services.Notification.NotifyDiscussionReply(context.WithoutCancel(r.Context()), *repo, *discussion, claims.UserID, claims.Username)
+	ctx, inRepo, replied := context.WithoutCancel(r.Context()), *repo, *discussion
+	concurrency.Go("notify.discussion_reply", func() {
+		h.Services.Notification.NotifyDiscussionReply(ctx, inRepo, replied, claims.UserID, claims.Username)
+	})
 
 	if formPost {
 		http.Redirect(w, r, "/"+owner+"/"+repoName+"/discussions/"+strconv.Itoa(number)+"#reply-"+strconv.FormatInt(reply.ID, 10), http.StatusSeeOther)

@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"time"
 
+	"github.com/mkappworks-dev/cloudzilla-app/internal/concurrency"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
 )
@@ -30,6 +31,13 @@ func (s *EventService) Record(ctx context.Context, actorID int64, actorName stri
 		OwnerName: ownerName,
 		EventType: eventType,
 	}, payload)
+}
+
+func (s *EventService) RecordAsync(ctx context.Context, actorID int64, actorName string, repoID *int64, repoName, ownerName, eventType string, payload map[string]any) {
+	ctx = context.WithoutCancel(ctx)
+	concurrency.Go("event.record."+eventType, func() {
+		s.Record(ctx, actorID, actorName, repoID, repoName, ownerName, eventType, payload)
+	})
 }
 
 func (s *EventService) RecordComment(ctx context.Context, repoName, ownerName string, number int, c *model.Comment) {

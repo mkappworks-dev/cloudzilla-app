@@ -7,6 +7,7 @@ import (
 	"strconv"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/concurrency"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/middleware"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
@@ -85,7 +86,7 @@ func (h *Handler) SubmitReview(w http.ResponseWriter, r *http.Request) {
 
 	pr, _ := h.Services.Pull.Get(r.Context(), owner, repoName, number, viewerOf(r))
 	if repo != nil && pr != nil {
-		go h.Services.Merge.AutoAfter(owner, repoName, pr.ID)
+		concurrency.Go("auto_merge.review", func() { h.Services.Merge.AutoAfter(owner, repoName, pr.ID) })
 	}
 
 	if r.Header.Get("HX-Request") == "true" {
@@ -177,7 +178,7 @@ func (h *Handler) DismissReview(w http.ResponseWriter, r *http.Request) {
 	h.Services.AuditLog.Record(r.Context(), r, claims.UserID, claims.Username, model.AuditActionPullReviewDismiss,
 		model.AuditTargetPull, review.PullID, owner+"/"+repoName+"#"+strconv.Itoa(number),
 		map[string]any{"review_id": review.ID, "reviewer": review.AuthorName, "reason": review.DismissedReason})
-	go h.Services.Merge.AutoAfter(owner, repoName, review.PullID)
+	concurrency.Go("auto_merge.review_dismissed", func() { h.Services.Merge.AutoAfter(owner, repoName, review.PullID) })
 
 	if r.Header.Get("HX-Request") == "true" {
 		w.WriteHeader(http.StatusNoContent)

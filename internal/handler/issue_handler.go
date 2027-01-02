@@ -148,9 +148,9 @@ func (h *Handler) CreateIssue(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) announceIssueOpened(claims middleware.Claims, repo *model.Repository, owner, repoName string, issue *model.Issue) {
-	go h.Services.Webhook.Dispatch(repo.ID, "issues", h.Services.Webhook.IssuePayload("opened", *repo, *issue))
+	h.Services.Webhook.DispatchAsync(repo.ID, "issues", h.Services.Webhook.IssuePayload("opened", *repo, *issue))
 	repoID := repo.ID
-	go h.Services.Event.Record(context.Background(), claims.UserID, claims.Username, &repoID, repoName, owner, model.EventIssueOpened, map[string]any{"number": issue.Number, "title": issue.Title})
+	h.Services.Event.RecordAsync(context.Background(), claims.UserID, claims.Username, &repoID, repoName, owner, model.EventIssueOpened, map[string]any{"number": issue.Number, "title": issue.Title})
 }
 
 func (h *Handler) UpdateIssue(w http.ResponseWriter, r *http.Request) {

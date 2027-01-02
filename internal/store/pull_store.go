@@ -821,6 +821,20 @@ func (s *PullStore) FollowForkHead(ctx context.Context, pullID int64, sha, from,
 	return tx.Commit()
 }
 
+// DisarmStrategy turns off an auto-merge with this method, and reports whether it did, so that only one caller tells people.
+func (s *PullStore) DisarmStrategy(ctx context.Context, pullID int64, strategy string) (off bool, err error) {
+	res, err := s.db.ExecContext(ctx,
+		`UPDATE pull_requests
+		 SET auto_merge_enabled = FALSE, auto_merge_strategy = NULL, auto_merge_by = NULL, auto_merge_publish_to = NULL,
+		     auto_merge_head_sha = '', updated_at = NOW()
+		 WHERE id = $1 AND auto_merge_enabled AND COALESCE(auto_merge_strategy, '') = $2`, pullID, strategy)
+	if err != nil {
+		return false, fmt.Errorf("disarm auto-merge: %w", err)
+	}
+	n, err := res.RowsAffected()
+	return n > 0, err
+}
+
 // DisarmOutrun turns off an auto-merge that is on for another commit than the head of its fork. It reports whether it did,
 // so that only one caller tells people, and who had turned it on.
 func (s *PullStore) DisarmOutrun(ctx context.Context, pullID int64) (armer *int64, off bool, err error) {

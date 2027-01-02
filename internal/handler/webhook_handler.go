@@ -168,7 +168,7 @@ func (h *Handler) CreateWebhook(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "internal server error")
 		return
 	}
-	go h.Services.Webhook.Ping(*wh, "repository", service.RepoPingScope(*repo))
+	h.Services.Webhook.PingAsync(*wh, "repository", service.RepoPingScope(*repo))
 
 	if htmx {
 		hooks, _ := h.Services.Webhook.ListByRepo(r.Context(), repo.ID)

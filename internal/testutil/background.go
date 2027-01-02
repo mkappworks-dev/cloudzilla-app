@@ -16,8 +16,8 @@ var (
 )
 
 // WaitForBackground returns once the work that the app has started so far is over, and the work which that starts. After it
-// a test can say that something did not happen. It reads the goroutines instead of concurrency.Wait, because the app starts
-// many with a plain go statement.
+// a test can say that something did not happen. It reads the goroutines instead of concurrency.Wait, which misses
+// the rest of a request and would wait for loops that only end with the server.
 func WaitForBackground(t *testing.T) {
 	t.Helper()
 	waiting := map[string]bool{}

@@ -8,6 +8,7 @@ import (
 	"net/url"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/concurrency"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/middleware"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
@@ -80,7 +81,7 @@ func (h *Handler) CreateStatus(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	go h.Services.Merge.ChecksChanged(owner, repoName, sha, false)
+	concurrency.Go("auto_merge.checks_changed", func() { h.Services.Merge.ChecksChanged(owner, repoName, sha, false) })
 	h.Services.MergeQueue.Wake(repo.ID)
 
 	writeJSON(w, http.StatusCreated, cs)
