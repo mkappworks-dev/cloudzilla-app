@@ -178,7 +178,8 @@ Mocks show the happy path. These real states are not drawn:
   a mock button draws the real busy state.
 - **Filters and navigation.** `discussions.html?paged=1` draws the pager a list past 25 discussions gets. `?category=`
   on discussions, organization people and repository tabs, and the profile README call to action. The command palette is
-  mocked in `shell.js` (⌘K, `/` or the header button), with sample data for its server modes. So is the `?` shortcuts
+  mocked in `shell.js` (⌘K, `/` or the header button), with sample data for its server modes. Typing finds settings sections too, by name or by
+  another word for them (`2fa`, `members`). So is the `?` shortcuts
   dialog with its `g i`/`g p`/`g n` and `j`/`k` keys.
 - **Discovery.** `forgot_password.html?nosmtp=1` draws the reset page of an instance that can't send email. The page
   names the administrators, or shows the recovery contact button when one is set. `admin_settings.html?state=nocontact`
