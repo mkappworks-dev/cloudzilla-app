@@ -645,12 +645,23 @@ func (s *PullService) VisibleTo(ctx context.Context, pr *model.PullRequest, view
 	return s.access.SeesPull(ctx, pr, viewerID)
 }
 
+const autoMergeNeedsBranch = "auto-merge needs a pull request whose head is a branch"
+
+// autoMergeFollows is false for a pull request from an older version whose head isn't a branch name. Auto-merge is for what
+// writers push to a branch, so a person has to merge that one.
+func autoMergeFollows(pr *model.PullRequest) bool {
+	return pr.CrossRepo || isBranchName(pr.HeadBranch)
+}
+
 func autoMergeGuard(pr *model.PullRequest, strategy string) string {
 	if pr.State != model.PRStateOpen {
 		return "auto-merge requires an open pull request"
 	}
 	if pr.IsDraft {
 		return "cannot enable auto-merge on a draft pull request"
+	}
+	if !autoMergeFollows(pr) {
+		return autoMergeNeedsBranch
 	}
 	switch strategy {
 	case "ff", "merge", "squash", "rebase":

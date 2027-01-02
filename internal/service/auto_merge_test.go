@@ -15,19 +15,19 @@ func TestAutoMergeGuard(t *testing.T) {
 	}{
 		{
 			name:     "valid open PR with ff",
-			pr:       model.PullRequest{State: model.PRStateOpen, IsDraft: false},
+			pr:       model.PullRequest{HeadBranch: "fix", State: model.PRStateOpen, IsDraft: false},
 			strategy: "ff",
 			wantErr:  "",
 		},
 		{
 			name:     "valid open PR with squash",
-			pr:       model.PullRequest{State: model.PRStateOpen, IsDraft: false},
+			pr:       model.PullRequest{HeadBranch: "fix", State: model.PRStateOpen, IsDraft: false},
 			strategy: "squash",
 			wantErr:  "",
 		},
 		{
 			name:     "draft PR blocked",
-			pr:       model.PullRequest{State: model.PRStateOpen, IsDraft: true},
+			pr:       model.PullRequest{HeadBranch: "fix", State: model.PRStateOpen, IsDraft: true},
 			strategy: "ff",
 			wantErr:  "cannot enable auto-merge on a draft pull request",
 		},
@@ -45,12 +45,18 @@ func TestAutoMergeGuard(t *testing.T) {
 		},
 		{
 			name:     "rebase accepted",
-			pr:       model.PullRequest{State: model.PRStateOpen},
+			pr:       model.PullRequest{HeadBranch: "fix", State: model.PRStateOpen},
 			strategy: "rebase",
 		},
 		{
+			name:     "head that is no branch",
+			pr:       model.PullRequest{HeadBranch: "refs/x", State: model.PRStateOpen},
+			strategy: "ff",
+			wantErr:  autoMergeNeedsBranch,
+		},
+		{
 			name:     "invalid strategy",
-			pr:       model.PullRequest{State: model.PRStateOpen},
+			pr:       model.PullRequest{HeadBranch: "fix", State: model.PRStateOpen},
 			strategy: "octopus",
 			wantErr:  "strategy must be ff, merge, squash, or rebase",
 		},

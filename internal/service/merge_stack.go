@@ -147,6 +147,9 @@ func (s *MergeService) plan(ctx context.Context, repo *model.Repository, pr *mod
 
 func (s *MergeService) judgeMembers(ctx context.Context, p *mergePlan) error {
 	for i := range p.members {
+		if p.ask.auto && !autoMergeFollows(&p.members[i].pr) {
+			return p.refuse(i, autoMergeNeedsBranch)
+		}
 		reason, err := s.notReady(ctx, &p.members[i].pr)
 		if err != nil {
 			return err

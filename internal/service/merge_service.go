@@ -411,6 +411,16 @@ func (s *MergeService) tryAutoMerge(owner, repoName string, pullID int64) {
 		return
 	}
 
+	follows := autoMergeFollows(pr)
+	if pr.StackID != nil {
+		st, err := s.svc.Stack.ForPull(ctx, repo.ID, pr.Number)
+		if err != nil {
+			slog.Error("auto-merge: load stack failed", "owner", owner, "repo", repoName, "pull_number", pr.Number, "error", err)
+			return
+		}
+		follows = !slices.ContainsFunc(st.Members[:st.Index(pr.ID)+1], func(m model.PullRequest) bool { return !autoMergeFollows(&m) })
+	}
+
 	var user *model.User
 	if pr.AutoMergeBy != nil {
 		u, err := s.svc.User.GetByID(ctx, *pr.AutoMergeBy)
@@ -429,7 +439,7 @@ func (s *MergeService) tryAutoMerge(owner, repoName string, pullID int64) {
 			}
 		}
 	}
-	if user == nil {
+	if user == nil || !follows {
 		if err := s.svc.Pull.DisableAutoMerge(ctx, owner, repoName, pr.Number, 0, ""); err != nil {
 			slog.Warn("auto-merge: disarm failed", "owner", owner, "repo", repoName, "pull_number", pr.Number, "error", err)
 		}

@@ -277,13 +277,16 @@ func TestAutoMerge_ActsAsTheArmingUser(t *testing.T) {
 	}
 }
 
-func TestAutoMerge_DisarmsWithoutAWritingArmingUser(t *testing.T) {
+func TestAutoMerge_DisarmsWhatItMayNotMerge(t *testing.T) {
 	tests := []struct {
 		name  string
 		setup func(t *testing.T, db *sql.DB, r closingRepo, pullID int64)
 	}{
 		{"no arming user", func(t *testing.T, db *sql.DB, r closingRepo, pullID int64) {
 			testutil.Exec(t, db, `UPDATE pull_requests SET auto_merge_by = NULL WHERE id = $1`, pullID)
+		}},
+		{"head is no branch", func(t *testing.T, db *sql.DB, r closingRepo, pullID int64) {
+			testutil.Exec(t, db, `UPDATE pull_requests SET head_branch = $2 WHERE id = $1`, pullID, r.topicTip)
 		}},
 		{"arming user lost write access", func(t *testing.T, db *sql.DB, r closingRepo, pullID int64) {
 			testutil.Exec(t, db, `UPDATE pull_requests SET auto_merge_by = $2 WHERE id = $1`, pullID, r.reporter.id)

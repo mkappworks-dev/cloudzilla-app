@@ -196,10 +196,12 @@ answers 409, and auto-merge leaves the PR open.
 **One merge path:** `UpdatePull`, `tryAutoMerge` and the [merge queue](./merge-queue.md) all go through `MergeService`.
 Every merge, manual or automatic, therefore gets the same checks and side effects. Auto-merge acts as the user who armed
 it (`pull_requests.auto_merge_by`, set by `EnableAutoMerge`). The git author of its merge and squash commits is
-`auto-merge <auto-merge@localhost>`. `tryAutoMerge` disarms auto-merge instead of merging in three cases:
+`auto-merge <auto-merge@localhost>`. `tryAutoMerge` disarms auto-merge instead of merging in four cases:
 
 - No arming user is recorded, because it was armed before migration 102 or the user was deleted.
 - The arming user can no longer write the repo.
+- Its head, or that of a Stack member below it, isn't a [branch name](#head-and-base), as an older version allowed.
+  Turning auto-merge on for such a head is refused too. People can still merge these pull requests.
 - It is armed with fast-forward, and the base branch has got a [merge queue](./merge-queue.md).
 
 #### Auto-merge from a fork
