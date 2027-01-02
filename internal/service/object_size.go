@@ -14,6 +14,8 @@ import (
 // read here.
 func objectSize(st storer.EncodedObjectStorer, h plumbing.Hash) (size int64, err error) {
 	switch wrapped := st.(type) {
+	case pinnedStorer:
+		return objectSize(wrapped.Storer, h)
 	case refViewStorer:
 		return objectSize(wrapped.Storer, h)
 	case fallbackStorer:

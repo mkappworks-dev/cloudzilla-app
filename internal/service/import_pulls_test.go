@@ -314,3 +314,40 @@ func TestImport_AFileOverTheObjectLimit(t *testing.T) {
 		t.Errorf("import = %s %q, want %q", got.Status, got.Error, want)
 	}
 }
+
+func TestImport_AnOpenPullRequestNeedsABranchAsBase(t *testing.T) {
+	for _, provider := range []string{model.ImportProviderGitHub, model.ImportProviderGitLab} {
+		t.Run(provider, func(t *testing.T) {
+			f := newImportFixture(t, localImports)
+			src := newPullProject(t, provider)
+			source := src.open(t)
+			setRef(t, source.Storer, "refs/heads/"+src.root, plumbing.NewHash(src.root))
+			setRef(t, source.Storer, "refs/tags/v1", plumbing.NewHash(src.root))
+			pull := func(n int, base string, extra obj) obj {
+				if provider == model.ImportProviderGitLab {
+					return merged(obj{"iid": n, "title": fmt.Sprintf("Change %d", n), "state": "opened", "author": glUser(1, "octo-alice"), "created_at": day(n), "updated_at": day(n),
+						"source_branch": "feature-7", "target_branch": base, "sha": src.heads[7], "source_project_id": 5, "target_project_id": 5}, extra)
+				}
+				return merged(obj{"number": n, "title": fmt.Sprintf("Change %d", n), "state": "open", "user": ghUser(1, "octo-alice"), "created_at": day(n), "updated_at": day(n),
+					"head": obj{"ref": "feature-7", "sha": src.heads[7], "repo": obj{"full_name": "octo/rocket"}}, "base": obj{"ref": base, "sha": src.root}}, extra)
+			}
+			path := ghRepo + "/pulls"
+			if provider == model.ImportProviderGitLab {
+				path = glRepo + "/merge_requests"
+			}
+			// go-git calls this name valid, but never reads it from disk: the joiners are ignored by some file systems.
+			unstorable := strings.ReplaceAll("~.~.~", "~", string(rune(0x200c)))
+			src.Set(path, []obj{
+				pull(7, "main", nil), pull(8, "gone", nil), pull(9, "v1", nil), pull(10, src.root, nil), pull(11, "refs/heads/main", nil),
+				pull(12, "gone", obj{"state": "closed", "closed_at": day(12)}), pull(13, unstorable, nil),
+			})
+
+			repo := f.importAll(t, src.FakeSource, provider, func(r *ImportRequest) { r.Issues, r.Pulls = false, true })
+
+			wantRows(t, "pulls", rows(t, f.db, `SELECT number, state, base_branch FROM pull_requests WHERE repo_id = $1 ORDER BY number`, repo), "7 | open | main", "12 | closed | gone")
+			const reason = " | problem | It is open, and its base isn't a branch here."
+			wantRows(t, "problems", rows(t, f.db, `SELECT source_key, state, reason FROM import_items WHERE repo_id = $1 AND kind = 'pull' AND state <> 'done' ORDER BY source_key::int`, repo),
+				"8"+reason, "9"+reason, "10"+reason, "11"+reason, "13"+reason)
+		})
+	}
+}

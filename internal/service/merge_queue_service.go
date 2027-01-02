@@ -41,8 +41,8 @@ type QueueAsk struct {
 	Publish PublishConsent
 	Auto    bool
 	Seen    SeenHeads
-	// Approves has whoever asks approve Runs of the head in Seen, as a fork's needs.
-	Approves bool
+	// Approves are the commits whose Runs whoever asks approves, as a fork's needs.
+	Approves []string
 }
 
 var errQueueFastForward = &MergeRefusal{MergeBlocked, "a merge queue can't fast-forward: choose a merge commit, a squash or a rebase"}
@@ -111,7 +111,7 @@ func (s *MergeQueueService) Add(ctx context.Context, repo *model.Repository, pr 
 	if err := s.svc.Code.TryStack(ctx, FullView(repo), p.base, p.tip, ask.Strategy, autoMergeAuthor, p.merges); err != nil {
 		return nil, p.mergeRefusalOf(err)
 	}
-	runsApproved, err := s.runsApproved(ctx, repo, p, ask.Approves && ask.Seen.Head != "")
+	runsApproved, err := s.runsApproved(ctx, repo, p, ask.Approves)
 	if err != nil {
 		return nil, err
 	}
@@ -174,12 +174,12 @@ func (s *MergeQueueService) alreadyQueued(ctx context.Context, pr *model.PullReq
 	return &MergeRefusal{MergeBlocked, store.ErrAlreadyQueued.Error()}
 }
 
-var errRunUnapproved = &MergeRefusal{MergeBlocked, "somebody with write access must approve a Run of this commit first, or add it to the merge queue on its page"}
+var ErrRunUnapproved = &MergeRefusal{MergeBlocked, "somebody with write access must approve a Run of this commit first, or add it to the merge queue on its page"}
 
-// runsApproved reports whether somebody approved Runs of every fork's commit in p, as approving does for the head that the
-// person saw. It refuses a commit that has a Run and no approval. One that has none joins without, and build asks again.
-func (s *MergeQueueService) runsApproved(ctx context.Context, repo *model.Repository, p *mergePlan, approving bool) (bool, error) {
-	approved := true
+// runsApproved reports whether somebody approved Runs of every fork's commit in p, as approving does for the commits in it.
+// It refuses a commit that has a Run and no approval. One that has none joins without, and build asks again.
+func (s *MergeQueueService) runsApproved(ctx context.Context, repo *model.Repository, p *mergePlan, approving []string) (bool, error) {
+	approved, approves := true, true
 	var theirs []string
 	for _, m := range p.members {
 		if untrusted, err := s.bringsForkCode(ctx, repo, &m.pr, m.head.String()); err != nil {
@@ -193,6 +193,7 @@ func (s *MergeQueueService) runsApproved(ctx context.Context, repo *model.Reposi
 			return false, err
 		}
 		approved = approved && ran
+		approves = approves && (ran || slices.Contains(approving, m.head.String()))
 	}
 	if approved {
 		return true, nil
@@ -201,8 +202,8 @@ func (s *MergeQueueService) runsApproved(ctx context.Context, repo *model.Reposi
 	if err != nil || !runs {
 		return false, err
 	}
-	if !approving {
-		return false, errRunUnapproved
+	if !approves {
+		return false, ErrRunUnapproved
 	}
 	return true, nil
 }

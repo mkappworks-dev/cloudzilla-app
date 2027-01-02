@@ -3631,12 +3631,12 @@ func mergeConfirmDialog(d MergeabilityBoxData, auto bool) templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				if !auto && d.Queue != nil && d.Queue.ForkCommit != "" {
+				if !auto && d.Queue != nil && len(d.Queue.ForkCommits) > 0 {
 					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 248, "<div x-show=\"!skip\" class=\"not-first:mt-4\">")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
-					templ_7745c5c3_Err = mergeForkNote(d.Queue.ForkCommit).Render(ctx, templ_7745c5c3_Buffer)
+					templ_7745c5c3_Err = mergeForkNote(d.Queue.ForkCommits).Render(ctx, templ_7745c5c3_Buffer)
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
@@ -3663,6 +3663,10 @@ func mergeConfirmDialog(d MergeabilityBoxData, auto bool) templ.Component {
 					}()
 				}
 				ctx = templ.InitializeContext(ctx)
+				templ_7745c5c3_Err = PopdownError("w-full").Render(ctx, templ_7745c5c3_Buffer)
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
 				templ_7745c5c3_Var148 := templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 					templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 					templ_7745c5c3_Buffer, templ_7745c5c3_IsBuffer := templruntime.GetBuffer(templ_7745c5c3_W)
@@ -3750,7 +3754,7 @@ func mergeMessageFields(d MergeabilityBoxData) templ.Component {
 		var templ_7745c5c3_Var150 string
 		templ_7745c5c3_Var150, templ_7745c5c3_Err = templ.JoinStringErrs(mergeBase(d))
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/mergeability_box.templ`, Line: 1021, Col: 75}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/mergeability_box.templ`, Line: 1022, Col: 75}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var150))
 		if templ_7745c5c3_Err != nil {
@@ -3763,7 +3767,7 @@ func mergeMessageFields(d MergeabilityBoxData) templ.Component {
 		var templ_7745c5c3_Var151 string
 		templ_7745c5c3_Var151, templ_7745c5c3_Err = templ.JoinStringErrs(mergeBase(d))
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/mergeability_box.templ`, Line: 1024, Col: 85}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/mergeability_box.templ`, Line: 1025, Col: 85}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var151))
 		if templ_7745c5c3_Err != nil {
@@ -3800,13 +3804,12 @@ func mergeConfirmButton(d MergeabilityBoxData, auto bool) templ.Component {
 			vals, expr, label = autoMergeVals(d, key), autoMergeValsExpr(d), autoMergeLabel(d)
 		}
 		attrs := templ.Attributes{
-			"type":                  "button",
-			"hx-patch":              d.PatchURL,
-			"hx-vals":               vals,
-			":hx-vals":              expr,
-			"hx-swap":               "none",
-			"hx-on::after:request":  templ.JSUnsafeFuncCall(mergeAfter(d, auto)),
-			"hx-on::response:error": templ.JSUnsafeFuncCall(closeDialogOnConflict),
+			"type":                 "button",
+			"hx-patch":             d.PatchURL,
+			"hx-vals":              vals,
+			":hx-vals":             expr,
+			"hx-swap":              "none",
+			"hx-on::after:request": templ.JSUnsafeFuncCall(mergeAfter(d, auto)),
 		}
 		if d.Publish != nil {
 			attrs[":disabled"] = "!publish"
@@ -3860,13 +3863,12 @@ func queueConfirmButton(d MergeabilityBoxData) templ.Component {
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
 		attrs := templ.Attributes{
-			"type":                  "button",
-			"x-show":                "!skip",
-			"hx-post":               d.PatchURL + "/queue",
-			":hx-vals":              "JSON.stringify({ merge_strategy: strategy, merge_title: title, merge_message: message, publish_private: publish, " + shownHeadsExpr(d) + " })",
-			"hx-swap":               "none",
-			"hx-on::after:request":  templ.JSUnsafeFuncCall(reloadWithToast("Added to the merge queue")),
-			"hx-on::response:error": templ.JSUnsafeFuncCall(closeDialogOnConflict),
+			"type":                 "button",
+			"x-show":               "!skip",
+			"hx-post":              d.PatchURL + "/queue",
+			":hx-vals":             "JSON.stringify({ merge_strategy: strategy, merge_title: title, merge_message: message, publish_private: publish, " + shownHeadsExpr(d) + ", approves_runs: " + strconv.Quote(strings.Join(d.Queue.ForkCommits, ",")) + " })",
+			"hx-swap":              "none",
+			"hx-on::after:request": templ.JSUnsafeFuncCall(reloadWithToast("Added to the merge queue")),
 		}
 		if d.Publish != nil {
 			attrs[":disabled"] = "!publish"
@@ -3921,7 +3923,7 @@ func mergeStrategyMenuItem(key, label, desc string) templ.Component {
 		var templ_7745c5c3_Var158 string
 		templ_7745c5c3_Var158, templ_7745c5c3_Err = templruntime.NewAttributeExpression("strategy === '" + key + "' ? 'true' : 'false'").Resolve(ctx)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/mergeability_box.templ`, Line: 1077, Col: 71}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/mergeability_box.templ`, Line: 1076, Col: 71}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var158)
 		if templ_7745c5c3_Err != nil {
@@ -3934,7 +3936,7 @@ func mergeStrategyMenuItem(key, label, desc string) templ.Component {
 		var templ_7745c5c3_Var159 string
 		templ_7745c5c3_Var159, templ_7745c5c3_Err = templruntime.NewAttributeExpression("strategy = '" + key + "'; label = '" + label + "'; open = false").Resolve(ctx)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/mergeability_box.templ`, Line: 1078, Col: 80}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/mergeability_box.templ`, Line: 1077, Col: 80}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var159)
 		if templ_7745c5c3_Err != nil {
@@ -3955,7 +3957,7 @@ func mergeStrategyMenuItem(key, label, desc string) templ.Component {
 		var templ_7745c5c3_Var160 string
 		templ_7745c5c3_Var160, templ_7745c5c3_Err = templ.JoinStringErrs(label)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/mergeability_box.templ`, Line: 1085, Col: 30}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/mergeability_box.templ`, Line: 1084, Col: 30}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var160))
 		if templ_7745c5c3_Err != nil {
@@ -3968,7 +3970,7 @@ func mergeStrategyMenuItem(key, label, desc string) templ.Component {
 		var templ_7745c5c3_Var161 string
 		templ_7745c5c3_Var161, templ_7745c5c3_Err = templ.JoinStringErrs(desc)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/mergeability_box.templ`, Line: 1086, Col: 59}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/mergeability_box.templ`, Line: 1085, Col: 59}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var161))
 		if templ_7745c5c3_Err != nil {
@@ -3981,7 +3983,7 @@ func mergeStrategyMenuItem(key, label, desc string) templ.Component {
 		var templ_7745c5c3_Var162 string
 		templ_7745c5c3_Var162, templ_7745c5c3_Err = templruntime.NewAttributeExpression("strategy === '" + key + "'").Resolve(ctx)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/mergeability_box.templ`, Line: 1088, Col: 44}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/mergeability_box.templ`, Line: 1087, Col: 44}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var162)
 		if templ_7745c5c3_Err != nil {
@@ -4513,9 +4515,6 @@ func reviewsDescription(approved, required, stale int) string {
 func shownHeadsExpr(d MergeabilityBoxData) string {
 	return "head_sha: " + strconv.Quote(d.HeadSHA) + ", stack_head_shas: " + strconv.Quote(strings.Join(d.StackHeadSHAs, ","))
 }
-
-// The toast that asks for a reload is unreadable behind the dialog.
-const closeDialogOnConflict = "if(ctx.response.status===409)this.closest('dialog').close()"
 
 func autoMergeVals(d MergeabilityBoxData, strategy string) string {
 	return fmt.Sprintf(`{"auto_merge":"enable","auto_merge_strategy":%q,"head_sha":%q}`, strategy, d.HeadSHA)

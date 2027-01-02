@@ -61,6 +61,8 @@ type RefView struct {
 	// Who merges with this view, and whether they agreed that the merge shows private commits.
 	merger    int64
 	publishes PublishConsent
+	// Set by Pinned.
+	pins *refPins
 }
 
 // CreatingPrivate is v for creating a branch that is private from the start, on a list of its own or on list.

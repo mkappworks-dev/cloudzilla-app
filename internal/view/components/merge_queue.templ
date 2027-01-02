@@ -64,8 +64,9 @@ type MergeQueueBox struct {
 	Left *LeftQueue
 	// CanSkip is whether the viewer may merge past the queue.
 	CanSkip bool
-	// ForkCommit is the commit from a fork that adding the pull request approves a Run of.
-	ForkCommit string
+	// ForkCommits are the commits from a fork that the dialog says adding approves Runs of. Adding names them, so that it
+	// approves nothing that the dialog didn't say.
+	ForkCommits []string
 }
 
 type LeftQueue struct {
@@ -255,6 +256,17 @@ templ queuedFooter(d MergeabilityBoxData) {
 	<a href={ templ.SafeURL(d.Queue.URL) } class="h-9 px-3 text-[13px] rounded-md border border-input bg-card hover:bg-accent hover:text-accent-foreground inline-flex items-center justify-center">View queue</a>
 }
 
-templ mergeForkNote(commit string) {
-	<p class="not-first:mt-4 rounded-md border border-warning/40 bg-warning/10 p-3 text-[13px] text-muted-foreground"><span class="block font-medium text-foreground">This runs code from a fork</span>Adding it approves Runs of commit <span class="font-mono text-foreground">{ shortCommit(commit) }</span> in the queue. They get no secrets and a token that only reads.</p>
+templ mergeForkNote(commits []string) {
+	<p class="not-first:mt-4 rounded-md border border-warning/40 bg-warning/10 p-3 text-[13px] text-muted-foreground"><span class="block font-medium text-foreground">This runs code from a fork</span>Adding it approves Runs of { Pluralize(len(commits), "commit", "commits") }
+		for i, c := range commits {
+			<span class="font-mono text-foreground">{ shortCommit(c) }</span>{ commaUnless(i == len(commits)-1) }
+		}
+		in the queue. They get no secrets and a token that only reads.</p>
+}
+
+func commaUnless(last bool) string {
+	if last {
+		return ""
+	}
+	return ","
 }

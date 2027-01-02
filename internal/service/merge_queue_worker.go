@@ -369,7 +369,7 @@ func (s *MergeQueueService) build(ctx context.Context, repo *model.Repository, r
 		if runs, err := s.startsRuns(ctx, repo, commit.String()); err != nil {
 			return err
 		} else if runs {
-			return errRunUnapproved
+			return ErrRunUnapproved
 		}
 	}
 	if err := s.svc.Code.SetQueueRef(ctx, FullView(repo), top.pr.Number, commit); err != nil {

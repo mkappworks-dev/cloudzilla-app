@@ -136,7 +136,7 @@ func (s *CodeService) CommitFile(ctx context.Context, v RefView, branch, filePat
 	if err != nil {
 		return RefUpdate{}, err
 	}
-	return s.commitToBranch(ctx, repo, branch, parent, rootTreeHash, author, message, checks...)
+	return s.commitToBranch(ctx, v, repo, branch, parent, rootTreeHash, author, message, checks...)
 }
 
 func (s *CodeService) CommitFileOnNewBranch(ctx context.Context, v RefView, branch, newBranch, filePath string, content []byte, author GitAuthor, message string, checks ...RefCheck) (RefUpdate, error) {
@@ -227,7 +227,7 @@ func (s *CodeService) commitFiles(ctx context.Context, v RefView, branch, newBra
 		return RefUpdate{}, ErrFileUnchanged
 	}
 	if newBranch == "" {
-		return s.commitToBranch(ctx, repo, branch, parent, rootHash, author, message, checks...)
+		return s.commitToBranch(ctx, v, repo, branch, parent, rootHash, author, message, checks...)
 	}
 	return s.commitNewBranch(ctx, v, repo, newBranch, parent, rootHash, author, message, checks...)
 }
@@ -415,9 +415,9 @@ func branchTipTree(repo *gogit.Repository, branch string) (*object.Commit, *obje
 	return tip, tree, nil
 }
 
-func (s *CodeService) commitToBranch(ctx context.Context, repo *gogit.Repository, branch string, parent *object.Commit, rootHash plumbing.Hash, author GitAuthor, message string, checks ...RefCheck) (RefUpdate, error) {
+func (s *CodeService) commitToBranch(ctx context.Context, v RefView, repo *gogit.Repository, branch string, parent *object.Commit, rootHash plumbing.Hash, author GitAuthor, message string, checks ...RefCheck) (RefUpdate, error) {
 	branchRef := plumbing.NewBranchReferenceName(branch)
-	upd, err := s.commitOnto(ctx, repo, branchRef, parent, rootHash, author, message, checks...)
+	upd, err := s.commitOnto(ctx, v, repo, branchRef, parent, rootHash, author, message, checks...)
 	if err != nil {
 		return RefUpdate{}, err
 	}
@@ -681,7 +681,7 @@ func (s *CodeService) editFile(ctx context.Context, v RefView, branch, newBranch
 		return RefUpdate{}, err
 	}
 	if newBranch == "" {
-		return s.commitOnto(ctx, repo, plumbing.NewBranchReferenceName(branch), tip, rootHash, author, message, checks...)
+		return s.commitOnto(ctx, v, repo, plumbing.NewBranchReferenceName(branch), tip, rootHash, author, message, checks...)
 	}
 	return s.commitNewBranch(ctx, v, repo, newBranch, tip, rootHash, author, message, checks...)
 }
@@ -700,7 +700,7 @@ func (s *CodeService) DeleteFile(ctx context.Context, v RefView, branch, filePat
 	if err != nil {
 		return "", RefUpdate{}, err
 	}
-	upd, err := s.commitOnto(ctx, repo, plumbing.NewBranchReferenceName(branch), tip, rootHash, author, message, checks...)
+	upd, err := s.commitOnto(ctx, v, repo, plumbing.NewBranchReferenceName(branch), tip, rootHash, author, message, checks...)
 	if err != nil {
 		return "", RefUpdate{}, err
 	}
@@ -753,7 +753,7 @@ func baseEntry(repo *gogit.Repository, branch, filePath, baseSHA string, symlink
 	return tip, tree, e, nil
 }
 
-func (s *CodeService) commitOnto(ctx context.Context, repo *gogit.Repository, branchRef plumbing.ReferenceName, parent *object.Commit, tree plumbing.Hash, author GitAuthor, message string, checks ...RefCheck) (RefUpdate, error) {
+func (s *CodeService) commitOnto(ctx context.Context, v RefView, repo *gogit.Repository, branchRef plumbing.ReferenceName, parent *object.Commit, tree plumbing.Hash, author GitAuthor, message string, checks ...RefCheck) (RefUpdate, error) {
 	var oldTip plumbing.Hash
 	if parent != nil {
 		oldTip = parent.Hash
@@ -765,7 +765,7 @@ func (s *CodeService) commitOnto(ctx context.Context, repo *gogit.Repository, br
 	if err := runChecks(repo, oldTip, commitHash, checks); err != nil {
 		return RefUpdate{}, err
 	}
-	if err := gitref.Move(repo.Storer, branchRef, oldTip, commitHash); err != nil {
+	if err := s.advance(v, repo, branchRef, oldTip, commitHash); err != nil {
 		return RefUpdate{}, fmt.Errorf("advance branch: %w", err)
 	}
 	return RefUpdate{Branch: branchRef.Short(), Old: oldTip, New: commitHash}, nil

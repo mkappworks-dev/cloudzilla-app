@@ -109,6 +109,7 @@ Mocks show the happy path. These real states are not drawn:
   | `#head=fork\|hidden`                                                                                | A head in another repository, or in a private fork the viewer can't read                                                                      |
   | `#edits=on\|stuck`                                                                                  | With `#head=fork` or `hidden`: the author allowed edits by maintainers. In `stuck` this viewer can't push now. `viewer=author` has the switch |
   | `#tab=overview\|conversation`, `#desc=long`, `#size=many`                                           | The tab; a long description; every sidebar list filled (with `&merge=stack`, a Stack of nine)                                                 |
+  | `#refused=yes`                                                                                      | The server refuses what the merge dialog's button asks, and the dialog says why                                                               |
   | `#review=changed\|current\|none`, `#pending=yes`                                                    | The viewer's own review; pending comments                                                                                                     |
   | `#pull=340\|341\|342`                                                                               | A member of the Stack, up to 348 with `&size=many`                                                                                            |
 

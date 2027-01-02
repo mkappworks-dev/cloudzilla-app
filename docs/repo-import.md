@@ -41,6 +41,9 @@ pull request whose head branch arrived is an ordinary one, unless the branch is 
 Any other reads its head from that ref and shows the source's repository as a head that is gone. It can be reviewed,
 merged and closed, but not pushed to or reopened, and it starts no Run. Imported pull requests join no Stack.
 
+The base of an open pull request has to be a branch here, by the same rule for its name. One whose base is anything else
+isn't imported, and the report names it. A merged or closed pull request arrives with any base.
+
 Imported verdicts never count toward a merge, before or after a [claim](#outside-authors). Neither do verdicts from the
 account offered a pull request's [Outside author](#outside-authors).
 

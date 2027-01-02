@@ -200,6 +200,8 @@ that it showed (`SeenHeads`).
   pull requests below, lowest first, as `stack_head_shas`.
 - When one of them has moved, or other pull requests would merge, the answer is `409` and nothing merges or joins the
   queue. The message asks the person to reload the page, which then shows the new commits.
+- The page reads each branch once (`RefView.Pinned`). A push while it loads can't put other commits under the button
+  than the page shows.
 - This holds for every method, and for an administrator who merges past a rule or the merge queue.
 - When a restack is refused or not needed any more, only the merge box is replaced. Its buttons then name no commit. So
   a merge, the queue and auto-merge for a pull request from a fork need a reload first.

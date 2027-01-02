@@ -12,6 +12,9 @@ import (
 	"github.com/go-git/go-git/v5/plumbing/protocol/packp"
 	"github.com/go-git/go-git/v5/plumbing/transport"
 	"github.com/go-git/go-git/v5/plumbing/transport/server"
+	"github.com/go-git/go-git/v5/storage/filesystem"
+
+	"github.com/mkappworks-dev/cloudzilla-app/internal/gitref"
 )
 
 func GitHTTPHandler(t *testing.T, gitDir, user, pass string) http.Handler {
@@ -25,7 +28,7 @@ func GitHTTPHandler(t *testing.T, gitDir, user, pass string) http.Handler {
 		t.Fatalf("endpoint: %v", err)
 	}
 	// MapLoader is keyed on ep.String() (e.g. "file:///"), not the input to NewEndpoint.
-	srv := server.NewServer(server.MapLoader{ep.String(): repo.Storer})
+	srv := server.NewServer(server.MapLoader{ep.String(): wholeRefs{repo.Storer.(*filesystem.Storage)}})
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if user != "" {
 			u, p, ok := r.BasicAuth()
@@ -73,6 +76,13 @@ func GitHTTPHandler(t *testing.T, gitDir, user, pass string) http.Handler {
 			http.NotFound(w, r)
 		}
 	})
+}
+
+// wholeRefs writes a ref in one step, as git does, so that a test can read the repository during a push.
+type wholeRefs struct{ *filesystem.Storage }
+
+func (s wholeRefs) SetReference(ref *plumbing.Reference) error {
+	return gitref.Replace(s.Filesystem().Root(), ref.Name(), ref.Hash())
 }
 
 func ServeGitHTTP(t *testing.T, gitDir, user, pass string) string {
