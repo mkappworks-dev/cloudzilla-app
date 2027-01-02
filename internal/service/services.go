@@ -299,6 +299,7 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 		workflowRunSvc.SyncSchedules(ctx, repoID)
 		pushSvc.DefaultBranchMoved(repoID)
 	})
+	repoSvc.outrun = pullSvc.disarmOutrun
 	contributionSvc.catchUp, repoSvc.catchUp = pushSvc.CatchUpForks, pushSvc.CatchUpForks
 	stackSvc.WithTimeline(pullEventSvc, webhookSvc, stores.User).WithRestack(code, branchProtectionSvc, stores.PullReview, pushSvc)
 	stateEffects.WithStacks(stackSvc)

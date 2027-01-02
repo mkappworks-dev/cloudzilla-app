@@ -352,7 +352,7 @@ func (s *RepoService) syncForkPulls(ctx context.Context, repo *model.Repository,
 		}
 		for _, pr := range prs {
 			if s.follows(ctx, pr, pusherID) {
-				s.syncForkPull(ctx, repo, branch, pr)
+				s.syncForkPull(ctx, repo, branch, pr, headPush{by: pusherID, from: cmd.Old, to: cmd.New})
 			}
 		}
 	}
@@ -403,7 +403,33 @@ func (s *RepoService) bannedMayPush(ctx context.Context, base, fork *model.Repos
 	})
 }
 
-func (s *RepoService) syncForkPull(ctx context.Context, head *model.Repository, branch string, pr model.PullRequest) {
+// headPush is a push to the head branch of a pull request from a fork. The zero value is for commits of unknown origin.
+type headPush struct {
+	by       int64
+	from, to plumbing.Hash
+}
+
+// followHead records that the head of a pull request from a fork is now tip.
+//
+// DECISION(auto-merge-head): auto-merge from a fork merges only the commit that a writer of the base turned it on for, or
+// pushed since on top of that one, because nobody has to review what others push there. Remove only if every merge asks for
+// a review of its head.
+func (s *RepoService) followHead(ctx context.Context, base *model.Repository, pullID int64, tip plumbing.Hash, push headPush) error {
+	from, to := "", ""
+	if push.by != 0 && !push.from.IsZero() && s.CanWrite(ctx, base, push.by) {
+		from, to = push.from.String(), push.to.String()
+	}
+	if err := s.pulls.FollowForkHead(ctx, pullID, tip.String(), from, to); err != nil {
+		return err
+	}
+	// A later push has moved the branch on, and decides when its turn comes.
+	if later := !push.to.IsZero() && push.to != tip; !later && s.outrun != nil {
+		s.outrun(ctx, base, pullID, push.by)
+	}
+	return nil
+}
+
+func (s *RepoService) syncForkPull(ctx context.Context, head *model.Repository, branch string, pr model.PullRequest, push headPush) {
 	base, err := s.repos.GetByOwnerName(ctx, pr.RepoOwner, pr.RepoName)
 	if err != nil {
 		slog.Warn("post-receive: base repository lookup failed", "pull_id", pr.ID, "error", err)
@@ -418,7 +444,7 @@ func (s *RepoService) syncForkPull(ctx context.Context, head *model.Repository, 
 		slog.Warn("post-receive: move fork pull ref failed", "pull_id", pr.ID, "error", err)
 		return
 	}
-	if err := s.pulls.UpdateHeadSHA(ctx, pr.ID, tip.String()); err != nil {
+	if err := s.followHead(ctx, base, pr.ID, tip, push); err != nil {
 		slog.Warn("post-receive: update fork pull head sha failed", "pull_id", pr.ID, "error", err)
 	}
 	s.quota.Recompute(base)

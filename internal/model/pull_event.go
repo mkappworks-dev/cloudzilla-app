@@ -81,6 +81,10 @@ const (
 	AutoMergeOffUser             = "user"
 	AutoMergeOffMethodDisallowed = "method_disallowed"
 	AutoMergeOffStacked          = "stacked"
+	// AutoMergeOffNewCommits is for a push to a fork by somebody who can't write to the base.
+	AutoMergeOffNewCommits = "new_commits"
+	// AutoMergeOffUpgraded is written by migration 227 only.
+	AutoMergeOffUpgraded = "upgraded"
 )
 
 // MaintainerEditsOffTransfer is the detail of a PullEventMaintainerEditsOff that nobody asked for.

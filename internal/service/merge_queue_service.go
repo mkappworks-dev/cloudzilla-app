@@ -101,7 +101,7 @@ func (s *MergeQueueService) Add(ctx context.Context, repo *model.Repository, pr 
 	}
 	head := p.top().head.String()
 	if ask.HeadSHA != "" && ask.HeadSHA != head {
-		return nil, &MergeRefusal{MergeRaced, "the pull request has new commits: reload the page and look at them first"}
+		return nil, &MergeRefusal{MergeRaced, ErrHeadMoved.Error()}
 	}
 	for _, step := range []func(context.Context, *mergePlan) error{merge.judgeMembers, merge.describe, merge.judgeContent} {
 		if err := step(ctx, p); err != nil {

@@ -63,7 +63,9 @@ even for an admin who adds.
   it stops fitting when anything else lands. With a merge commit, a head that already holds the base lands as it is.
 - **Auto-merge:** on a branch with a queue its button says **Add to queue when ready**. Once the pull request is ready,
   it joins the queue and auto-merge turns off. So one that fails in the queue doesn't join again by itself. A queue
-  can't fast-forward, so auto-merge armed with that method before the branch had a queue turns off with a notification.
+  takes a pull request from a fork only at the commit that [auto-merge is on for](./pr-merge.md#auto-merge-from-a-fork).
+  It can't fast-forward, so auto-merge armed with that method before the branch had a queue turns off with a
+  notification.
 - **Stacks:** a member joins with every member below it, as one entry. They land together or not at all. Members above
   stay open and are [restacked](./stacked-prs.md#after-a-merge) afterwards.
 - **Tokens:** adding and removing need `repo:write`. A [Workflow token](./ci.md#the-workflow-token) can't add.

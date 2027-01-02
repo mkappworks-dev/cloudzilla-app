@@ -379,7 +379,7 @@ func (s *PushService) CatchUpForks(ctx context.Context, base *model.Repository, 
 		if tip == "" || tip == listed.HeadSHA {
 			continue
 		}
-		s.repos.syncForkPull(ctx, fork, listed.HeadBranch, listed)
+		s.repos.syncForkPull(ctx, fork, listed.HeadBranch, listed, headPush{})
 		pr, err := s.repos.pulls.GetByID(ctx, listed.ID)
 		if err != nil || pr.HeadSHA == listed.HeadSHA {
 			continue

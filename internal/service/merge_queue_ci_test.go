@@ -152,7 +152,7 @@ func TestMergeQueue_AutoMergeDoesNotApproveAForksRun(t *testing.T) {
 	e.commit(e.repo, "main", map[string]string{queuePath: queueWorkflow})
 	e.requireQueue()
 	e.passed(e.forkSHA.String())
-	if err := e.svcs.Pull.EnableAutoMerge(testCtx, e.repo.OwnerName, e.repo.Name, e.pull.Number, e.owner.id, "squash", nil); err != nil {
+	if err := e.svcs.Pull.EnableAutoMerge(testCtx, e.repo.OwnerName, e.repo.Name, e.pull.Number, e.owner.id, "squash", nil, ""); err != nil {
 		t.Fatal(err)
 	}
 	e.svcs.Merge.AutoAfter(e.repo.OwnerName, e.repo.Name, e.pull.ID)
@@ -244,7 +244,7 @@ func TestMergeQueue_AForksOwnQueueWorkflowNeedsAnApproval(t *testing.T) {
 	e.waitForRuns(1)
 	e.requireQueue()
 	head := e.commit(e.fork, "fix-x", map[string]string{queuePath: queueWorkflow})
-	if err := e.svcs.Pull.FollowForkHead(testCtx, e.pull, e.fork); err != nil {
+	if err := e.svcs.Pull.FollowForkHead(testCtx, e.pull, e.fork, e.forker.id, service.RefUpdate{}); err != nil {
 		t.Fatal(err)
 	}
 	e.passed(head.String())
@@ -269,7 +269,7 @@ func TestAutoMerge_AnOptionalJobsFailureDoesNotStopIt(t *testing.T) {
 		pr := e.openPull("one")
 		pr.HeadSHA = sha.String()
 		e.svcs.WorkflowRun.OnPullRequest(testCtx, e.repo, e.repo, pr, "opened", e.owner.id)
-		if err := e.svcs.Pull.EnableAutoMerge(testCtx, e.repo.OwnerName, e.repo.Name, pr.Number, e.owner.id, "squash", nil); err != nil {
+		if err := e.svcs.Pull.EnableAutoMerge(testCtx, e.repo.OwnerName, e.repo.Name, pr.Number, e.owner.id, "squash", nil, ""); err != nil {
 			t.Fatal(err)
 		}
 		run := e.onlyRun()
@@ -297,7 +297,7 @@ func TestAutoMerge_AnAdministratorsNeverGoesPastARule(t *testing.T) {
 	pr := e.openPull("one")
 	pr.HeadSHA = sha.String()
 	e.svcs.WorkflowRun.OnPullRequest(testCtx, e.repo, e.repo, pr, "opened", e.owner.id)
-	if err := e.svcs.Pull.EnableAutoMerge(testCtx, e.repo.OwnerName, e.repo.Name, pr.Number, e.owner.id, "squash", nil); err != nil {
+	if err := e.svcs.Pull.EnableAutoMerge(testCtx, e.repo.OwnerName, e.repo.Name, pr.Number, e.owner.id, "squash", nil, ""); err != nil {
 		t.Fatal(err)
 	}
 	e.svcs.Merge.AutoAfter(e.repo.OwnerName, e.repo.Name, pr.ID)

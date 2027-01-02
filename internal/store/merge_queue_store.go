@@ -68,7 +68,8 @@ func (s *MergeQueueStore) Add(ctx context.Context, repoID int64, branch string, 
 		}
 	}
 	if _, err := tx.ExecContext(ctx,
-		`UPDATE pull_requests SET auto_merge_enabled = FALSE, auto_merge_strategy = NULL, auto_merge_by = NULL, auto_merge_publish_to = NULL
+		`UPDATE pull_requests SET auto_merge_enabled = FALSE, auto_merge_strategy = NULL, auto_merge_by = NULL, auto_merge_publish_to = NULL,
+		     auto_merge_head_sha = ''
 		 WHERE id = ANY($1) AND auto_merge_enabled`, ids); err != nil {
 		return fmt.Errorf("merge queue add: %w", err)
 	}

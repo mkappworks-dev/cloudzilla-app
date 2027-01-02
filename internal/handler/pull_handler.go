@@ -40,6 +40,7 @@ type updatePRRequest struct {
 	IsDraft           *bool   `json:"is_draft"`
 	AutoMerge         string  `json:"auto_merge"` // "enable"; any other non-empty value disables
 	AutoMergeStrategy string  `json:"auto_merge_strategy"`
+	HeadSHA           string  `json:"head_sha"`
 	PublishPrivate    bool    `json:"publish_private"`
 	// On its own, since people who may send nothing else of this may send it.
 	AllowMaintainerEdits *bool `json:"allow_maintainer_edits"`
@@ -209,7 +210,7 @@ func (h *Handler) UpdatePull(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var state, prTitle, mergeStrategy, mergeTitle, mergeMessage, isDraftStr, autoMergeAction, autoMergeStrategy string
+	var state, prTitle, mergeStrategy, mergeTitle, mergeMessage, isDraftStr, autoMergeAction, autoMergeStrategy, headSHA string
 	var titlePresent, publish bool
 	var req *updatePRRequest
 	if r.Header.Get("HX-Request") == "true" {
@@ -226,6 +227,7 @@ func (h *Handler) UpdatePull(w http.ResponseWriter, r *http.Request) {
 		isDraftStr = r.FormValue("is_draft")
 		autoMergeAction = r.FormValue("auto_merge")
 		autoMergeStrategy = r.FormValue("auto_merge_strategy")
+		headSHA = r.FormValue("head_sha")
 		publish = r.FormValue("publish_private") == "true"
 		if r.PostForm.Has("allow_maintainer_edits") {
 			h.setMaintainerEdits(w, r, claims, repo, number, r.PostForm.Get("allow_maintainer_edits") == "true")
@@ -256,6 +258,7 @@ func (h *Handler) UpdatePull(w http.ResponseWriter, r *http.Request) {
 		mergeMessage = req.MergeMessage
 		autoMergeAction = req.AutoMerge
 		autoMergeStrategy = req.AutoMergeStrategy
+		headSHA = req.HeadSHA
 		publish = req.PublishPrivate
 	}
 	if !h.Services.Repo.CanWrite(r.Context(), repo, claims.UserID) {
@@ -386,9 +389,13 @@ func (h *Handler) UpdatePull(w http.ResponseWriter, r *http.Request) {
 				writeError(w, http.StatusConflict, service.ErrPublishUnconfirmed.Error())
 				return
 			}
-			svcErr = h.Services.Pull.EnableAutoMerge(r.Context(), owner, repoName, number, claims.UserID, autoMergeStrategy, showsTo)
+			svcErr = h.Services.Pull.EnableAutoMerge(r.Context(), owner, repoName, number, claims.UserID, autoMergeStrategy, showsTo, headSHA)
 		} else {
 			svcErr = h.Services.Pull.DisableAutoMerge(r.Context(), owner, repoName, number, claims.UserID, claims.Username)
+		}
+		if errors.Is(svcErr, service.ErrHeadMoved) {
+			writeError(w, http.StatusConflict, svcErr.Error())
+			return
 		}
 		if svcErr != nil {
 			writeError(w, http.StatusUnprocessableEntity, svcErr.Error())

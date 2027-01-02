@@ -88,7 +88,9 @@ type RepoService struct {
 	afterMove          func(old model.Repository)
 	bans               *store.ContributionStore
 	catchUp            func(ctx context.Context, base *model.Repository, userID int64)
-	cfg                config.GitConfig
+	// outrun turns off an auto-merge that is on for an older head.
+	outrun func(ctx context.Context, base *model.Repository, pullID, pusherID int64)
+	cfg    config.GitConfig
 }
 
 func (s *RepoService) WithBans(bans *store.ContributionStore) *RepoService {
