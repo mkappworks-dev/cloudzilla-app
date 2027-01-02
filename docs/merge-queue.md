@@ -141,6 +141,9 @@ External CI gets no webhook for a queue commit. It can read `commit_sha` of each
 
 ### Pull requests from a fork
 
+This also covers a pull request of this repository whose head commit isn't the tip of its
+[head branch](./ci.md#pull-requests-from-this-repository).
+
 A Run whose commit holds changes from a fork gets no secrets, a token that only reads, and no caches. It starts without
 waiting, so somebody has to approve it before:
 
